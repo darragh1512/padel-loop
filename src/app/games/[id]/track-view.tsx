@@ -15,6 +15,7 @@
 
 import { useEffect, useRef } from "react";
 import { capture } from "@/lib/analytics";
+import { supabase } from "@/lib/supabaseClient";
 
 export default function TrackGameView({ gameId }: { gameId: string }) {
   // React runs effects twice in development; this keeps one view one event.
@@ -37,6 +38,8 @@ export default function TrackGameView({ gameId }: { gameId: string }) {
 
     if (external) {
       capture("shared_link_opened", { game_id: gameId });
+      // Counted for the founder dashboard too: just the game, nothing about the visitor.
+      void supabase.from("link_opens").insert({ game_id: Number(gameId) }).then(() => {}, () => {});
     }
   }, [gameId]);
 

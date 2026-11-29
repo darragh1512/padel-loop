@@ -715,13 +715,22 @@ export async function setGameClosed(
 // Only the creator should reach this (the button checks that); the database's
 // row-level security is the real safeguard. Returns { ok: true } on success,
 // or { error } with a message if something went wrong.
+export type CancelReason = "not_enough_players" | "court_unavailable" | "weather" | "plans_changed" | "other";
+
 export async function cancelGame(
   gameId: string,
+  reason?: CancelReason | null,
 ): Promise<{ ok: true } | { error: string }> {
-  const { error } = await supabase
+  let { error } = await supabase
     .from("games")
-    .update({ status: "cancelled" })
+    .update(reason ? { status: "cancelled", cancel_reason: reason } : { status: "cancelled" })
     .eq("id", gameId);
+
+  // Before the dashboard's database change runs there's no cancel_reason
+  // column: cancel anyway, without the reason.
+  if (error && reason && /cancel_reason/.test(error.message)) {
+    ({ error } = await supabase.from("games").update({ status: "cancelled" }).eq("id", gameId));
+  }
 
   if (error) {
     console.error("Could not cancel game:", error.message);

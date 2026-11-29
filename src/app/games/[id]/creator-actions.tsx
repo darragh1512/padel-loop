@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ios/Alert";
-import { cancelGame, deleteCancelledGame, setGameClosed, stopRecurring } from "../../games";
+import { cancelGame, deleteCancelledGame, setGameClosed, stopRecurring, type CancelReason } from "../../games";
 
 export type MenuItem = { label: string; onPress: () => void; destructive?: boolean };
 
@@ -36,6 +36,8 @@ export function useCreatorActions({
   const [confirming, setConfirming] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState(false);
+  // Optional, for the founder dashboard's "why games get cancelled".
+  const [reason, setReason] = useState<CancelReason | "">("");
 
   // "Stop repeating" has its own confirm + working/error state, so a failure
   // there never tangles with the cancel alert's message.
@@ -79,7 +81,7 @@ export function useCreatorActions({
     if (working) return;
     setWorking(true);
     setError(false);
-    const result = await cancelGame(gameId);
+    const result = await cancelGame(gameId, reason || null);
     if ("ok" in result) {
       setConfirming(false);
       setWorking(false);
@@ -166,6 +168,25 @@ export function useCreatorActions({
       >
         Everyone in the game will see it’s off. This can’t be undone.
         {recursWeekly && " This also ends the weekly repeat."}
+        <label style={{ display: "block", marginTop: 12 }}>
+          <span className="ios-fn ios-sec" style={{ display: "block", marginBottom: 4 }}>
+            Why? (optional, only Padel Loop sees this)
+          </span>
+          <select
+            className="ios-select-inline"
+            aria-label="Reason for cancelling (optional)"
+            value={reason}
+            disabled={working}
+            onChange={(e) => setReason(e.target.value as CancelReason | "")}
+          >
+            <option value="">Choose a reason</option>
+            <option value="not_enough_players">Not enough players</option>
+            <option value="court_unavailable">Court not available</option>
+            <option value="weather">Weather or travel</option>
+            <option value="plans_changed">Plans changed</option>
+            <option value="other">Something else</option>
+          </select>
+        </label>
       </Alert>
     </>
   );
