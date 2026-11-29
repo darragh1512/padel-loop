@@ -343,6 +343,58 @@ export const TESTS = [
     },
   },
   {
+    name: "leave-game",
+    about: "A player leaves a game they joined",
+    async run({ page, fake, app }) {
+      const org = person("Pia"), me = person("Ray");
+      await seed(fake, { people: [org, me], games: [game(508, org)], game_players: players(508, org, me) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/508`);
+      await page.getByLabel("More").click();
+      await page.getByText("Leave Game").click();
+      await page.getByRole("button", { name: "Leave", exact: true }).click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=game_players");
+        if (!rows.some((r) => r.user_id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("still in the game");
+    },
+  },
+  {
+    name: "join-waitlist",
+    about: "A full game lets a player queue on the waiting list",
+    async run({ page, fake, app }) {
+      const a = person("Sid"), b = person("Tom"), c = person("Ula"), d = person("Val"), me = person("Wyn");
+      await seed(fake, { people: [a, b, c, d, me], games: [game(509, a)], game_players: players(509, a, b, c, d) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/509`);
+      await page.getByRole("button", { name: /Waitlist/ }).first().click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=game_waitlist");
+        if (rows.some((r) => r.user_id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("not on the waiting list");
+    },
+  },
+  {
+    name: "reliability",
+    about: "A profile shows how often a player turned up",
+    async run({ page, fake, app }) {
+      const me = person("Xia"), others = [person("Yan"), person("Zed"), person("Ash")];
+      const results = [], parts = [];
+      for (let i = 0; i < 6; i++) {
+        results.push({ id: 700 + i, game_id: 800 + i, status: "confirmed", winning_team: 1, confirmed_at: new Date().toISOString(), counts_for_rating: true });
+        [me, ...others].forEach((p, j) => parts.push({ result_id: 700 + i, user_id: p.id, team: j < 2 ? 1 : 2, attended: !(p === me && i === 0) }));
+      }
+      await seed(fake, { people: [me, ...others], match_results: results, match_result_participants: parts });
+      await logIn(page, app, others[0]);
+      await page.goto(`${app}/players/${me.id}`);
+      await see(page, "Turned up to 5 of 6");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
