@@ -572,6 +572,22 @@ async function handleAuth(req, res, url) {
     }
     return send(res, 200, publicUser(user));
   }
+  // The admin endpoints (used with the service key, e.g. scripts/demo-account.mjs).
+  if (path === "/admin/users" && req.method === "GET") {
+    return send(res, 200, { users: users.map(publicUser), aud: "authenticated" });
+  }
+  if (path === "/admin/users" && req.method === "POST") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    if (users.some((u) => u.email === email)) return authErr(422, "email_exists", "A user with this email address has already been registered");
+    const user = { id: randomUUID(), email, password: body.password, created_at: now() };
+    users.push(user);
+    return send(res, 200, publicUser(user));
+  }
+  if (path.startsWith("/admin/users/") && req.method === "DELETE") {
+    const id = path.slice("/admin/users/".length);
+    users = users.filter((u) => u.id !== id);
+    return send(res, 200, {});
+  }
   if (path === "/logout") return send(res, 204, null);
   if (path === "/recover") return send(res, 200, {});
   if (path === "/settings") return send(res, 200, { external: { email: true }, disable_signup: false });

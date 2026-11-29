@@ -95,6 +95,11 @@ demo account below so no real player's name appears.
 
 ### Demo account for Apple's reviewers
 
+**Ready-made:** `scripts/demo-account.mjs` builds all of the below in one go
+(and `--remove` deletes it after review). Run without flags first to preview;
+it changes nothing until you add `--apply` and the secret service key. Tested
+against the stand-in database; not yet run on the live app.
+
 Apple needs to sign in and try everything without waiting for real players. The
 plan:
 
