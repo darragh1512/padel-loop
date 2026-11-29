@@ -657,6 +657,20 @@ export const TESTS = [
     },
   },
   {
+    name: "android-links",
+    about: "[branch 17] Android's link file is off without a fingerprint, and correct with one",
+    async run({ app }) {
+      const res = await fetch(`${app}/.well-known/assetlinks.json`);
+      if (!process.env.ANDROID_CERT_SHA256) {
+        expect(res.status === 404, `expected 404 without a fingerprint, got ${res.status}`);
+        return;
+      }
+      const body = await res.json();
+      expect(body[0].target.package_name === "ie.padelloop.app", "wrong package name");
+      expect(body[0].target.sha256_cert_fingerprints[0] === process.env.ANDROID_CERT_SHA256.toUpperCase(), "wrong fingerprint");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {

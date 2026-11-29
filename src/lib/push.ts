@@ -3,7 +3,7 @@
 // is tapped. In a normal browser every function here quietly does nothing:
 // web players keep the in-app bell only.
 
-import { isNativeApp } from "@/lib/native";
+import { isNativeApp, nativePlatform } from "@/lib/native";
 import { supabase } from "@/lib/supabaseClient";
 
 export type PushPermission = "granted" | "denied" | "prompt" | "unsupported";
@@ -15,8 +15,17 @@ async function plugin() {
   return (await import("@capacitor/push-notifications")).PushNotifications;
 }
 
+// Android needs Google's Firebase set up (google-services.json) before push can
+// work, and the app crashes if it tries without it. So push stays off on
+// Android until NEXT_PUBLIC_ANDROID_PUSH is set to "on". See
+// docs/android-app-guide.md.
+function pushAvailable(): boolean {
+  if (!isNativeApp()) return false;
+  return nativePlatform() !== "android" || process.env.NEXT_PUBLIC_ANDROID_PUSH === "on";
+}
+
 export async function pushPermission(): Promise<PushPermission> {
-  if (!isNativeApp()) return "unsupported";
+  if (!pushAvailable()) return "unsupported";
   try {
     const { receive } = await (await plugin()).checkPermissions();
     return receive === "granted" ? "granted" : receive === "denied" ? "denied" : "prompt";
@@ -41,7 +50,7 @@ export function rememberAsked() {
 
 // Shows iPhone's own "Allow notifications?" question, then registers.
 export async function turnOnPush(): Promise<PushPermission> {
-  if (!isNativeApp()) return "unsupported";
+  if (!pushAvailable()) return "unsupported";
   rememberAsked();
   const push = await plugin();
   const { receive } = await push.requestPermissions();
@@ -54,14 +63,14 @@ export async function turnOnPush(): Promise<PushPermission> {
 // `open` moves the app to a screen.
 let listening = false;
 export async function startPushListeners(open: (url: string) => void) {
-  if (!isNativeApp() || listening) return;
+  if (!pushAvailable() || listening) return;
   listening = true;
   const push = await plugin();
   await push.addListener("registration", async ({ value }) => {
     try {
       localStorage.setItem(TOKEN_KEY, value);
     } catch {}
-    const { error } = await supabase.rpc("register_device_token", { p_token: value, p_platform: "ios" });
+    const { error } = await supabase.rpc("register_device_token", { p_token: value, p_platform: nativePlatform() === "android" ? "android" : "ios" });
     if (error) console.error("Could not save this iPhone for notifications:", error.message);
   });
   await push.addListener("registrationError", (err) => {

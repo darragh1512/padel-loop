@@ -10,9 +10,12 @@
     "test:screens": "node tests/e2e/build.mjs && node tests/e2e/run.mjs",
     "test:screens:run": "node tests/e2e/run.mjs",
     "ios:sync": "cap sync ios",
-    "ios:icons": "node native/make-icons.mjs"
+    "ios:icons": "node native/make-icons.mjs",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^7.2.0",
     "@capacitor/app": "^7.0.1",
     "@capacitor/core": "^7.2.0",
     "@capacitor/ios": "^7.2.0",
