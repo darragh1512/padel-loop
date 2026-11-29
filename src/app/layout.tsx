@@ -64,6 +64,7 @@ export const viewport: Viewport = {
 import AppleSplash from "@/components/AppleSplash";
 import InstallPrompt from "@/components/InstallPrompt";
 import OfflineBanner from "@/components/OfflineBanner";
+import LaunchTracking from "@/components/LaunchTracking";
 import PushManager from "@/components/PushManager";
 import NativeLinks from "@/components/NativeLinks";
 
@@ -88,6 +89,7 @@ export default function RootLayout({
         {sheet}
         <InstallPrompt />
         <OfflineBanner />
+        <LaunchTracking />
         <PushManager />
         <NativeLinks />
       </body>
