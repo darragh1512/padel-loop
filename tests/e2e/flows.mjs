@@ -574,6 +574,52 @@ export const TESTS = [
     },
   },
   {
+    name: "group-chat",
+    about: "A group chat shows messages with avatars, sends, and can be pinned to the top of Chats",
+    async run({ page, fake, app, out }) {
+      const me = person("Pat"), a = person("Quinn"), b = person("Rhea");
+      const now = Date.now();
+      await seed(fake, {
+        people: [me, a, b],
+        groups: [{ id: 40, name: "Tuesday Crew", created_by: a.id }],
+        group_members: [me, a, b].map((p) => ({ group_id: 40, user_id: p.id })),
+        games: [game(540, a, { group_id: 40, venue: "Riverside Padel" })],
+        game_players: players(540, a, b),
+        messages: [
+          { group_id: 40, user_id: a.id, body: "Same time next week?", created_at: new Date(now - 50 * 60000).toISOString() },
+          { group_id: 40, user_id: b.id, body: "I'm in. Court 2 again?", created_at: new Date(now - 45 * 60000).toISOString() },
+          { group_id: 40, user_id: a.id, body: "Booked. Posting it now.", created_at: new Date(now - 40 * 60000).toISOString() },
+          { group_id: 40, user_id: a.id, body: "Bring water, it's warm in there", created_at: new Date(now - 39 * 60000).toISOString() },
+        ],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/groups/40/chat`);
+      await see(page, "Booked. Posting it now.");
+      await see(page, "Riverside Padel");
+      // [branch 13] polish, checked only when that branch is under test.
+      if (process.env.BRANCH === "13") {
+        await see(page, "Quinn proposed a game");
+        // Quinn's two messages a minute apart form one block: one name and one
+        // Report link for the block, the second revealed by tapping its bubble.
+        const reports = () => page.getByRole("button", { name: /^Report this message from Quinn/ }).count();
+        expect((await reports()) === 2, `expected 2 Report links for Quinn, got ${await reports()}`);
+        await page.getByRole("button", { name: /Bring water.*Show time and Report/ }).click();
+        expect((await reports()) === 3, "tapping the second message should reveal its Report link");
+      }
+      await page.getByLabel("Type a message").fill("Count me in too");
+      await page.getByLabel("Send message").click();
+      await see(page, "Count me in too");
+      await page.getByRole("button", { name: /Pin Tuesday Crew/ }).click();
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: `${out}/group-chat-thread.png` });
+      await page.goto(`${app}/chat`);
+      await see(page, "Pinned");
+      await page.screenshot({ path: `${out}/group-chat-list.png` });
+      const pins = await fake("/__dump?table=chat_pins");
+      expect(pins.some((p) => String(p.group_id) === "40" && p.user_id === me.id), "group not pinned");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
