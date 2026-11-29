@@ -657,6 +657,38 @@ export const TESTS = [
     },
   },
   {
+    name: "welcome-email",
+    about: "[branch 18] A new player gets one welcome email (when email is set up), addressed to them",
+    async run({ page, fake, app }) {
+      if (!process.env.RESEND_API_KEY) {
+        // Email not set up: sign-up still works and nothing is sent.
+        const res = await fetch(`${app}/api/email/welcome`, { method: "POST" });
+        const body = await res.json();
+        expect(body.skipped, "without an email service the welcome email should be skipped");
+        return;
+      }
+      await page.goto(`${app}/signup`);
+      await page.getByPlaceholder("Your name").fill("Róisín <b>Test</b>");
+      await page.getByPlaceholder("you@example.com").fill("roisin@example.test");
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/signup"), { timeout: 20000 });
+      let sent = [];
+      for (let i = 0; i < 20 && sent.length === 0; i++) {
+        sent = await fake("/__dump?table=sent_emails");
+        if (!sent.length) await page.waitForTimeout(250);
+      }
+      expect(sent.length === 1, `expected 1 welcome email, got ${sent.length}`);
+      expect(sent[0].to[0] === "roisin@example.test", "sent to the wrong address");
+      expect(sent[0].html.includes("Welcome, Róisín") && !sent[0].html.includes("<b>Test"), "name missing or not made safe");
+      expect(sent[0].idempotencyKey?.startsWith("welcome-"), "no protection against a second copy");
+      // Someone else's call without a sign-in gets nothing.
+      const res = await fetch(`${app}/api/email/welcome`, { method: "POST" });
+      expect(res.status === 401, `a call without a sign-in got ${res.status}`);
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
