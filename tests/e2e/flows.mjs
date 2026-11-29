@@ -503,6 +503,38 @@ export const TESTS = [
     },
   },
   {
+    name: "played-with",
+    about: "[branch 10] Connections suggests people you've played with, and Connect works",
+    async run({ page, fake, app }) {
+      const me = person("Hana"), often = person("Ivo"), friend = person("Jan"), blocked = person("Kai"), future = person("Lea");
+      const past = (id, days) => game(id, me, { game_time: new Date(Date.now() - days * DAY).toISOString() });
+      await seed(fake, {
+        people: [me, often, friend, blocked, future],
+        games: [past(520, 3), past(521, 10), game(522, me), past(523, 5)],
+        game_players: [
+          ...players(520, me, often, friend, blocked),
+          ...players(521, me, often),
+          ...players(522, me, future), // hasn't happened yet: not a suggestion
+        ],
+        connections: [{ requester_id: friend.id, addressee_id: me.id, status: "accepted" }],
+        blocks: [{ blocker_id: me.id, blocked_id: blocked.id }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/connections`);
+      await see(page, "People You’ve Played With");
+      await see(page, "Played together 2 times");
+      const section = await page.locator("section").first().innerText();
+      expect(section.includes("Ivo") && !section.includes("Jan") && !section.includes("Kai") && !section.includes("Lea"), `wrong suggestions: ${section}`);
+      await page.getByRole("button", { name: "Connect with Ivo" }).click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=connections");
+        if (rows.some((r) => r.requester_id === me.id && r.addressee_id === often.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("Connect didn't save");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
