@@ -784,7 +784,8 @@ export default function PlayerProfilePage() {
                       {[result.when, result.venue, partner && `with ${partner}`].filter(Boolean).join(" · ")}
                     </div>
                   </div>
-                  {result.ratingChange != null && result.ratingChange !== 0 && (
+                  {!result.rated && <div className="ios-fn ios-sec">Not rated</div>}
+                  {result.rated && result.ratingChange != null && result.ratingChange !== 0 && (
                     <div className={result.won ? "ios-sh ios-md" : "ios-sh ios-md ios-sec"}>
                       {result.ratingChange > 0 ? `+${result.ratingChange}` : `−${Math.abs(result.ratingChange)}`}
                     </div>

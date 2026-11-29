@@ -32,12 +32,17 @@ export type ResultSet = {
 // per player. Owner-only and full-game-only — the RPC enforces both. If a
 // result already exists the UNIQUE on game_id trips (23505) and we report it
 // gracefully so the UI can just load the existing one.
+//
+// `unrated` is for games with guests and 2-player games: they're recorded and
+// show in history but never move a rating or count on the Leaderboard. The
+// database enforces that (20261129120000_unrated_results.sql).
 export async function startMatch(params: {
   gameId: string;
   team1Ids: string[];
   team2Ids: string[];
+  unrated?: boolean;
 }): Promise<{ ok: true } | { error: string; duplicate?: boolean }> {
-  const { error } = await supabase.rpc("start_match_result", {
+  const { error } = await supabase.rpc(params.unrated ? "start_unrated_match" : "start_match_result", {
     p_game_id: Number(params.gameId),
     p_team1: params.team1Ids,
     p_team2: params.team2Ids,
@@ -48,10 +53,15 @@ export async function startMatch(params: {
     if (!duplicate) {
       console.error("Could not start the match:", error.message);
     }
+    // PGRST202: the function doesn't exist yet because its database change
+    // hasn't been run.
+    const notReady = error.code === "PGRST202";
     return {
       error: duplicate
         ? "A match has already been started for this game."
-        : error.message || "Could not start the match.",
+        : notReady
+          ? "Recording this kind of match isn’t switched on yet."
+          : error.message || "Could not start the match.",
       duplicate,
     };
   }
@@ -131,6 +141,7 @@ export type ResultEntry = {
 export type ResultDetail = {
   id: string;
   status: string;
+  countsForRating: boolean; // false for games with guests and 2-player games
   winningTeam: number | null;
   confirmedAt: string | null;
   participants: ResultDetailParticipant[];
@@ -171,7 +182,7 @@ export async function getResultDetail(
   // 1. The result row (at most one for this game).
   const { data: result, error } = await supabase
     .from("match_results")
-    .select("id, status, winning_team, confirmed_at")
+    .select("*") // includes counts_for_rating once that column exists, and still works before
     .eq("game_id", gameId)
     .maybeSingle();
 
@@ -269,6 +280,7 @@ export async function getResultDetail(
   return {
     id: String(result.id),
     status: result.status as string,
+    countsForRating: result.counts_for_rating !== false,
     winningTeam: (result.winning_team as number | null) ?? null,
     confirmedAt: (result.confirmed_at as string | null) ?? null,
     participants,
@@ -464,6 +476,7 @@ export type RecentResult = {
   venue: string | null;
   partner: { id: string; name: string } | null;
   ratingChange: number | null; // +14 or -9; null on results from before it was saved
+  rated: boolean; // false for games with guests and 2-player games
 };
 
 // A player's latest confirmed results, newest first. Read failures return
@@ -482,7 +495,7 @@ export async function getRecentResults(userId: string, limit: number): Promise<R
 
   const { data: rows, error: rowsError } = await supabase
     .from("match_results")
-    .select("id, game_id, winning_team, confirmed_at")
+    .select("*") // includes counts_for_rating once that column exists
     .in("id", [...myTeam.keys()])
     .eq("status", "confirmed")
     .order("confirmed_at", { ascending: false })
@@ -530,6 +543,7 @@ export async function getRecentResults(userId: string, limit: number): Promise<R
       venue: (game?.venue as string | undefined) ?? null,
       partner: partnerId && partnerName ? { id: partnerId, name: partnerName } : null,
       ratingChange: myChange.get(id) ?? null,
+      rated: row.counts_for_rating !== false,
     };
   });
 }

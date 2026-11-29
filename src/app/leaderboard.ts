@@ -53,11 +53,14 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
   // 2. Every confirmed result's winner, and 3. who played on which team.
   // A failed page throws: without these every player would look like they'd
   // played nothing.
-  const [results, parts] = await Promise.all([
+  // Results from games with guests and 2-player games are left out: they show
+  // in each player's history but never count here (counts_for_rating = false).
+  // select("*") still works before that column exists, when every result counts.
+  const [allResults, parts] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from("match_results")
-        .select("id, winning_team")
+        .select("*")
         .eq("status", "confirmed")
         .order("id")
         .range(from, to),
@@ -71,6 +74,8 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
         .range(from, to),
     ),
   ]);
+
+  const results = allResults.filter((r) => r.counts_for_rating !== false);
 
   const winnerByResult = new Map<string, number | null>();
   for (const r of results) {

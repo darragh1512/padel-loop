@@ -13,23 +13,32 @@ type Team = 1 | 2;
 
 export default function StartMatchSheet({
   players,
+  perTeam = 2,
+  guests = 0,
   onStart,
   onClose,
 }: {
   players: Player[];
+  perTeam?: number; // how many people make up each side
+  guests?: number; // friends not on the app: they fill whatever spots players leave
   onStart: (team1Ids: string[], team2Ids: string[]) => Promise<string | null>; // the error, if any
   onClose: () => void;
 }) {
-  // First two on Team 1 and the rest on Team 2, as a starting point.
+  // The first half on Team 1 and the rest on Team 2, as a starting point.
   const [teams, setTeams] = useState<Record<string, Team>>(() =>
-    Object.fromEntries(players.map((p, i) => [p.id, i < 2 ? 1 : 2])),
+    Object.fromEntries(players.map((p, i) => [p.id, i < Math.ceil(players.length / 2) ? 1 : 2])),
   );
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closing, close] = useSheetClosing(useCallback(() => onClose(), [onClose]));
 
   const onTeam = (team: Team) => players.filter((p) => teams[p.id] === team);
-  const balanced = onTeam(1).length === 2 && onTeam(2).length === 2;
+  // With guests, a team may have fewer app players: guests fill the gap.
+  const guestsOn = (team: Team) => (guests > 0 ? Math.max(perTeam - onTeam(team).length, 0) : 0);
+  const balanced =
+    guests > 0
+      ? onTeam(1).length <= perTeam && onTeam(2).length <= perTeam
+      : onTeam(1).length === perTeam && onTeam(2).length === perTeam;
 
   function requestClose() {
     if (!starting) close();
@@ -81,7 +90,15 @@ export default function StartMatchSheet({
                 </span>
               </button>
             ))}
-            {onTeam(team).length === 0 && (
+            {Array.from({ length: guestsOn(team) }).map((_, i) => (
+              <div key={`guest-${i}`} className="ios-row" style={{ padding: "8px 16px", "--ios-inset": "68px" } as React.CSSProperties}>
+                <div className="ios-mono" data-guest aria-hidden style={{ width: 40, height: 40, fontSize: 16 }}>
+                  +1
+                </div>
+                <span className="ios-bd ios-grow ios-sec">Guest</span>
+              </div>
+            ))}
+            {onTeam(team).length === 0 && guestsOn(team) === 0 && (
               <div className="ios-row ios-bd ios-sec">No players yet</div>
             )}
           </div>
@@ -91,7 +108,9 @@ export default function StartMatchSheet({
       <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
         {balanced
           ? "Tap a player to move them. Everyone then enters the score, and the result is confirmed once they all match."
-          : "Each team needs 2 players. Tap a player to move them."}
+          : guests > 0
+            ? `Each team can have at most ${perTeam} players. Tap a player to move them.`
+            : `Each team needs ${perTeam} ${perTeam === 1 ? "player" : "players"}. Tap a player to move them.`}
       </p>
       {error && (
         <p className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 32px 0" }}>

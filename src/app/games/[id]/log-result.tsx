@@ -1,6 +1,8 @@
 "use client";
 // The match result on the game page. The server enforces every step:
-//   • No result yet: the organiser of a full 4-player game starts the match.
+//   • No result yet: the organiser of a full 4-player game starts the match. A
+//     full game with guests, or a 2-player game, starts an UNRATED match: it's
+//     recorded and shows in history but never moves a rating.
 //   • Pending: every player enters the score separately, and this updates live as
 //     scores come in. The server compares them when the last one lands.
 //   • Confirmed: they all matched, so anyone viewing the game sees the result.
@@ -39,8 +41,38 @@ function Heading({ note }: { note?: string }) {
   );
 }
 
+// How many guests fill out a team in an unrated match: the spots the app's
+// players on that team don't take. Always 0 for a normal 2v2.
+function guestsOn(detail: ResultDetail, team: number, perTeam: number): number {
+  if (detail.countsForRating) return 0;
+  return Math.max(perTeam - detail.participants.filter((p) => p.team === team).length, 0);
+}
+
+function GuestRows({ count, size }: { count: number; size: number }) {
+  return (
+    <>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={`guest-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+          <div className="ios-mono" data-guest aria-hidden style={{ width: size, height: size, fontSize: size * 0.4 }}>
+            +1
+          </div>
+          <span className="ios-sh ios-sec">Guest</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function UnratedNote() {
+  return (
+    <p className="ios-fn ios-sec" style={{ padding: "8px 16px 0" }}>
+      Not rated. Games with guests and 2-player games show in everyone’s history but don’t change ratings or the Leaderboard.
+    </p>
+  );
+}
+
 // Who's on each team and whose scores are in. Says it in words, never colour alone.
-function Teams({ detail }: { detail: ResultDetail }) {
+function Teams({ detail, perTeam }: { detail: ResultDetail; perTeam: number }) {
   return (
     <div className="ios-list">
       {TEAMS.map((team) => (
@@ -64,6 +96,9 @@ function Teams({ detail }: { detail: ResultDetail }) {
                 )}
               </div>
             ))}
+          <div style={{ padding: "0 16px" }}>
+            <GuestRows count={guestsOn(detail, team, perTeam)} size={32} />
+          </div>
         </div>
       ))}
       <div style={{ height: 8 }} />
@@ -72,7 +107,7 @@ function Teams({ detail }: { detail: ResultDetail }) {
 }
 
 // The finished match as a scoreboard: each team's players, then its games per set.
-function Scoreboard({ detail, userId }: { detail: ResultDetail; userId: string | null }) {
+function Scoreboard({ detail, userId, perTeam }: { detail: ResultDetail; userId: string | null; perTeam: number }) {
   const games = (team: number, s: ResultSet) => (team === 1 ? s.team1Games : s.team2Games);
   const mine = detail.participants.find((p) => p.userId === userId);
   const title = mine ? (mine.team === detail.winningTeam ? "You Won" : "You Lost") : `Team ${detail.winningTeam} Won`;
@@ -116,6 +151,7 @@ function Scoreboard({ detail, userId }: { detail: ResultDetail; userId: string |
                       <span className="ios-sh ios-clip">{p.name}</span>
                     </div>
                   ))}
+                <GuestRows count={guestsOn(detail, team, perTeam)} size={28} />
               </div>
               {detail.sets.map((s) => {
                 const tookSet = games(team, s) > games(team === 1 ? 2 : 1, s);
@@ -138,6 +174,7 @@ export default function LogResult({
   players,
   createdBy,
   maxPlayers,
+  guestCount,
   cancelled,
   startsAt,
 }: {
@@ -145,6 +182,7 @@ export default function LogResult({
   players: Player[];
   createdBy?: string;
   maxPlayers: number;
+  guestCount: number;
   cancelled: boolean;
   startsAt: string;
 }) {
@@ -220,8 +258,12 @@ export default function LogResult({
     };
   }, [ready, gameId, resultId, refresh]);
 
+  // Games with guests and 2-player games are recorded but not rated.
+  const unrated = guestCount > 0 || maxPlayers === 2;
+  const perTeam = Math.floor(maxPlayers / 2);
+
   async function handleStart(team1Ids: string[], team2Ids: string[]): Promise<string | null> {
-    const result = await startMatch({ gameId, team1Ids, team2Ids });
+    const result = await startMatch({ gameId, team1Ids, team2Ids, unrated });
     // "duplicate" means someone beat us to it, so just show the match that exists.
     if ("error" in result && !result.duplicate) return result.error;
     await refresh();
@@ -267,7 +309,8 @@ export default function LogResult({
     body = (
       <section style={{ marginTop: 18 }}>
         <Heading />
-        <Scoreboard detail={detail} userId={userId} />
+        <Scoreboard detail={detail} userId={userId} perTeam={perTeam} />
+        {!detail.countsForRating && <UnratedNote />}
       </section>
     );
   } else if (detail) {
@@ -304,7 +347,8 @@ export default function LogResult({
           </div>
         )}
 
-        <Teams detail={detail} />
+        <Teams detail={detail} perTeam={perTeam} />
+        {!detail.countsForRating && <UnratedNote />}
 
         {/* The organiser may have left the game, in which case they just watch. */}
         {me && (!me.hasSubmitted || disputed) && (
@@ -327,14 +371,21 @@ export default function LogResult({
       </section>
     );
   } else {
-    // Results need four real players, so guests and 2-player games can't record one.
-    const canStart = isOwner && !cancelled && startOpen && maxPlayers === 4 && players.length === 4;
+    // A rated match needs four real players. Games with guests, and 2-player
+    // games, can record an unrated one once every spot is taken.
+    const full = unrated
+      ? players.length >= 1 && players.length + guestCount >= maxPlayers
+      : maxPlayers === 4 && players.length === 4;
+    const canStart = isOwner && !cancelled && startOpen && full;
     if (!canStart) return null;
     body = (
       <section style={{ marginTop: 18 }}>
         <Heading />
         <div className="ios-card" style={{ padding: 16 }}>
-          <div className="ios-sh ios-sec">Set the teams, then each player enters the score. The result is confirmed once they all match.</div>
+          <div className="ios-sh ios-sec">
+            Set the teams, then each player enters the score. The result is confirmed once they all match.
+            {unrated && " This match won’t change ratings or the Leaderboard because it has guests or only 2 players."}
+          </div>
           <div style={{ display: "flex", marginTop: 12 }}>
             <button type="button" className="ios-wide-btn" onClick={() => setSheet("start")}>
               Start Match
@@ -348,7 +399,7 @@ export default function LogResult({
   return (
     <>
       {body}
-      {sheet === "start" && <StartMatchSheet players={players} onStart={handleStart} onClose={() => setSheet(null)} />}
+      {sheet === "start" && <StartMatchSheet players={players} perTeam={unrated ? perTeam : 2} guests={unrated ? guestCount : 0} onStart={handleStart} onClose={() => setSheet(null)} />}
       {sheet === "score" && detail && userId && (
         <ScoreSheet
           detail={detail}

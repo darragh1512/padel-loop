@@ -25,7 +25,12 @@ from the top.
 
 ## Pending
 
-Nothing pending.
+- `20261129120000_unrated_results.sql`: lets games with guests, and 2-player
+  games, record a result that shows in history but never changes ratings or the
+  Leaderboard. Adds `match_results.counts_for_rating`, a guard trigger, and the
+  `start_unrated_match` function. Replaces no existing function and moves no
+  rating. Run after `20261106120000_game_guests.sql` (already applied). No
+  pre-flight. Tested against a stand-in database on 2026-11-29.
 
 ## Applied
 

@@ -169,7 +169,7 @@ export default function LeaderboardPage() {
                 ))}
               </div>
               <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
-                Only confirmed matches count.
+                Only confirmed matches count. Games with guests and 2-player games don’t.
               </p>
             </section>
           ) : (

@@ -67,11 +67,12 @@ export default function ScoreSheet({
   const [closing, close] = useSheetClosing(useCallback(() => onClose(), [onClose]));
 
   // First names under each column, so nobody enters the score the wrong way round.
+  // A side made up only of guests (friends not on the app) has no names to show.
   const teamLabel = (team: number) =>
     detail.participants
       .filter((p) => p.team === team)
       .map((p) => (p.userId === userId ? "You" : p.name.trim().split(/\s+/)[0]))
-      .join(" & ");
+      .join(" & ") || "Guests";
 
   function setScore(index: number, side: "t1" | "t2", value: string) {
     // Scores are one digit, so typing over a score replaces it.
