@@ -51,10 +51,15 @@ export async function generateMetadata({
   return {
     title: `${title} · Padel Loop`,
     description,
+    // The link's own address, so a forwarded preview still opens this game.
+    alternates: { canonical: `/games/${id}` },
     openGraph: {
       title,
       description,
       type: "website",
+      url: `/games/${id}`,
+      siteName: "Padel Loop",
+      locale: "en_IE",
     },
     twitter: {
       card: "summary_large_image",
