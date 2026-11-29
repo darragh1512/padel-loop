@@ -15,8 +15,7 @@ Finished items are listed at the bottom.
   edited. Fix written and tested on a copy of live.*
 - [x] **Run the security fix, photo limits and all five database changes on live.** *Done 29 November, each confirmed on live; see MIGRATIONS_PENDING.md.*
 - [x] **Re-run the security check.** *Done: all three problems closed; photo storage rules correct (own folder only), uploads now images up to 5 MB.*
-- [ ] **Publish `launch/prep-list` to the live site** once the above is done
-  (merge into `main`). Claude can do it when you say go.
+- [x] **Publish to the live site.** *Done 29 November: `main` is the combined version; checked live (pages load, log-in works).*
 
 ## 2. The company and its details (🏢)
 
