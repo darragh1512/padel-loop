@@ -46,6 +46,11 @@ from the top.
   a join, result or message. Any run order. PRE-FLIGHT: pg_cron enabled (it
   already is). Tested against a stand-in database on 2026-11-29. Setup steps:
   `docs/push-notifications-setup.md`.
+- `20261129150000_launch_signups.sql` *(branch `prep/14-landing-page`)*: the
+  landing page's "tell me when it's out" email list. Anyone can add an address;
+  nobody can read it from the app (read it in the dashboard). One row per
+  address, a format check, and a limit of 20 sign-ups a minute. Any run order.
+  No pre-flight. Tested against a stand-in database on 2026-11-29.
 
 ## Applied
 
