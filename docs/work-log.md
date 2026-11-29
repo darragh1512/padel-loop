@@ -185,14 +185,13 @@ on `launch/prep-list` and nothing is merged, pushed or run on the live database.
 - Test tooling fix: a test build now clears type files Next.js generated for a
   different branch, which had made one build fail to start.
 
-### Merging later: files more than one branch touches
-Most of these merge by themselves because the changes are in different places.
-Two need a moment's care:
-- `src/app/badges.ts`: branches 11 and 15 both change it. Merge 11 first; then
-  15's only change there (removing the streak query) is already done.
+### Merging later (checked with trial merges that changed nothing)
+Three pairs clash, each a few lines to settle by hand:
 - `package.json` / `package-lock.json`: branches 1, 3 and 4 each add packages.
-  Merge in order 1, 3, 4 and reinstall after each.
-Also shared, merging cleanly in a test: `src/lib/native.ts` (identical in 3 and
-4), `layout.tsx` (4, 7), `profile/page.tsx` (4, 12), `players/[id]/page.tsx`
-(8, 11), `ios.css` (13, 14), `MIGRATIONS_PENDING.md` (4, 14),
-`LAUNCH_CHECKLIST.md` (3, 7).
+  Merge 1, then 3, then 4, reinstalling after each.
+- `MIGRATIONS_PENDING.md`: branches 4 and 14 each add an entry in the same
+  place. Keep both entries.
+- `src/app/badges.ts`: branches 11 and 15. Keep branch 11's version, which
+  already drops the streak query that 15 removes.
+These pairs merge by themselves: 3 + 7, 4 + 7, 4 + 12, 8 + 11, 13 + 14.
+Branches 3 and 4 add the same `src/lib/native.ts`, identically.
