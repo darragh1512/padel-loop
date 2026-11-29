@@ -26,17 +26,15 @@ import { withPlayers } from "@/lib/data";
 import { previousPath } from "@/lib/navMemory";
 import { getSignedInUser } from "@/lib/session";
 import type { Game as GameCardData } from "@/lib/types";
-import { computeBadges, longestWinStreak, type BadgeProgress } from "../../badges";
+import { computeBadges, getActivityCounts, type BadgeProgress } from "../../badges";
 import { blockUser, getBlockedIds, isBlocked, unblockUser } from "../../blocks";
 import { areConnected, connect, disconnect, getConnectionCount } from "../../connections";
 import { getUpcomingGamesFor } from "../../games";
 import {
   getPlayerMatchStats,
-  getPlayerResultHistory,
   getRecentResults,
   RELIABILITY_MIN_GAMES,
   type PlayerMatchStats,
-  type PlayerResultOutcome,
   type RecentResult,
 } from "../../match-results";
 import { getProfile, type Profile } from "../../profiles";
@@ -319,7 +317,7 @@ type ProfileData = {
   results: RecentResult[];
   blockedIds: string[];
   matchStats: PlayerMatchStats;
-  history: PlayerResultOutcome[];
+  activity: { played: number; organised: number };
   connCount: number;
   connected: boolean;
   blocked: boolean;
@@ -350,7 +348,8 @@ export default function PlayerProfilePage() {
       lost: 0,
     },
   );
-  const [history, setHistory] = useState<PlayerResultOutcome[]>(cached?.history ?? []);
+  // Games played and organised, for badges.
+  const [activity, setActivity] = useState(cached?.activity ?? { played: 0, organised: 0 });
   const [connCount, setConnCount] = useState(cached?.connCount ?? 0);
   const [connected, setConnected] = useState(cached?.connected ?? false);
   const [connBusy, setConnBusy] = useState(false);
@@ -390,7 +389,7 @@ export default function PlayerProfilePage() {
           getUpcomingGamesFor(playerId).then((games) => withPlayers(games.slice(0, UPCOMING_ROWS))),
           getConnectionCount(playerId),
           getPlayerMatchStats(playerId),
-          getPlayerResultHistory(playerId),
+          getActivityCounts(playerId),
           getRecentResults(playerId, RECENT_ROWS),
           getBlockedIds(viewerId),
           viewerId && viewerId !== playerId ? areConnected(viewerId, playerId) : Promise.resolve(false),
@@ -413,7 +412,7 @@ export default function PlayerProfilePage() {
       setBlockedIds(blockedList);
       setConnCount(count);
       setMatchStats(stats);
-      setHistory(hist);
+      setActivity(hist);
       setConnected(isConn);
       setBlocked(viewerBlocked);
       if (viewerId === playerId && loaded?.rating != null) {
@@ -438,12 +437,12 @@ export default function PlayerProfilePage() {
       results,
       blockedIds: [...blockedIds],
       matchStats,
-      history,
+      activity,
       connCount,
       connected,
       blocked,
     });
-  }, [loading, failed, playerId, currentUserId, profile, upcoming, results, blockedIds, matchStats, history, connCount, connected, blocked]);
+  }, [loading, failed, playerId, currentUserId, profile, upcoming, results, blockedIds, matchStats, activity, connCount, connected, blocked]);
 
   // Remember the rating once it has been shown, so the same change never rolls twice.
   useEffect(() => {
@@ -472,11 +471,12 @@ export default function PlayerProfilePage() {
   const badges: BadgeProgress[] = useMemo(
     () =>
       computeBadges({
+        games: activity.played,
+        organised: activity.organised,
         connections: connCount,
-        gamesPlayed: matchStats.played,
-        bestStreak: longestWinStreak(history),
+        results: matchStats.played,
       }),
-    [connCount, matchStats.played, history],
+    [connCount, matchStats.played, activity],
   );
   const earnedBadges = badges.reduce((n, family) => n + family.earned.length, 0);
 
