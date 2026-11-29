@@ -3,6 +3,10 @@ import "./globals.css";
 import "./ios.css";
 
 export const metadata: Metadata = {
+  // Turns addresses like /games/12 into full links in preview cards, which
+  // WhatsApp and iMessage need. NEXT_PUBLIC_SITE_URL can override it once the
+  // app has its own domain.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://padel-loop-one.vercel.app"),
   title: "Padel Loop",
   description: "Find and join a padel game near you, at your level.",
 
