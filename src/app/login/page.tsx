@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AuthHeader, { useAuthSearch } from "@/components/AuthHeader";
 import { authErrorText, checkEmail } from "@/lib/formChecks";
+import { connectWithInviter } from "@/lib/invite";
 import { readAuthParams } from "@/lib/pendingIntent";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -28,13 +29,16 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
     if (error) {
       setError(authErrorText(error, "Couldn’t log in. Check your connection and try again."));
       setLoading(false);
       return;
     }
+
+    // Opened an invite link first? Connect them with whoever sent it.
+    if (data.user) await connectWithInviter(data.user.id);
 
     // Back to whatever they were trying to do — the game they tapped Join on,
     // carrying ?intent=join so the join fires on arrival. Home only when they

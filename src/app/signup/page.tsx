@@ -15,6 +15,7 @@ import Icon from "@/components/ios/Icon";
 import SkillLevelPicker from "@/components/SkillLevelPicker";
 import { capture, identify } from "@/lib/analytics";
 import { authErrorText, checkEmail, MIN_PASSWORD } from "@/lib/formChecks";
+import { connectWithInviter } from "@/lib/invite";
 import { recordPath } from "@/lib/navMemory";
 import { readAuthParams } from "@/lib/pendingIntent";
 import { supabase } from "@/lib/supabaseClient";
@@ -118,6 +119,8 @@ export default function SignupPage() {
       // Identify by auth user id only — the email and name they just typed are
       // never sent.
       identify(userId);
+      // Opened an invite link first? Connect them with whoever sent it.
+      await connectWithInviter(userId);
       capture("signed_up", { has_join_intent: readAuthParams().intent === "join" });
     }
 

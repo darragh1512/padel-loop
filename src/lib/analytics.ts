@@ -35,7 +35,9 @@ export type AnalyticsEvent =
   | "result_confirmed"
   // ── growth ──
   | "shared_link_opened"
-  | "game_shared";
+  | "game_shared"
+  | "invite_shared"
+  | "invite_accepted";
 
 // The only property shapes allowed. No free text: a `string` here is for ids
 // and short fixed enums, and stripPii() enforces that at runtime.
