@@ -195,3 +195,18 @@ Three pairs clash, each a few lines to settle by hand:
   already drops the streak query that 15 removes.
 These pairs merge by themselves: 3 + 7, 4 + 7, 4 + 12, 8 + 11, 13 + 14.
 Branches 3 and 4 add the same `src/lib/native.ts`, identically.
+
+## Round 3 (29 November 2026, evening)
+
+### Part 1: combining today's branches into `launch/prep-list`
+- Merged every prep branch in order (00, 01, 03, 04, 05, 07 to 15). The three
+  expected clashes were settled as agreed: package lists combined in order 1, 3,
+  4 (then the lock file rebuilt by npm); both pending database entries kept for
+  4 and 14; branch 11's badges file kept over 15's. Nothing else clashed.
+- Deleted the five starter-template pictures (owner's permission), after
+  checking nothing refers to them.
+- Finished the iPhone wiring that needed 3 and 4 together: the notification-code
+  hand-off in `AppDelegate.swift`, and `NativeLinks`, which opens the right
+  screen when a tapped link opens the app. The push guide is updated to match.
+- Code checks clean. Screen tests on the combined version: **30 of 30 pass**
+  (every branch's tests together).

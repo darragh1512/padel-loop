@@ -65,6 +65,7 @@ import AppleSplash from "@/components/AppleSplash";
 import InstallPrompt from "@/components/InstallPrompt";
 import OfflineBanner from "@/components/OfflineBanner";
 import PushManager from "@/components/PushManager";
+import NativeLinks from "@/components/NativeLinks";
 
 export default function RootLayout({
   children,
@@ -88,6 +89,7 @@ export default function RootLayout({
         <InstallPrompt />
         <OfflineBanner />
         <PushManager />
+        <NativeLinks />
       </body>
     </html>
   );

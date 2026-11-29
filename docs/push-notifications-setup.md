@@ -51,18 +51,8 @@ once the database change below is run.
 6. **On the Mac**, before building (see `docs/iphone-app-mac-guide.md`):
    - In Xcode → App → Signing & Capabilities → **+ Capability** → Push
      Notifications.
-   - Open `ios/App/App/AppDelegate.swift` and add these lines just before the
-     last closing `}`:
-     ```swift
-     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
-     }
-
-     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
-     }
-     ```
-   (Claude can make this second change for you after both branches are merged.)
+   - The code that hands the iPhone's notification code to the app is already in
+     `ios/App/App/AppDelegate.swift` (added when the branches were combined).
 
 ## How players turn it on
 
