@@ -1,42 +1,53 @@
 "use client";
 
-// First run. One screen, two questions, then straight to a game they can join.
+// First run: three short steps, then straight into playing.
+//   1. Your game: level (pre-filled from sign-up) and where you play.
+//   2. Your photo: optional, so other players recognise you at the club.
+//   3. Ready to play: find a game, or create one.
 //
 // WHAT IT ASKS, AND WHAT IT DOESN'T
-// Level is already captured at sign-up, so it arrives pre-filled and can be left
-// alone. Home club is the only genuinely new question. Nothing else is asked.
-// Every extra field here is a place to leave.
+// Every extra field is a place to leave, so steps 1 and 2 can be skipped and
+// nothing is required. Setup counts as done once they reach step 3 (or skip),
+// so this screen never comes back.
 //
 // WHERE IT SITS IN THE ROUTING, which is how the shared-link case is handled:
 // only the HOME screen sends anyone here. A person arriving on /games/[id] from a
 // WhatsApp link goes sign-up → back to that game → join, and never passes through
 // this screen at all, because nothing on that path redirects.
-//
-// ENDING: Discover, but only if there is anything on it. If there are genuinely
-// no games this says so here rather than handing them an empty list.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Icon from "@/components/ios/Icon";
+import Monogram from "@/components/ios/Monogram";
 import SkillLevelPicker from "@/components/SkillLevelPicker";
 import { capture } from "@/lib/analytics";
+import { publishAvatarChange } from "@/lib/avatarBus";
 import { loadGames } from "@/lib/data";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
-import { getProfile, markOnboarded, updateProfile, SKILL_LEVELS } from "../profiles";
+import { getProfile, markOnboarded, updateProfile, uploadAvatar, SKILL_LEVELS } from "../profiles";
+
+type Step = 1 | 2 | 3;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 export default function WelcomePage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<Step>(1);
   const [userId, setUserId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<string>(SKILL_LEVELS[0]);
   const [club, setClub] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The cold-start case: setup done, but there is genuinely nothing to join.
-  const [noGames, setNoGames] = useState(false);
+  // How many games there are to join, for step 3. null = unknown.
+  const [openGames, setOpenGames] = useState<number | null>(null);
+  const savedSetup = useRef(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +74,7 @@ export default function WelcomePage() {
       setName(profile?.name ?? "");
       if (profile?.skill_level) setSkill(profile.skill_level);
       setClub(profile?.home_club ?? "");
+      setPhoto(profile?.avatar_url ?? null);
       setLoading(false);
     })();
     return () => {
@@ -70,46 +82,68 @@ export default function WelcomePage() {
     };
   }, [router]);
 
-  // Setup is finished either way — the only difference is whether we saved
-  // anything first. Both paths close the question so it cannot come back.
-  async function finish(save: boolean) {
+  // Step 1 → 2: save level and club.
+  async function saveGame() {
     if (!userId || saving) return;
     setSaving(true);
     setError(null);
-
-    if (save) {
-      const result = await updateProfile(userId, {
-        name,
-        skill_level: skill,
-        home_area: club.trim(),
-      });
-      if ("error" in result) {
-        setError("Couldn’t save that. Check your connection and try again.");
-        setSaving(false);
-        return;
-      }
-      await savePlayerClub(userId, club.trim());
-    }
-
-    await markOnboarded(userId);
-    // `skipped` is the interesting dimension here: it separates people who set
-    // themselves up from people who pushed past the screen. No field VALUES are
-    // sent — not the club they typed, only whether they typed.
-    capture("onboarding_completed", {
-      skipped: !save,
-      gave_home_club: save && club.trim().length > 0,
-    });
-
-    // Is there actually anything to join? A failed read isn't an answer, so
-    // Discover gets to say what happened instead of this claiming there's nothing.
-    const games = await loadGames().catch(() => null);
-    if (games && games.length === 0) {
-      setNoGames(true);
+    const result = await updateProfile(userId, { name, skill_level: skill, home_area: club.trim() });
+    if ("error" in result) {
+      setError("Couldn’t save that. Check your connection and try again.");
       setSaving(false);
       return;
     }
+    await savePlayerClub(userId, club.trim());
+    savedSetup.current = true;
+    setSaving(false);
+    setStep(2);
+  }
 
-    router.replace("/discover");
+  async function handlePickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !userId || uploading) return;
+    if (file.type && !file.type.startsWith("image/")) {
+      setError("That file isn’t a photo. Choose a picture from your photos.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setError("That photo is too big. Choose one under 10 MB.");
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    const result = await uploadAvatar(userId, file);
+    if ("url" in result) {
+      const { error: saveError } = await supabase.from("profiles").update({ avatar_url: result.url }).eq("id", userId);
+      if (saveError) setError("Couldn’t save your photo. Check your connection and try again.");
+      else {
+        setPhoto(result.url);
+        publishAvatarChange({ userId, avatarUrl: result.url });
+      }
+    } else {
+      setError("Couldn’t upload that photo. Check your connection and try again.");
+    }
+    setUploading(false);
+  }
+
+  // Into step 3: setup is finished from here, so this screen never returns.
+  async function finishSetup() {
+    if (!userId || saving) return;
+    setSaving(true);
+    setError(null);
+    await markOnboarded(userId);
+    // `skipped` separates people who set themselves up from people who pushed
+    // past. No field VALUES are sent: not the club they typed, only whether.
+    capture("onboarding_completed", {
+      skipped: !savedSetup.current,
+      gave_home_club: savedSetup.current && club.trim().length > 0,
+    });
+    // A failed read isn't an answer, so it stays unknown rather than "none".
+    const games = await loadGames().catch(() => null);
+    setOpenGames(games ? games.length : null);
+    setSaving(false);
+    setStep(3);
   }
 
   if (loading) {
@@ -123,91 +157,149 @@ export default function WelcomePage() {
     );
   }
 
-  if (noGames) {
+  const firstName = name.trim().split(/\s+/)[0];
+  const progress = (
+    <p className="ios-fn ios-sec" style={{ marginTop: 2 }} aria-label={`Step ${step} of 3`}>
+      Step {step} of 3
+    </p>
+  );
+  const errorLine = error && (
+    <div className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 32px 0" }}>
+      {error}
+    </div>
+  );
+
+  if (step === 1) {
     return (
       <main className="ios ios-auth">
         <header className="ios-welcome-head">
-          <h1 className="ios-lt">You’re All Set</h1>
+          <h1 className="ios-lt">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
+          {progress}
+          <p className="ios-sh ios-sec" style={{ marginTop: 6 }}>
+            Tell us about your game so we can show you the right ones.
+          </p>
         </header>
-        <div className="ios-card ios-sh" style={{ marginTop: 14, padding: 16 }}>
-          There are no games to join right now. Post the first one and share the link with your group, and the spots
-          will fill from there.
+
+        <div className="ios-sect" style={{ marginTop: 18 }}>
+          <h2 className="ios-t3">Your Level</h2>
         </div>
+        <SkillLevelPicker value={skill} onChange={setSkill} />
+        <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
+          From your sign-up. Change it if it’s not right.
+        </div>
+
+        <div className="ios-sect" style={{ marginTop: 18 }}>
+          <h2 className="ios-t3">Where You Play</h2>
+        </div>
+        <div className="ios-list">
+          <label className="ios-row ios-form-row" style={{ "--ios-label-w": "60px" } as React.CSSProperties}>
+            <span className="ios-bd">Club</span>
+            <input
+              className="ios-input"
+              type="text"
+              value={club}
+              onChange={(e) => setClub(e.target.value)}
+              placeholder="Your usual club or area"
+              autoComplete="off"
+            />
+          </label>
+        </div>
+        <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
+          Shown on your profile, and filled in for you when you post a game.
+        </div>
+
+        {errorLine}
+
         <div style={{ display: "flex", margin: "16px 16px 0" }}>
-          <Link href="/create" className="ios-wide-btn ios-link" data-tone="fill">
-            Post a Game
-          </Link>
+          <button type="button" className="ios-wide-btn" data-tone="fill" disabled={saving} aria-busy={saving || undefined} onClick={saveGame}>
+            {saving ? "Saving…" : "Next"}
+          </button>
         </div>
-        <div style={{ textAlign: "center", marginTop: 16 }}>
-          <Link href="/discover" className="ios-cl ios-acc ios-md ios-link">
-            Look Around First
-          </Link>
+        <div style={{ textAlign: "center", marginTop: 8 }}>
+          <button type="button" className="ios-text-btn ios-cl ios-acc ios-md" disabled={saving} onClick={finishSetup}>
+            Skip for Now
+          </button>
         </div>
       </main>
     );
   }
 
-  const firstName = name.trim().split(/\s+/)[0];
+  if (step === 2) {
+    return (
+      <main className="ios ios-auth">
+        <header className="ios-welcome-head">
+          <h1 className="ios-lt">Add a Photo</h1>
+          {progress}
+          <p className="ios-sh ios-sec" style={{ marginTop: 6 }}>
+            So the people you play with can spot you at the club.
+          </p>
+        </header>
 
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, marginTop: 28 }}>
+          <Monogram name={name || "Player"} photoUrl={photo} size={120} />
+          <button
+            type="button"
+            className="ios-pill-tint ios-press"
+            disabled={uploading}
+            aria-busy={uploading || undefined}
+            onClick={() => fileInput.current?.click()}
+          >
+            {uploading ? "Uploading…" : photo ? "Change Photo" : "Choose a Photo"}
+          </button>
+          <input ref={fileInput} type="file" accept="image/*" onChange={handlePickPhoto} hidden />
+        </div>
+
+        {errorLine}
+
+        <div style={{ display: "flex", margin: "28px 16px 0" }}>
+          <button type="button" className="ios-wide-btn" data-tone="fill" disabled={saving || uploading} aria-busy={saving || undefined} onClick={finishSetup}>
+            {photo ? "Next" : "Skip for Now"}
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  // Step 3: find or create.
   return (
     <main className="ios ios-auth">
       <header className="ios-welcome-head">
-        <h1 className="ios-lt">{firstName ? `Welcome, ${firstName}` : "Welcome"}</h1>
-        <p className="ios-sh ios-sec" style={{ marginTop: 2 }}>
-          Two quick things and we’ll show you games to join.
+        <h1 className="ios-lt">Ready to Play?</h1>
+        {progress}
+        <p className="ios-sh ios-sec" style={{ marginTop: 6 }}>
+          {openGames === 0
+            ? "There are no open games right now. Post the first one and share the link with your group."
+            : openGames != null
+              ? `There ${openGames === 1 ? "is 1 open game" : `are ${openGames} open games`} near you. Join one, or post your own.`
+              : "Join a game near you, or post your own."}
         </p>
       </header>
 
-      <div className="ios-sect" style={{ marginTop: 18 }}>
-        <h2 className="ios-t3">Your Level</h2>
-      </div>
-      <SkillLevelPicker value={skill} onChange={setSkill} />
-      <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
-        From your sign-up. Change it if it’s not right.
-      </div>
-
-      <div className="ios-sect" style={{ marginTop: 18 }}>
-        <h2 className="ios-t3">Where You Play</h2>
-      </div>
-      <div className="ios-list">
-        <label className="ios-row ios-form-row" style={{ "--ios-label-w": "60px" } as React.CSSProperties}>
-          <span className="ios-bd">Club</span>
-          <input
-            className="ios-input"
-            type="text"
-            value={club}
-            onChange={(e) => setClub(e.target.value)}
-            placeholder="Your usual club or area"
-            autoComplete="off"
-          />
-        </label>
-      </div>
-      <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
-        Shown on your profile, and filled in for you when you post a game.
-      </div>
-
-      {error && (
-        <div className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 32px 0" }}>
-          {error}
-        </div>
-      )}
-
-      <div style={{ display: "flex", margin: "16px 16px 0" }}>
-        <button
-          type="button"
-          className="ios-wide-btn"
-          data-tone="fill"
-          disabled={saving}
-          aria-busy={saving || undefined}
-          onClick={() => finish(true)}
-        >
-          {saving ? "Finding Games…" : "Show Me Games"}
-        </button>
-      </div>
-      <div style={{ textAlign: "center", marginTop: 8 }}>
-        <button type="button" className="ios-text-btn ios-cl ios-acc ios-md" disabled={saving} onClick={() => finish(false)}>
-          Skip for Now
-        </button>
+      <div className="ios-list" style={{ marginTop: 18 }}>
+        <Link href="/discover" className="ios-row ios-link" style={{ padding: "14px 16px", gap: 14 }}>
+          <span className="ios-rico ios-acc">
+            <Icon name="search" size={26} />
+          </span>
+          <span className="ios-grow">
+            <span className="ios-hl" style={{ display: "block" }}>Find a Game</span>
+            <span className="ios-fn ios-sec" style={{ display: "block" }}>See open games at your level and join in a tap.</span>
+          </span>
+          <span className="ios-chev">
+            <Icon name="chevron-right" size={13} />
+          </span>
+        </Link>
+        <Link href="/create" className="ios-row ios-link" style={{ padding: "14px 16px", gap: 14 }}>
+          <span className="ios-rico ios-acc">
+            <Icon name="plus" size={26} />
+          </span>
+          <span className="ios-grow">
+            <span className="ios-hl" style={{ display: "block" }}>Create a Game</span>
+            <span className="ios-fn ios-sec" style={{ display: "block" }}>Booked a court? Post it and fill the spots.</span>
+          </span>
+          <span className="ios-chev">
+            <Icon name="chevron-right" size={13} />
+          </span>
+        </Link>
       </div>
     </main>
   );
