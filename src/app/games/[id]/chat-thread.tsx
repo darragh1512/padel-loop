@@ -30,6 +30,9 @@ import { getBlockedIds } from "@/app/blocks";
 import { canUserChat, getMessages, sendMessage } from "../../games";
 import { canUserChatInGroup, getGroupMessages, sendGroupMessage } from "../../groups";
 
+// Messages from one person this close together read as one block.
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+
 // The fields this renders — both ChatMessage (games.ts) and GroupChatMessage
 // (groups.ts) satisfy this.
 type ThreadMessage = {
@@ -76,6 +79,8 @@ export default function ChatThread({
   // can send a copy of the text as evidence — the message itself can be deleted
   // out from under the report.
   const [reporting, setReporting] = useState<ThreadMessage | null>(null);
+  // A later message in a block whose time and Report link are showing.
+  const [revealed, setRevealed] = useState<string | number | null>(null);
   // A thread that failed to load must not read as a thread nobody has written
   // in — that invites somebody to repeat a message already there.
   const [failed, setFailed] = useState(false);
@@ -211,23 +216,48 @@ export default function ChatThread({
   if (!ready || !canChat) return null;
 
   const pendingIds = new Set(pending.map((m) => m.id));
-  const entries = [
-    ...[...messages, ...pending].map((m) => {
-      const mine = m.user_id === userId;
-      const sendingNow = pendingIds.has(m.id);
-      return {
-        key: `msg-${m.id}`,
-        createdAt: m.created_at,
-        node: (
-          <div className="ios-msg" data-mine={mine || undefined} data-pending={sendingNow || undefined}>
-            {!mine && (
+  const time = (iso: string) => new Date(iso).getTime();
+  const ordered = [
+    ...[...messages, ...pending].map((m) => ({ kind: "msg" as const, key: `msg-${m.id}`, createdAt: m.created_at, m })),
+    ...inlineItems.map((item) => ({ kind: "inline" as const, key: `inline-${item.id}`, createdAt: item.createdAt, item })),
+  ].sort((a, b) => time(a.createdAt) - time(b.createdAt));
+
+  // Messages from one person within a few minutes read as one block, like
+  // iMessage: name and time once at the top, the picture beside the last bubble.
+  // A game card or a new day breaks the block.
+  const sameBlock = (a: (typeof ordered)[number] | undefined, b: (typeof ordered)[number] | undefined) =>
+    a?.kind === "msg" &&
+    b?.kind === "msg" &&
+    a.m.user_id === b.m.user_id &&
+    dublinDateKey(a.createdAt) === dublinDateKey(b.createdAt) &&
+    time(b.createdAt) - time(a.createdAt) < GROUP_WINDOW_MS;
+
+  const entries = ordered.map((entry, i) => {
+    if (entry.kind === "inline") return { key: entry.key, createdAt: entry.createdAt, node: entry.item.content, joined: false };
+    const m = entry.m;
+    const mine = m.user_id === userId;
+    const sendingNow = pendingIds.has(m.id);
+    const continues = sameBlock(ordered[i - 1], entry); // not the first in its block
+    const lastInBlock = !sameBlock(entry, ordered[i + 1]);
+    const showMeta = !continues || sendingNow || revealed === m.id;
+    return {
+      key: entry.key,
+      createdAt: entry.createdAt,
+      joined: continues,
+      node: (
+        <div className="ios-msg" data-mine={mine || undefined} data-pending={sendingNow || undefined} data-joined={continues || undefined}>
+          {!mine &&
+            (lastInBlock ? (
               <Link href={`/players/${m.user_id}`} aria-label={m.senderName} className="ios-link ios-press" style={{ flex: "none" }}>
                 <Monogram name={m.senderName} photoUrl={m.senderAvatarUrl} size={32} />
               </Link>
-            )}
-            <div className="ios-msg-body">
+            ) : (
+              <span aria-hidden style={{ width: 32, flex: "none" }} />
+            ))}
+          <div className="ios-msg-body">
+            {showMeta && (
               <div className="ios-msg-meta">
-                {!mine && (
+                {!mine && !continues && (
                   <Link href={`/players/${m.user_id}`} className="ios-link ios-md">
                     {m.senderName}
                   </Link>
@@ -240,14 +270,26 @@ export default function ChatThread({
                   </button>
                 )}
               </div>
+            )}
+            {continues && !mine ? (
+              // Tapping a later message in a block shows its time and Report.
+              <button
+                type="button"
+                className="ios-bubble ios-bd ios-bubble-btn"
+                aria-label={`${m.body}. Show time and Report`}
+                aria-expanded={revealed === m.id}
+                onClick={() => setRevealed((r) => (r === m.id ? null : m.id))}
+              >
+                {m.body}
+              </button>
+            ) : (
               <div className="ios-bubble ios-bd">{m.body}</div>
-            </div>
+            )}
           </div>
-        ),
-      };
-    }),
-    ...inlineItems.map((item) => ({ key: `inline-${item.id}`, createdAt: item.createdAt, node: item.content })),
-  ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+        </div>
+      ),
+    };
+  });
 
   let lastDay = "";
 

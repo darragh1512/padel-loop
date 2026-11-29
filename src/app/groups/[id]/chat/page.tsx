@@ -23,10 +23,22 @@ import ChatThread, { type InlineThreadItem } from "../../../games/[id]/chat-thre
 import { getGroup, getGroupMembers, type Group, type GroupMemberProfile } from "../../../groups";
 import GroupThreadActions from "./group-thread-actions";
 
-function ProposedGame({ game }: { game: Game }) {
+function ProposedGame({ game, proposer }: { game: Game; proposer: string | null }) {
   const open = slotsLeft(game);
   const cancelled = isCancelled(game);
   const status = cancelled ? "Cancelled" : game.isManuallyClosed ? "Closed" : open > 0 ? spotsOpenText(open) : "Full";
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {/* Says what happened, so the card reads as part of the conversation. */}
+      <div className="ios-fn ios-sec" style={{ textAlign: "center" }}>
+        {proposer ? `${proposer} proposed a game` : "A game was proposed"}
+      </div>
+      <ProposedGameCard game={game} status={status} cancelled={cancelled} open={open} />
+    </div>
+  );
+}
+
+function ProposedGameCard({ game, status, cancelled, open }: { game: Game; status: string; cancelled: boolean; open: number }) {
   return (
     <Link
       href={`/games/${game.id}`}
@@ -72,7 +84,12 @@ export default function GroupChatPage() {
   const inlineItems: InlineThreadItem[] = groupGames.map((g) => ({
     id: `game-${g.id}`,
     createdAt: g.createdAt ?? g.startsAt,
-    content: <ProposedGame game={g} />,
+    content: (
+      <ProposedGame
+        game={g}
+        proposer={members?.find((m) => m.id === g.createdBy)?.name?.trim().split(/\s+/)[0] ?? null}
+      />
+    ),
   }));
 
   return (
