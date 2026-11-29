@@ -657,6 +657,40 @@ export const TESTS = [
     },
   },
   {
+    name: "demo-account",
+    about: "[branch 16] The App Review demo script builds a complete demo, and removes it",
+    async run({ page, fake, app }) {
+      const { execFileSync } = await import("node:child_process");
+      const env = { ...process.env, SUPABASE_URL: "http://127.0.0.1:3199", SUPABASE_SERVICE_ROLE_KEY: "fake-service-key", DEMO_PASSWORD: "ReviewPass2026!" };
+      const run = (...flags) => execFileSync("node", ["scripts/demo-account.mjs", "--domain", "example.test", ...flags], { env, encoding: "utf8" });
+      expect(run().includes("PREVIEW ONLY"), "the preview should change nothing");
+      expect((await fake("/__dump?table=users")).length === 0, "the preview created logins");
+      run("--apply");
+      run("--apply"); // twice is safe: it replaces the old demo
+      expect((await fake("/__dump?table=users")).length === 4, "expected exactly 4 demo logins");
+      // Sign in the way Apple will.
+      await page.goto(`${app}/login`);
+      await page.getByPlaceholder("you@example.com").fill("appreview@example.test");
+      await page.getByPlaceholder("Your password").fill("ReviewPass2026!");
+      await page.getByRole("button", { name: "Log In" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+      await page.goto(`${app}/discover`);
+      await see(page, "Demo Club (App Review)");
+      await page.getByRole("button", { name: /^Join/ }).first().waitFor();
+      const me = (await fake("/__dump?table=users")).find((u) => u.email === "appreview@example.test");
+      await page.goto(`${app}/players/${me.id}`);
+      await see(page, "Won 6–4, 6–3");
+      const mine = (await fake("/__dump?table=games")).find((g) => g.created_by === me.id && new Date(g.game_time) > new Date());
+      await page.goto(`${app}/games/${mine.id}/chat`);
+      await see(page, "Court 1 booked for 8");
+      await page.goto(`${app}/chat`);
+      await see(page, "Demo Crew (App Review)");
+      run("--remove");
+      expect((await fake("/__dump?table=users")).length === 0, "--remove left logins behind");
+      expect((await fake("/__dump?table=games")).length === 0, "--remove left games behind");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
