@@ -7,7 +7,6 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { DataError } from "@/lib/loadable";
-import { APP_TIME_ZONE } from "@/lib/time";
 import { getGroupConversationsFor, type Group } from "./groups";
 
 // The shape of one game — these names match the columns in your Supabase
@@ -28,62 +27,6 @@ export type Game = {
   guest_count?: number | null; // friends playing who aren't on the app; absent = none
 };
 
-// Turns a stored timestamp (e.g. "2026-06-10T17:30:00+00:00") into friendly
-// text like "Wed 10 Jun, 18:30". If the value isn't a date we understand,
-// we just show it unchanged so nothing breaks.
-// Europe/Dublin, 24h — the SAME policy as formatTimeRange/formatDay in
-// src/lib/types.ts. Times are stored as true UTC instants and always
-// PRESENTED on a Dublin clock (see src/lib/time.ts), whatever device the
-// viewer is on. One game must never show two different clocks.
-export function formatGameTime(value: string): string {
-  const date = new Date(value);
-  if (isNaN(date.getTime())) {
-    return value;
-  }
-  return new Intl.DateTimeFormat("en-IE", {
-    timeZone: APP_TIME_ZONE,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
-}
-
-// Fetch ALL games from the database, earliest game_time first.
-export async function getGames(): Promise<Game[]> {
-  const { data, error } = await supabase
-    .from("games") // the table name
-    .select("*") // every column
-    .order("game_time", { ascending: true }); // sort by when the game is
-
-  // If something went wrong, log it and return an empty list so the page
-  // still loads instead of crashing.
-  if (error) {
-    console.error("Could not load games:", error.message);
-    return [];
-  }
-
-  return data ?? [];
-}
-
-// Fetch ONE game by its id. Returns the game, or null if it isn't found.
-export async function getGame(id: string): Promise<Game | null> {
-  const { data, error } = await supabase
-    .from("games")
-    .select("*")
-    .eq("id", id) // "where id equals this id"
-    .single(); // expect exactly one matching row
-
-  if (error) {
-    console.error("Could not load game:", error.message);
-    return null;
-  }
-
-  return data;
-}
-
 // For a page that opens a game: a failed read throws, so it reaches the error page
 // rather than saying the game doesn't exist. Null means it really isn't there.
 export async function getGameOrThrow(id: string): Promise<Game | null> {
@@ -99,35 +42,6 @@ export async function getGameOrThrow(id: string): Promise<Game | null> {
 // Players — everything below works with the "game_players" table, where each
 // row links one user (user_id) to one game (game_id).
 // ---------------------------------------------------------------------------
-
-// Count how many players are in EACH of the given games. Returns an object
-// like { "3": 2, "5": 4 } mapping a game's id to its number of players.
-// Used by the home list, which needs counts for many games at once.
-export async function getPlayerCounts(
-  gameIds: string[],
-): Promise<Record<string, number>> {
-  if (gameIds.length === 0) {
-    return {};
-  }
-
-  const { data, error } = await supabase
-    .from("game_players")
-    .select("game_id")
-    .in("game_id", gameIds); // only the games we're showing
-
-  if (error) {
-    console.error("Could not count players:", error.message);
-    return {};
-  }
-
-  // Tally up how many rows each game has.
-  const counts: Record<string, number> = {};
-  for (const row of data ?? []) {
-    const key = String(row.game_id);
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return counts;
-}
 
 // Get the user ids of everyone in ONE game. The detail screen uses this both
 // to count spots left and to check whether YOU are already in the game.
@@ -289,56 +203,6 @@ export type GamePlayer = {
   user_id: string;
   name: string | null; // their profile name, or null if they haven't set one
 };
-
-// Get everyone in ONE game together with their name. We do this in two steps:
-//   1. Read the user ids in this game from "game_players".
-//   2. Look those ids up in "profiles" to get each person's name.
-// (We join the two tables ourselves on user_id = profiles.id rather than
-// relying on a database relationship, so it works no matter how the tables are
-// linked.) The returned order matches the join order from game_players.
-export async function getGamePlayerProfiles(
-  gameId: string,
-): Promise<GamePlayer[]> {
-  // 1. Who is in this game.
-  const { data: rows, error } = await supabase
-    .from("game_players")
-    .select("user_id")
-    .eq("game_id", gameId);
-
-  if (error) {
-    console.error("Could not load players:", error.message);
-    return [];
-  }
-
-  const userIds = (rows ?? []).map((row) => row.user_id as string);
-  if (userIds.length === 0) {
-    return [];
-  }
-
-  // 2. Their names, looked up by matching profiles.id to those user ids.
-  const { data: profiles, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, name")
-    .in("id", userIds);
-
-  if (profileError) {
-    // If names can't be read, still return the players (names just come back
-    // as null and the screen falls back to a placeholder).
-    console.error("Could not load player names:", profileError.message);
-    return userIds.map((id) => ({ user_id: id, name: null }));
-  }
-
-  // Build a quick lookup of id -> name, then pair it back to each player.
-  const nameById = new Map<string, string | null>();
-  for (const profile of profiles ?? []) {
-    nameById.set(profile.id as string, (profile.name as string | null) ?? null);
-  }
-
-  return userIds.map((id) => ({
-    user_id: id,
-    name: nameById.get(id) ?? null,
-  }));
-}
 
 // Add the logged-in user to a game (they tapped "Join"). Returns { ok: true }
 // on success, or { error } with a message if something went wrong.

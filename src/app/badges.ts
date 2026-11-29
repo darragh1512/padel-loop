@@ -15,7 +15,7 @@
 // Only CONFIRMED results count anywhere here, the same rule the profile
 // stats, ratings and leaderboard all use.
 
-import { getPlayerResultHistory, type PlayerResultOutcome } from "./match-results";
+import type { PlayerResultOutcome } from "./match-results";
 
 export type BadgeFamily = "connections" | "games" | "streak";
 
@@ -110,10 +110,4 @@ export function computeBadges(input: {
       next: tiers.find((t) => value < t.threshold) ?? null,
     };
   });
-}
-
-// The one query badges need that the profile page doesn't already run: the
-// player's confirmed result history, reduced to their best winning run.
-export async function getBestWinStreak(userId: string): Promise<number> {
-  return longestWinStreak(await getPlayerResultHistory(userId));
 }

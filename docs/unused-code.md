@@ -1,7 +1,12 @@
 # Code and files that look unused
 
-_Checked 29 November 2026. Nothing has been deleted. Each item can be removed in
-a later tidy-up once you say so._
+_Checked 29 November 2026._
+
+**Update, later on 29 November (branch `prep/15-remove-unused-code`):** at the
+owner's request, all the code in the first table below has been removed, plus
+the imports it left unused. The five starter-template pictures are still there,
+because deleting files was ruled out; they can go whenever you like. Screen
+tests: 20 of 20 pass after the removal.
 
 How it was checked: a script mapped which file imports which, starting from
 every screen, then counted how many times each shared piece of code is actually
