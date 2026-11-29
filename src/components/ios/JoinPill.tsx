@@ -58,7 +58,7 @@ export default function JoinPill({
     if ("error" in result) {
       setJoined(false);
       setWidth(undefined);
-      onFailed(result.error === GAME_FULL ? GAME_FULL : "Couldn’t join. Try again.");
+      onFailed(result.error === GAME_FULL ? GAME_FULL : "Couldn’t join. Check your connection and try again.");
       setTimeout(() => onFailed(null), 4000);
       return;
     }

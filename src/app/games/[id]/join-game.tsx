@@ -205,7 +205,7 @@ export function useJoinControl({
     const result = await joinGame(gameId, userId);
     if ("error" in result) {
       setJoined(false);
-      setError(result.error === GAME_FULL ? GAME_FULL : "Couldn’t take that spot. Try again.");
+      setError(result.error === GAME_FULL ? GAME_FULL : "Couldn’t take that spot. Check your connection and try again.");
       setWorking(false);
       if (result.error === GAME_FULL) router.refresh(); // show the full game and its waitlist
       return;

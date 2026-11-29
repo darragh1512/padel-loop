@@ -172,7 +172,7 @@ export default function GroupThreadActions({
           if (!working) setLeaving(false);
         }}
         title="Leave This Group?"
-        error={error ? "Couldn’t leave the group. Try again." : null}
+        error={error ? "Couldn’t leave the group. Check your connection and try again." : null}
         actions={[
           { label: "Stay", bold: true, disabled: working, onPress: () => setLeaving(false) },
           { label: "Leave", destructive: true, busy: working, onPress: handleLeave },

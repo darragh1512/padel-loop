@@ -492,7 +492,7 @@ export default function PlayerProfilePage() {
         setConnected(false);
         setConnCount((c) => Math.max(0, c - 1));
       } else {
-        setMessage("Couldn’t disconnect. Try again.");
+        setMessage("Couldn’t disconnect. Check your connection and try again.");
       }
     } else {
       const result = await connect(currentUserId, playerId);
@@ -500,7 +500,7 @@ export default function PlayerProfilePage() {
         setConnected(true);
         setConnCount((c) => c + 1);
       } else {
-        setMessage("Couldn’t connect. Try again.");
+        setMessage("Couldn’t connect. Check your connection and try again.");
       }
     }
     setConnBusy(false);

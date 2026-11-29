@@ -144,7 +144,7 @@ export function useCreatorActions({
           if (!stopWorking) setConfirmingStop(false);
         }}
         title="Stop the Weekly Repeat?"
-        error={stopError ? "Couldn’t stop the repeat. Try again." : null}
+        error={stopError ? "Couldn’t stop the repeat. Check your connection and try again." : null}
         actions={[
           { label: "Keep", disabled: stopWorking, onPress: () => setConfirmingStop(false) },
           { label: "Stop", bold: true, busy: stopWorking, onPress: handleStopRecurring },
@@ -158,7 +158,7 @@ export function useCreatorActions({
           if (!working) setConfirming(false);
         }}
         title="Cancel This Game?"
-        error={error ? "Couldn’t cancel the game. Try again." : null}
+        error={error ? "Couldn’t cancel the game. Check your connection and try again." : null}
         actions={[
           { label: "Keep Game", bold: true, disabled: working, onPress: () => setConfirming(false) },
           { label: "Cancel Game", destructive: true, busy: working, onPress: handleCancel },

@@ -36,7 +36,7 @@ export async function archiveChat(userId: string, kind: ChatKind, id: string): P
   // 23505 = already archived (in another tab, say): the end state is already true.
   if (error && error.code !== "23505") {
     console.error("Could not archive chat:", error.message);
-    return { error: "Couldn’t archive that chat. Try again." };
+    return { error: "Couldn’t archive that chat. Check your connection and try again." };
   }
   return { ok: true };
 }
@@ -49,7 +49,7 @@ export async function unarchiveChat(userId: string, kind: ChatKind, id: string):
     .eq(kind === "game" ? "game_id" : "group_id", id);
   if (error) {
     console.error("Could not unarchive chat:", error.message);
-    return { error: "Couldn’t unarchive that chat. Try again." };
+    return { error: "Couldn’t unarchive that chat. Check your connection and try again." };
   }
   return { ok: true };
 }

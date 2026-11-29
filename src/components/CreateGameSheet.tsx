@@ -210,7 +210,7 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
     if (editing) {
       const result = await updateGame(editing.gameId, details);
       if ("error" in result) {
-        setProblem("Couldn’t save your changes. Try again.");
+        setProblem("Couldn’t save your changes. Check your connection and try again.");
         setSaving(false);
         return;
       }
@@ -223,7 +223,7 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
       if (!groupId) markJustPosted(result.id);
       router.replace(groupId ? `/groups/${groupId}/chat` : `/games/${result.id}`);
     } else {
-      setProblem("Couldn’t post the game. Try again.");
+      setProblem("Couldn’t post the game. Check your connection and try again.");
       setSaving(false);
     }
   }

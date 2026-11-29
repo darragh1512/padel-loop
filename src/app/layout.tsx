@@ -59,6 +59,7 @@ export const viewport: Viewport = {
 
 import AppleSplash from "@/components/AppleSplash";
 import InstallPrompt from "@/components/InstallPrompt";
+import OfflineBanner from "@/components/OfflineBanner";
 
 export default function RootLayout({
   children,
@@ -80,6 +81,7 @@ export default function RootLayout({
         {/* A sheet rising over the current screen, such as New Game. */}
         {sheet}
         <InstallPrompt />
+        <OfflineBanner />
       </body>
     </html>
   );

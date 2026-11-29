@@ -56,7 +56,7 @@ export default function NewGroupPage() {
 
     const result = await createGroup(name, userId);
     if ("error" in result) {
-      setError("Couldn’t create the group. Try again.");
+      setError("Couldn’t create the group. Check your connection and try again.");
       setSaving(false);
       return;
     }

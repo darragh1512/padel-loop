@@ -84,7 +84,7 @@ export default function WelcomePage() {
         home_area: club.trim(),
       });
       if ("error" in result) {
-        setError("Couldn’t save that. Try again.");
+        setError("Couldn’t save that. Check your connection and try again.");
         setSaving(false);
         return;
       }

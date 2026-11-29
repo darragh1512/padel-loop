@@ -62,7 +62,7 @@ export default function EditProfileSheet({
       setTouched(true);
       setPhoto(result.url);
     } else {
-      setError("Couldn’t upload that photo. Try again.");
+      setError("Couldn’t upload that photo. Check your connection and try again.");
     }
     setUploading(false);
   }
@@ -80,7 +80,7 @@ export default function EditProfileSheet({
       setConfirmingRemove(false);
     } else {
       // Nothing changed: their photo is still there and still works.
-      setError("Couldn’t remove that photo. Try again.");
+      setError("Couldn’t remove that photo. Check your connection and try again.");
       setConfirmingRemove(false);
     }
     setRemoving(false);
@@ -104,7 +104,7 @@ export default function EditProfileSheet({
       publishAvatarChange({ userId: playerId, avatarUrl: photo });
       close();
     } else {
-      setError("Couldn’t save your changes. Try again.");
+      setError("Couldn’t save your changes. Check your connection and try again.");
       setSaving(false);
     }
   }

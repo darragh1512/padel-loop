@@ -881,7 +881,7 @@ export async function deleteCancelledGame(
   console.error("Could not delete game:", error.message);
   // The function's own refusals are written as sentences for people.
   if (error.code === "P0001" || error.code === "23514" || error.code === "42501") return { error: error.message };
-  return { error: "Couldn’t delete the game. Try again." };
+  return { error: "Couldn’t delete the game. Check your connection and try again." };
 }
 
 // Stop a weekly repeat. Flips recurs_weekly off for EVERY game in the chain
