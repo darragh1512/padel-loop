@@ -1,0 +1,664 @@
+// A stand-in for Supabase that runs on this computer, for the screen tests.
+//
+// It answers the same web requests the app sends to the real Supabase (sign-in,
+// reading and writing tables, the database functions, photo uploads), but keeps
+// everything in memory and forgets it when it stops. The live database is never
+// contacted: the app is built pointing at this server instead.
+//
+// It's deliberately simple. It understands the parts of Supabase's request
+// format the app uses (filters, ordering, paging, counting, inserts, upserts,
+// updates, deletes) and acts out each database function the app calls, with the
+// same rules as the real ones where a test depends on them.
+//
+// Start: node tests/e2e/fake-supabase.mjs [port]   (default 3199)
+// Extra test-only endpoints, never in the real Supabase:
+//   POST /__reset          wipe everything
+//   POST /__seed           { table: [rows...] } add rows directly
+//   GET  /__dump?table=x   read a table
+//   POST /__login          { email } get a session for an existing user
+
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+
+const PORT = Number(process.argv[2] ?? process.env.FAKE_SUPABASE_PORT ?? 3199);
+
+// ── the data ────────────────────────────────────────────────────────────────
+let db = {};
+let users = []; // { id, email, password, created_at }
+let files = new Map(); // "bucket/path" -> { type, body }
+let nextId = 1000;
+
+// Primary keys, so upserts and duplicate checks behave like the real tables.
+const KEYS = {
+  profiles: ["id"],
+  game_players: ["game_id", "user_id"],
+  game_waitlist: ["game_id", "user_id"],
+  game_removals: ["game_id", "user_id"],
+  connections: ["requester_id", "addressee_id"],
+  blocks: ["blocker_id", "blocked_id"],
+  group_members: ["group_id", "user_id"],
+  match_results: ["game_id"], // one result per game (UNIQUE game_id)
+  match_result_participants: ["result_id", "user_id"],
+  match_result_sets: ["result_id", "set_number"],
+  match_result_entries: ["result_id", "user_id", "set_number"],
+  suspensions: ["user_id"],
+  device_tokens: ["token"],
+};
+// Tables whose rows get a numeric id when none is given.
+const NUMERIC_ID = new Set([
+  "games", "messages", "notifications", "match_results", "reports", "groups",
+  "terms_acceptances", "chat_pins", "chat_archives", "push_outbox",
+]);
+const DEFAULTS = {
+  games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false }),
+  profiles: () => ({ is_admin: false, rating: null, avatar_url: null, bio: null, home_club: null, home_area: null }),
+  notifications: () => ({ read: false }),
+  match_results: () => ({ status: "pending", winning_team: null, confirmed_at: null, rating_applied: false, counts_for_rating: true }),
+  reports: () => ({ status: "open" }),
+  connections: () => ({ status: "accepted" }),
+};
+const BASE_RATING = { beginner: 800, improver: 900, intermediate: 1000, advanced: 1100, pro: 1200 };
+
+function table(name) {
+  return (db[name] ??= []);
+}
+function now() {
+  return new Date().toISOString();
+}
+
+// ── sessions ────────────────────────────────────────────────────────────────
+// An unsigned token with the same shape as Supabase's, so the app can read the
+// user id and expiry from it.
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+function tokenFor(user) {
+  const exp = Math.floor(Date.now() / 1000) + 3600 * 24;
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp })}.sig`;
+}
+function publicUser(u) {
+  return {
+    id: u.id, aud: "authenticated", role: "authenticated", email: u.email,
+    email_confirmed_at: u.created_at, created_at: u.created_at, updated_at: u.created_at,
+    app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, identities: [],
+  };
+}
+function session(u) {
+  const expires_in = 3600 * 24;
+  return {
+    access_token: tokenFor(u), token_type: "bearer", expires_in,
+    expires_at: Math.floor(Date.now() / 1000) + expires_in,
+    refresh_token: `refresh-${u.id}`, user: publicUser(u),
+  };
+}
+function uidFrom(req) {
+  const auth = req.headers.authorization ?? "";
+  const token = auth.replace(/^Bearer\s+/i, "");
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+    return users.some((u) => u.id === claims.sub) ? claims.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── request helpers ─────────────────────────────────────────────────────────
+function send(res, status, body, headers = {}) {
+  const h = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Allow-Methods": "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS",
+    "Access-Control-Expose-Headers": "Content-Range, Content-Type",
+    ...headers,
+  };
+  if (body === undefined || body === null) {
+    res.writeHead(status, h);
+    return res.end();
+  }
+  if (Buffer.isBuffer(body)) {
+    res.writeHead(status, h);
+    return res.end(body);
+  }
+  res.writeHead(status, { "Content-Type": "application/json", ...h });
+  res.end(JSON.stringify(body));
+}
+function pgError(res, status, code, message) {
+  send(res, status, { code, message, details: null, hint: null });
+}
+async function readBody(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  return Buffer.concat(chunks);
+}
+class DbError extends Error {
+  constructor(code, message, status = 400) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+// ── filters (Supabase's "column=op.value" format) ───────────────────────────
+function parseValue(v) {
+  if (v === "null") return null;
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return v;
+}
+function same(a, b) {
+  if (a === null || a === undefined || b === null || b === undefined) return a == b;
+  return String(a) === String(b);
+}
+function compare(a, b) {
+  if (a === null || a === undefined) return b === null || b === undefined ? 0 : 1;
+  if (b === null || b === undefined) return -1;
+  const na = Number(a), nb = Number(b);
+  if (typeof a !== "boolean" && a !== "" && b !== "" && !isNaN(na) && !isNaN(nb) && !/^\d{4}-/.test(String(a))) return na - nb;
+  return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
+}
+function splitTop(s) {
+  // Split on commas that aren't inside brackets.
+  const out = [];
+  let depth = 0, cur = "";
+  for (const ch of s) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function test(row, column, expr) {
+  let negate = false;
+  if (expr.startsWith("not.")) {
+    negate = true;
+    expr = expr.slice(4);
+  }
+  const dot = expr.indexOf(".");
+  const op = expr.slice(0, dot);
+  const raw = expr.slice(dot + 1);
+  const v = row[column];
+  let ok;
+  switch (op) {
+    case "eq": ok = same(v, parseValue(raw)); break;
+    case "neq": ok = !same(v, parseValue(raw)); break;
+    case "gt": ok = v != null && compare(v, raw) > 0; break;
+    case "gte": ok = v != null && compare(v, raw) >= 0; break;
+    case "lt": ok = v != null && compare(v, raw) < 0; break;
+    case "lte": ok = v != null && compare(v, raw) <= 0; break;
+    case "is": ok = raw === "null" ? v == null : same(v, parseValue(raw)); break;
+    case "in": {
+      const list = raw.replace(/^\(|\)$/g, "").split(",").map((x) => x.replace(/^"|"$/g, ""));
+      ok = list.some((x) => same(v, x));
+      break;
+    }
+    case "ilike":
+    case "like": {
+      const pattern = decodeURIComponent(raw).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*");
+      ok = new RegExp(`^${pattern}$`, op === "ilike" ? "i" : "").test(String(v ?? ""));
+      break;
+    }
+    default:
+      throw new DbError("PGRST100", `fake-supabase: unsupported filter ${op}`);
+  }
+  return negate ? !ok : ok;
+}
+function testOr(row, list) {
+  return splitTop(list.replace(/^\(|\)$/g, "")).some((part) => {
+    if (part.startsWith("and(")) return splitTop(part.slice(4, -1)).every((p) => condition(row, p));
+    return condition(row, part);
+  });
+}
+function condition(row, part) {
+  const dot = part.indexOf(".");
+  return test(row, part.slice(0, dot), part.slice(dot + 1));
+}
+const RESERVED = new Set(["select", "order", "limit", "offset", "on_conflict", "columns"]);
+function applyFilters(rows, params) {
+  let out = rows;
+  for (const [key, value] of params) {
+    if (RESERVED.has(key)) continue;
+    if (key === "or") out = out.filter((r) => testOr(r, value));
+    else if (key === "and") out = out.filter((r) => splitTop(value.replace(/^\(|\)$/g, "")).every((p) => condition(r, p)));
+    else out = out.filter((r) => test(r, key, value));
+  }
+  return out;
+}
+function applyOrder(rows, order) {
+  if (!order) return rows;
+  const keys = order.split(",").map((o) => {
+    const [col, dir = "asc", nulls] = o.split(".");
+    return { col, desc: dir === "desc", nullsFirst: nulls === "nullsfirst" };
+  });
+  return [...rows].sort((a, b) => {
+    for (const k of keys) {
+      const av = a[k.col], bv = b[k.col];
+      if (av == null || bv == null) {
+        if (av == null && bv == null) continue;
+        const nullFirst = k.nullsFirst ?? k.desc; // Postgres: nulls last ascending, first descending
+        return (av == null ? -1 : 1) * (nullFirst ? 1 : -1);
+      }
+      const c = compare(av, bv);
+      if (c !== 0) return k.desc ? -c : c;
+    }
+    return 0;
+  });
+}
+function project(rows, select) {
+  if (!select || select.trim() === "*") return rows.map((r) => ({ ...r }));
+  const cols = select.split(",").map((c) => c.trim()).filter(Boolean);
+  if (cols.includes("*")) return rows.map((r) => ({ ...r }));
+  return rows.map((r) => {
+    const o = {};
+    for (const c of cols) {
+      const [name, alias] = c.includes(":") ? c.split(":").reverse() : [c, c];
+      if (!(name in r) && !KNOWN_COLUMNS.has(name)) {
+        throw new DbError("42703", `column ${name} does not exist`);
+      }
+      o[alias] = r[name] ?? null;
+    }
+    return o;
+  });
+}
+// Columns that exist even when no row has set them yet.
+const KNOWN_COLUMNS = new Set([
+  "id", "name", "avatar_url", "home_club", "home_area", "bio", "skill_level", "rating", "is_admin",
+  "created_at", "status", "winning_team", "confirmed_at", "game_id", "user_id", "team", "attended",
+  "rating_change", "counts_for_rating", "group_id", "created_by", "body", "read", "type", "message",
+  "result_id", "set_number", "team1_games", "team2_games", "joined_at", "venue", "location", "game_time",
+  "max_players", "guest_count", "price_per_player", "duration_mins", "court_number", "recurs_weekly",
+  "series_id", "is_manually_closed", "onboarded_at", "requester_id", "addressee_id", "blocker_id",
+  "blocked_id", "reporter_id", "reported_id", "context", "message_id", "message_text", "reason",
+  "details", "role", "archived_at", "pinned_at", "accepted_at", "terms_version", "privacy_version",
+]);
+function keyOf(tableName, row) {
+  const k = KEYS[tableName] ?? ["id"];
+  return k.map((c) => String(row[c])).join("|");
+}
+
+// ── triggers: the database rules the tests rely on ──────────────────────────
+function beforeInsert(name, row, uid) {
+  if (NUMERIC_ID.has(name) && row.id == null) row.id = nextId++;
+  if (row.created_at == null) row.created_at = now();
+  Object.assign(row, { ...(DEFAULTS[name]?.() ?? {}), ...row });
+
+  if (uid && name !== "suspensions" && SUSPENDABLE.has(name) && table("suspensions").some((s) => s.user_id === uid)) {
+    throw new DbError("42501", "Your account is suspended. Contact Padel Loop support if you think this is a mistake.");
+  }
+  if (name === "profiles" && row.rating == null) {
+    row.rating = BASE_RATING[(row.skill_level ?? "").toLowerCase()] ?? 1000;
+  }
+  if (name === "game_players") {
+    if (row.joined_at == null) row.joined_at = now();
+    const game = table("games").find((g) => same(g.id, row.game_id));
+    if (game && uid && row.user_id === uid) {
+      if (table("game_removals").some((r) => same(r.game_id, row.game_id) && r.user_id === uid)) {
+        throw new DbError("P0001", "You were removed from this game.");
+      }
+      const players = table("game_players").filter((p) => same(p.game_id, row.game_id)).length;
+      if (players + (game.guest_count ?? 0) >= game.max_players) throw new DbError("P0001", "This game is full.");
+    }
+  }
+}
+const SUSPENDABLE = new Set(["messages", "games", "game_players", "game_waitlist", "connections", "groups"]);
+
+function afterInsert(name, row) {
+  // The organiser hears when someone joins, as the live database does.
+  if (name === "game_players") {
+    const game = table("games").find((g) => same(g.id, row.game_id));
+    if (game && game.created_by && game.created_by !== row.user_id) {
+      const who = table("profiles").find((p) => p.id === row.user_id)?.name ?? "A player";
+      insertRows("notifications", [{ user_id: game.created_by, game_id: game.id, type: "player_joined", message: `${who} joined your game at ${game.venue}.` }], null);
+    }
+    table("game_waitlist").splice(0, Infinity, ...table("game_waitlist").filter((w) => !(same(w.game_id, row.game_id) && w.user_id === row.user_id)));
+  }
+}
+
+function insertRows(name, rows, uid, { upsert = false, ignore = false, onConflict } = {}) {
+  const t = table(name);
+  const out = [];
+  for (const input of rows) {
+    const row = { ...input };
+    beforeInsert(name, row, uid);
+    const conflictCols = onConflict ? onConflict.split(",") : KEYS[name] ?? ["id"];
+    const existing = t.find((r) => conflictCols.every((c) => same(r[c], row[c])));
+    if (existing) {
+      if (ignore) continue;
+      if (!upsert) throw new DbError("23505", `duplicate key value violates unique constraint "${name}_pkey"`, 409);
+      Object.assign(existing, input);
+      out.push(existing);
+      continue;
+    }
+    t.push(row);
+    afterInsert(name, row);
+    out.push(row);
+  }
+  return out;
+}
+
+// ── the database functions the app calls ────────────────────────────────────
+function need(uid) {
+  if (!uid) throw new DbError("42501", "Not authenticated");
+}
+const RPC = {
+  is_admin(_args, uid) {
+    return table("profiles").find((p) => p.id === uid)?.is_admin === true;
+  },
+  start_match_result({ p_game_id, p_team1, p_team2 }, uid) {
+    need(uid);
+    const game = table("games").find((g) => same(g.id, p_game_id));
+    if (!game) throw new DbError("P0001", `Game ${p_game_id} not found`);
+    if (game.created_by !== uid) throw new DbError("P0001", "Only the game owner can start the match");
+    const roster = table("game_players").filter((p) => same(p.game_id, p_game_id)).map((p) => p.user_id);
+    if (p_team1.length !== 2 || p_team2.length !== 2) throw new DbError("P0001", "Each team needs exactly 2 players");
+    if (roster.length !== 4 || ![...p_team1, ...p_team2].every((u) => roster.includes(u))) {
+      throw new DbError("P0001", "Teams must be made up of the players in this game");
+    }
+    return startResult(p_game_id, uid, p_team1, p_team2, true);
+  },
+  start_unrated_match({ p_game_id, p_team1, p_team2 }, uid) {
+    need(uid);
+    const game = table("games").find((g) => same(g.id, p_game_id));
+    if (!game) throw new DbError("P0001", "This game no longer exists.");
+    if (game.created_by !== uid) throw new DbError("P0001", "Only the organiser can start the match.");
+    if ((game.guest_count ?? 0) === 0 && game.max_players !== 2) throw new DbError("P0001", "This game counts towards ratings, so start it the usual way.");
+    const roster = table("game_players").filter((p) => same(p.game_id, p_game_id)).map((p) => p.user_id);
+    if (roster.length + (game.guest_count ?? 0) < game.max_players) throw new DbError("P0001", "The game isn’t full yet.");
+    const all = [...(p_team1 ?? []), ...(p_team2 ?? [])];
+    if (all.length !== roster.length || !all.every((u) => roster.includes(u))) throw new DbError("P0001", "Put every player in this game on a team.");
+    return startResult(p_game_id, uid, p_team1 ?? [], p_team2 ?? [], false);
+  },
+  submit_result_entry({ p_game_id, p_sets, p_absent = [] }, uid) {
+    need(uid);
+    const result = table("match_results").find((r) => same(r.game_id, p_game_id));
+    if (!result) throw new DbError("P0001", `No match has been started for game ${p_game_id}`);
+    if (result.status === "confirmed") throw new DbError("P0001", "Result already finalised");
+    const parts = table("match_result_participants").filter((p) => same(p.result_id, result.id));
+    if (!parts.some((p) => p.user_id === uid)) throw new DbError("P0001", "Caller is not a participant in this match");
+    let t1 = 0, t2 = 0;
+    p_sets.forEach((s, i) => {
+      if (s.team1_games === s.team2_games) throw new DbError("P0001", `Set ${i + 1} is tied — each set needs a winner`);
+      if (s.team1_games > s.team2_games) t1++;
+      else t2++;
+    });
+    if (t1 === t2) throw new DbError("P0001", "These set scores have no overall winner");
+    const entries = table("match_result_entries");
+    db.match_result_entries = entries.filter((e) => !(same(e.result_id, result.id) && e.user_id === uid));
+    p_sets.forEach((s, i) => table("match_result_entries").push({ result_id: result.id, user_id: uid, set_number: i + 1, team1_games: s.team1_games, team2_games: s.team2_games, created_at: now() }));
+    const sheets = new Map();
+    for (const e of table("match_result_entries").filter((e) => same(e.result_id, result.id))) {
+      sheets.set(e.user_id, (sheets.get(e.user_id) ?? "") + `${e.set_number}:${e.team1_games}-${e.team2_games};`);
+    }
+    if (sheets.size < parts.length) return { status: result.status, submitted: sheets.size, total: parts.length };
+    if (new Set(sheets.values()).size > 1) {
+      result.status = "disputed";
+      return { status: "disputed", submitted: sheets.size, total: parts.length };
+    }
+    db.match_result_sets = table("match_result_sets").filter((s) => !same(s.result_id, result.id));
+    p_sets.forEach((s, i) => table("match_result_sets").push({ result_id: result.id, set_number: i + 1, team1_games: s.team1_games, team2_games: s.team2_games }));
+    Object.assign(result, { status: "confirmed", winning_team: t1 > t2 ? 1 : 2, confirmed_at: now() });
+    for (const p of parts) {
+      p.attended = !(p_absent ?? []).includes(p.user_id);
+      if (result.counts_for_rating) {
+        const change = p.team === result.winning_team ? 16 : -16;
+        p.rating_change = change;
+        const prof = table("profiles").find((x) => x.id === p.user_id);
+        if (prof) prof.rating = (prof.rating ?? 1000) + change;
+      }
+      insertRows("notifications", [{ user_id: p.user_id, game_id: result.game_id, type: "result_confirmed", message: "Your match result is confirmed." }], null);
+    }
+    return { status: "confirmed", submitted: sheets.size, total: parts.length, winning_team: result.winning_team };
+  },
+  remove_player_from_game({ p_game_id, p_user_id }, uid) {
+    need(uid);
+    const game = table("games").find((g) => same(g.id, p_game_id));
+    if (!game || game.created_by !== uid) throw new DbError("P0001", "Only the organiser can remove players");
+    db.game_players = table("game_players").filter((p) => !(same(p.game_id, p_game_id) && p.user_id === p_user_id));
+    insertRows("game_removals", [{ game_id: game.id, user_id: p_user_id }], null, { ignore: true });
+    return null;
+  },
+  delete_cancelled_game({ p_game_id }, uid) {
+    need(uid);
+    const game = table("games").find((g) => same(g.id, p_game_id));
+    if (!game || game.created_by !== uid || game.status !== "cancelled") throw new DbError("P0001", "Only a cancelled game you organised can be deleted.");
+    deleteGame(game.id);
+    return null;
+  },
+  delete_my_account(_args, uid) {
+    need(uid);
+    for (const [name, rows] of Object.entries(db)) {
+      db[name] = rows.filter((r) => ![r.user_id, r.blocker_id, r.reporter_id, r.requester_id, r.addressee_id].includes(uid) && !(name === "profiles" && r.id === uid));
+    }
+    // Their games with other players are handed on; empty ones go.
+    for (const g of [...table("games")].filter((g) => g.created_by === uid)) {
+      const next = table("game_players").find((p) => same(p.game_id, g.id));
+      if (next) g.created_by = next.user_id;
+      else deleteGame(g.id);
+    }
+    users = users.filter((u) => u.id !== uid);
+    return null;
+  },
+  admin_remove_message({ p_message_id }, uid) {
+    if (!RPC.is_admin({}, uid)) throw new DbError("42501", "Only an admin can remove messages.");
+    db.messages = table("messages").filter((m) => !same(m.id, p_message_id));
+    return null;
+  },
+  admin_suspend_player({ p_user_id, p_reason = null }, uid) {
+    if (!RPC.is_admin({}, uid)) throw new DbError("42501", "Only an admin can suspend a player.");
+    insertRows("suspensions", [{ user_id: p_user_id, reason: p_reason, created_by: uid }], null, { upsert: true });
+    return null;
+  },
+  admin_unsuspend_player({ p_user_id }, uid) {
+    if (!RPC.is_admin({}, uid)) throw new DbError("42501", "Only an admin can lift a suspension.");
+    db.suspensions = table("suspensions").filter((s) => s.user_id !== p_user_id);
+    return null;
+  },
+  roll_recurring_games() {
+    return 0;
+  },
+};
+function startResult(gameId, uid, team1, team2, rated) {
+  const [result] = insertRows("match_results", [{ game_id: Number(gameId), submitted_by: uid, status: "pending", counts_for_rating: rated }], uid);
+  insertRows("match_result_participants", [
+    ...team1.map((u) => ({ result_id: result.id, user_id: u, team: 1, confirmation: "pending" })),
+    ...team2.map((u) => ({ result_id: result.id, user_id: u, team: 2, confirmation: "pending" })),
+  ], uid);
+  return { result_id: result.id, status: "pending" };
+}
+function deleteGame(id) {
+  for (const name of Object.keys(db)) {
+    if (name === "games") db.games = db.games.filter((g) => !same(g.id, id));
+    else db[name] = db[name].filter((r) => !("game_id" in r) || !same(r.game_id, id));
+  }
+}
+
+// ── the HTTP server ─────────────────────────────────────────────────────────
+async function handleRest(req, res, url, tableName) {
+  const uid = uidFrom(req);
+  const params = [...url.searchParams.entries()];
+  const prefer = req.headers.prefer ?? "";
+  const wantRows = /return=representation/.test(prefer);
+  const countExact = /count=exact/.test(prefer);
+  const select = url.searchParams.get("select");
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    let rows = applyFilters(table(tableName), params);
+    const total = rows.length;
+    rows = applyOrder(rows, url.searchParams.get("order"));
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 1000;
+    rows = rows.slice(offset, offset + Math.min(limit, 1000)); // Supabase's 1,000-row cap
+    const body = project(rows, select);
+    const headers = { "Content-Range": `${rows.length ? offset : "*"}-${offset + rows.length - 1}/${countExact ? total : "*"}` };
+    if (req.method === "HEAD") return send(res, 200, null, headers);
+    if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+      if (body.length !== 1) return pgError(res, 406, "PGRST116", "JSON object requested, multiple (or no) rows returned");
+      return send(res, 200, body[0], headers);
+    }
+    return send(res, 200, body, headers);
+  }
+
+  const raw = await readBody(req);
+  const payload = raw.length ? JSON.parse(raw.toString()) : null;
+  let affected;
+  if (req.method === "POST") {
+    const rows = Array.isArray(payload) ? payload : [payload];
+    affected = insertRows(tableName, rows, uid, {
+      upsert: /resolution=merge-duplicates/.test(prefer),
+      ignore: /resolution=ignore-duplicates/.test(prefer),
+      onConflict: url.searchParams.get("on_conflict") ?? undefined,
+    });
+  } else if (req.method === "PATCH") {
+    if (uid && tableName === "profiles" && table("suspensions").some((s) => s.user_id === uid)) {
+      throw new DbError("42501", "Your account is suspended. Contact Padel Loop support if you think this is a mistake.");
+    }
+    affected = applyFilters(table(tableName), params);
+    for (const r of affected) Object.assign(r, payload);
+  } else if (req.method === "DELETE") {
+    affected = applyFilters(table(tableName), params);
+    const gone = new Set(affected);
+    db[tableName] = table(tableName).filter((r) => !gone.has(r));
+  } else {
+    return pgError(res, 405, "PGRST000", "method not allowed");
+  }
+  if (!wantRows) return send(res, 201, null);
+  const body = project(affected, select);
+  if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {
+    if (body.length !== 1) return pgError(res, 406, "PGRST116", "JSON object requested, multiple (or no) rows returned");
+    return send(res, 201, body[0]);
+  }
+  return send(res, 201, body);
+}
+
+async function handleAuth(req, res, url) {
+  const path = url.pathname.replace("/auth/v1", "");
+  const raw = await readBody(req);
+  const body = raw.length ? JSON.parse(raw.toString()) : {};
+  const authErr = (status, code, msg) => send(res, status, { code: status, error_code: code, msg, message: msg });
+
+  if (path === "/signup" && req.method === "POST") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    if (users.some((u) => u.email === email)) return authErr(422, "user_already_exists", "User already registered");
+    if (String(body.password ?? "").length < 6) return authErr(422, "weak_password", "Password should be at least 6 characters.");
+    const user = { id: randomUUID(), email, password: body.password, created_at: now() };
+    users.push(user);
+    return send(res, 200, session(user));
+  }
+  if (path === "/token" && req.method === "POST") {
+    const grant = url.searchParams.get("grant_type");
+    if (grant === "password") {
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const user = users.find((u) => u.email === email && u.password === body.password);
+      if (!user) return authErr(400, "invalid_credentials", "Invalid login credentials");
+      return send(res, 200, session(user));
+    }
+    if (grant === "refresh_token") {
+      const user = users.find((u) => `refresh-${u.id}` === body.refresh_token);
+      if (!user) return authErr(400, "refresh_token_not_found", "Invalid Refresh Token");
+      return send(res, 200, session(user));
+    }
+  }
+  if (path === "/user") {
+    const uid = uidFrom(req);
+    const user = users.find((u) => u.id === uid);
+    if (!user) return authErr(401, "bad_jwt", "invalid JWT");
+    if (req.method === "PUT") {
+      if (body.password) user.password = body.password;
+      if (body.email) user.email = body.email;
+    }
+    return send(res, 200, publicUser(user));
+  }
+  if (path === "/logout") return send(res, 204, null);
+  if (path === "/recover") return send(res, 200, {});
+  if (path === "/settings") return send(res, 200, { external: { email: true }, disable_signup: false });
+  return authErr(404, "not_found", `fake-supabase: no auth route ${path}`);
+}
+
+async function handleStorage(req, res, url) {
+  const m = url.pathname.match(/^\/storage\/v1\/object\/(public\/|sign\/)?([^/]+)\/(.+)$/);
+  if (url.pathname.startsWith("/storage/v1/object/") && req.method === "DELETE" && !m) {
+    // Bulk remove: { prefixes: [...] }
+    const bucket = url.pathname.split("/").pop();
+    const body = JSON.parse((await readBody(req)).toString() || "{}");
+    for (const p of body.prefixes ?? []) files.delete(`${bucket}/${p}`);
+    return send(res, 200, []);
+  }
+  if (!m) return send(res, 404, { message: "not found" });
+  const [, , bucket, path] = m;
+  const key = `${bucket}/${decodeURIComponent(path)}`;
+  if (req.method === "GET") {
+    const f = files.get(key);
+    return f ? send(res, 200, f.body, { "Content-Type": f.type }) : send(res, 404, { message: "Object not found" });
+  }
+  if (req.method === "POST" || req.method === "PUT") {
+    files.set(key, { type: req.headers["content-type"] ?? "application/octet-stream", body: await readBody(req) });
+    return send(res, 200, { Key: key, Id: randomUUID() });
+  }
+  if (req.method === "DELETE") {
+    files.delete(key);
+    return send(res, 200, {});
+  }
+  return send(res, 405, { message: "method not allowed" });
+}
+
+async function handleTestRoutes(req, res, url) {
+  const raw = await readBody(req);
+  const body = raw.length ? JSON.parse(raw.toString()) : {};
+  if (url.pathname === "/__reset") {
+    db = {};
+    users = [];
+    files = new Map();
+    nextId = 1000;
+    return send(res, 200, { ok: true });
+  }
+  if (url.pathname === "/__seed") {
+    for (const u of body.users ?? []) users.push({ created_at: now(), password: "password123", ...u, email: u.email.toLowerCase() });
+    for (const [name, rows] of Object.entries(body)) {
+      if (name === "users") continue;
+      for (const r of rows) {
+        const row = { ...r };
+        if (NUMERIC_ID.has(name) && row.id == null) row.id = nextId++;
+        if (row.created_at == null) row.created_at = now();
+        table(name).push({ ...(DEFAULTS[name]?.() ?? {}), ...row });
+      }
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (url.pathname === "/__dump") return send(res, 200, url.searchParams.get("table") === "users" ? users.map(publicUser) : table(url.searchParams.get("table")));
+  if (url.pathname === "/__login") {
+    const user = users.find((u) => u.email === String(body.email).toLowerCase());
+    return user ? send(res, 200, session(user)) : send(res, 404, { message: "no such user" });
+  }
+  return send(res, 404, { message: "unknown test route" });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (req.method === "OPTIONS") return send(res, 204, null);
+  try {
+    if (url.pathname.startsWith("/__")) return await handleTestRoutes(req, res, url);
+    if (url.pathname.startsWith("/auth/v1")) return await handleAuth(req, res, url);
+    if (url.pathname.startsWith("/storage/v1")) return await handleStorage(req, res, url);
+    if (url.pathname.startsWith("/rest/v1/rpc/")) {
+      const name = url.pathname.slice("/rest/v1/rpc/".length);
+      const fn = RPC[name];
+      const raw = await readBody(req);
+      if (!fn) return pgError(res, 404, "PGRST202", `Could not find the function public.${name}`);
+      const result = fn(raw.length ? JSON.parse(raw.toString()) : {}, uidFrom(req));
+      return send(res, 200, result === undefined ? null : result);
+    }
+    if (url.pathname.startsWith("/rest/v1/")) return await handleRest(req, res, url, url.pathname.slice("/rest/v1/".length));
+    return send(res, 404, { message: `fake-supabase: nothing at ${url.pathname}` });
+  } catch (e) {
+    if (e instanceof DbError) return pgError(res, e.status, e.code, e.message);
+    console.error(e);
+    return pgError(res, 500, "XX000", String(e?.message ?? e));
+  }
+});
+// Realtime (live updates) isn't acted out: refuse the connection so the app
+// falls back to reloading, which is what the tests check anyway.
+server.on("upgrade", (_req, socket) => socket.destroy());
+server.listen(PORT, "127.0.0.1", () => console.log(`fake-supabase listening on http://127.0.0.1:${PORT}`));

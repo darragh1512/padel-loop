@@ -1,0 +1,23 @@
+// Builds the app for the screen tests: pointing at the stand-in database on
+// this computer, with analytics and error reporting switched off. Never deploy
+// this build; Vercel always makes its own from the real settings.
+
+import { spawnSync } from "node:child_process";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const result = spawnSync("npx", ["next", "build"], {
+  cwd: root,
+  stdio: "inherit",
+  shell: process.platform === "win32",
+  env: {
+    ...process.env,
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3199",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fake-key-for-screen-tests",
+    NEXT_PUBLIC_POSTHOG_KEY: "",
+    NEXT_PUBLIC_SENTRY_DSN: "",
+    SENTRY_AUTH_TOKEN: "",
+  },
+});
+process.exit(result.status ?? 1);
