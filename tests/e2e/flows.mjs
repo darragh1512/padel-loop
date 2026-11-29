@@ -620,6 +620,43 @@ export const TESTS = [
     },
   },
   {
+    name: "landing-page",
+    about: "[branch 14] The landing page shows the app and collects launch emails",
+    async run({ page, fake, app }) {
+      await page.goto(`${app}/landing`);
+      await see(page, "Find a padel game at your level.");
+      await see(page, "Coming soon to the App Store");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "Enter your email address");
+      await page.getByPlaceholder("you@example.com").fill("Fan@Example.test");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "You’re on the List");
+      const rows = await fake("/__dump?table=launch_signups");
+      expect(rows.length === 1 && rows[0].email === "fan@example.test", "email not saved, or not lower-cased");
+      // A second sign-up with the same address says so.
+      await page.reload();
+      await page.getByPlaceholder("you@example.com").fill("fan@example.test");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "Already on the List");
+      // padelloop.ie's front page is the landing page; the app's own front page isn't.
+      const viaDomain = await new Promise((resolve, reject) => {
+        const url = new URL(app);
+        import("node:http").then(({ request }) => {
+          const req = request({ host: url.hostname, port: url.port, path: "/", headers: { Host: "padelloop.ie" } }, (res) => {
+            let body = "";
+            res.on("data", (c) => (body += c));
+            res.on("end", () => resolve(body));
+          });
+          req.on("error", reject);
+          req.end();
+        });
+      });
+      expect(viaDomain.includes("Coming soon to the App Store"), "padelloop.ie's front page isn't the landing page");
+      const appHome = await (await fetch(`${app}/`)).text();
+      expect(!appHome.includes("Coming soon to the App Store"), "the app's own front page changed");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {

@@ -43,11 +43,12 @@ const KEYS = {
   match_result_entries: ["result_id", "user_id", "set_number"],
   suspensions: ["user_id"],
   device_tokens: ["token"],
+  launch_signups: ["email"],
 };
 // Tables whose rows get a numeric id when none is given.
 const NUMERIC_ID = new Set([
   "games", "messages", "notifications", "match_results", "reports", "groups",
-  "terms_acceptances", "chat_pins", "chat_archives", "push_outbox",
+  "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
 ]);
 const DEFAULTS = {
   games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false }),
