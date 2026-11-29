@@ -77,6 +77,7 @@ export default function JoinPill({
       aria-label={joined ? `Joined ${gameLabel}` : `Join ${gameLabel}`}
       onClick={handleJoin}
     >
+      <span className="ios-join-clip">
       <span className="ios-join-face" data-on={!joined}>
         Join
       </span>
@@ -91,6 +92,7 @@ export default function JoinPill({
             strokeLinejoin="round"
           />
         </svg>
+      </span>
       </span>
     </button>
   );
