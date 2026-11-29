@@ -6,7 +6,8 @@ import { spawnSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// APP_ROOT lets these tests run against another copy of the app (another branch).
+const root = process.env.APP_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const result = spawnSync("npx", ["next", "build"], {
   cwd: root,
   stdio: "inherit",

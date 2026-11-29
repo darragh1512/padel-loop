@@ -23,7 +23,8 @@ import { chromium } from "playwright-core";
 import { TESTS } from "./flows.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..", "..");
+// APP_ROOT lets these tests run against another copy of the app (another branch).
+const root = process.env.APP_ROOT ?? join(here, "..", "..");
 const OUT = join(here, "output");
 mkdirSync(OUT, { recursive: true });
 
