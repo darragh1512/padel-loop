@@ -7,6 +7,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { getBlockedIds } from "./blocks";
 import { DataError } from "@/lib/loadable";
 
@@ -189,15 +190,18 @@ export async function savePlayerProfile(
 // so the new photo shows immediately instead of a stale cached one.
 export async function uploadAvatar(
   userId: string,
-  file: File,
+  original: File,
 ): Promise<{ url: string } | { error: string }> {
   const path = `${userId}/avatar`;
+  // Shrunk on the phone first, so every list showing this photo loads quickly.
+  const file = await shrinkImage(original);
 
   const { error } = await supabase.storage
     .from("avatars")
     .upload(path, file, {
       upsert: true, // overwrite the existing file instead of failing/duplicating
       contentType: file.type || "image/*",
+      cacheControl: "604800", // a week: the address changes whenever the photo does
     });
 
   if (error) {

@@ -16,7 +16,7 @@ export default function Monogram({
   if (photoUrl) {
     // A plain image: photos come from any uploaded size and are shown small.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photoUrl} alt="" className="ios-mono" style={{ ...box, objectFit: "cover" }} />;
+    return <img src={photoUrl} alt="" loading="lazy" decoding="async" className="ios-mono" style={{ ...box, objectFit: "cover" }} />;
   }
   return (
     <div className="ios-mono" aria-hidden style={{ ...box, fontSize: Math.round(size * 0.39) }}>
