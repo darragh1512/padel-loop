@@ -40,6 +40,7 @@ import {
   type RecentResult,
 } from "../../match-results";
 import { getProfile, type Profile } from "../../profiles";
+import { shareInvite } from "@/lib/invite";
 
 const UPCOMING_ROWS = 2;
 const RECENT_ROWS = 2;
@@ -809,6 +810,18 @@ export default function PlayerProfilePage() {
       <div className="ios-list" style={{ marginTop: 12 }}>
         <ListRow icon="medal" label="Badges" value={String(earnedBadges)} onPress={() => openPage("badges")} />
         {isOwner && <ListRow icon="qr" label="My Code" onPress={() => openPage("code")} />}
+        {isOwner && (
+          <ListRow
+            icon="share"
+            label="Invite Friends"
+            sub="Friends who join from your link are connected with you."
+            onPress={async () => {
+              const result = await shareInvite(playerId);
+              if (result === "copied") setMessage("Invite link copied. Paste it to a friend.");
+              else if (typeof result === "object") setMessage(`Your invite link: ${result.url}`);
+            }}
+          />
+        )}
         <ListRow
           icon="check-circle"
           label="Turns Up"
