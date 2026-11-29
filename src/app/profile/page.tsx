@@ -120,6 +120,10 @@ export default function SettingsPage() {
           </div>
 
           <div className="ios-list" style={{ marginTop: 16 }}>
+            <Row href="/rules" label="Padel Rules" />
+          </div>
+
+          <div className="ios-list" style={{ marginTop: 16 }}>
             <button
               type="button"
               className="ios-row ios-toggle-row ios-bd"

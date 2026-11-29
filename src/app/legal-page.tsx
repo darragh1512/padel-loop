@@ -22,7 +22,7 @@ import { marked } from "marked";
 import BottomNav from "@/components/BottomNav";
 import PageTitle from "@/components/ios/PageTitle";
 
-export default async function LegalPage({ slug }: { slug: "terms" | "privacy" | "support" }) {
+export default async function LegalPage({ slug }: { slug: "terms" | "privacy" | "support" | "rules" }) {
   const source = await readFile(join(process.cwd(), "content", `${slug}.md`), "utf8");
   const html = await marked.parse(source);
 
