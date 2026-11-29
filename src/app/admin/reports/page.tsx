@@ -19,7 +19,17 @@ import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import { getSignedInUser } from "@/lib/session";
-import { amIAdmin, getReports, setReportStatus, REPORT_REASONS, type ReportRow } from "@/app/reports";
+import Alert from "@/components/ios/Alert";
+import {
+  amIAdmin,
+  getReports,
+  getSuspendedIds,
+  removeMessage,
+  setReportStatus,
+  setSuspended,
+  REPORT_REASONS,
+  type ReportRow,
+} from "@/app/reports";
 
 const STATUSES = ["open", "reviewing", "closed"] as const;
 type Status = (typeof STATUSES)[number];
@@ -64,6 +74,13 @@ export default function AdminReportsPage() {
   // the one mistake a moderation screen cannot afford.
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Acting on a report: who's suspended, which messages are gone, and the
+  // action waiting for "are you sure".
+  const [suspended, setSuspendedIds] = useState<Set<string>>(new Set());
+  const [removed, setRemoved] = useState<Set<number>>(new Set());
+  const [confirm, setConfirm] = useState<{ kind: "remove" | "suspend"; report: ReportRow } | null>(null);
+  const [acting, setActing] = useState(false);
+  const [actionError, setActionError] = useState<{ id: number; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,8 +116,10 @@ export default function AdminReportsPage() {
       if (!admin) return;
       try {
         const rows = await getReports(tab);
+        const sus = await getSuspendedIds([...new Set(rows.map((r) => r.reportedId))]);
         if (!active) return;
         setReports(rows);
+        setSuspendedIds(sus);
         setFailed(false);
       } catch {
         if (!active) return;
@@ -123,6 +142,29 @@ export default function AdminReportsPage() {
     if ("ok" in result) setReports((rows) => rows.filter((r) => r.id !== id));
     else setMoveFailedId(id);
     setBusyId(null);
+  }
+
+  async function act(kind: "remove" | "suspend" | "unsuspend", report: ReportRow) {
+    setActing(true);
+    setActionError(null);
+    const result =
+      kind === "remove"
+        ? await removeMessage(report.messageId!)
+        : await setSuspended(report.reportedId, kind === "suspend");
+    if ("ok" in result) {
+      if (kind === "remove") setRemoved((s) => new Set(s).add(report.messageId!));
+      else
+        setSuspendedIds((s) => {
+          const next = new Set(s);
+          if (kind === "suspend") next.add(report.reportedId);
+          else next.delete(report.reportedId);
+          return next;
+        });
+    } else {
+      setActionError({ id: report.id, text: result.error });
+    }
+    setActing(false);
+    setConfirm(null);
   }
 
   if (checking) {
@@ -244,6 +286,45 @@ export default function AdminReportsPage() {
               {r.context === "message" && <Quote label="Reported Message" text={r.messageText ?? "No copy stored."} />}
               {r.details && <Quote label="They Said" text={r.details} />}
 
+              {suspended.has(r.reportedId) && (
+                <p className="ios-fn ios-destructive ios-sb" style={{ marginTop: 10 }}>
+                  {r.reportedName ?? "This player"} is suspended.
+                </p>
+              )}
+
+              {/* Acting on it: take the message down, stop the player. */}
+              <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+                {r.context === "message" && r.messageId != null && (
+                  <button
+                    type="button"
+                    className="ios-wide-btn"
+                    data-tone="tint"
+                    style={{ height: 44, fontSize: 15 }}
+                    disabled={acting || removed.has(r.messageId)}
+                    onClick={() => setConfirm({ kind: "remove", report: r })}
+                  >
+                    {removed.has(r.messageId) ? "Message Removed" : "Remove Message"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ios-wide-btn"
+                  data-tone="tint"
+                  style={{ height: 44, fontSize: 15 }}
+                  disabled={acting}
+                  onClick={() =>
+                    suspended.has(r.reportedId) ? act("unsuspend", r) : setConfirm({ kind: "suspend", report: r })
+                  }
+                >
+                  {suspended.has(r.reportedId) ? "Lift Suspension" : "Suspend Player"}
+                </button>
+              </div>
+              {actionError?.id === r.id && (
+                <p className="ios-fn ios-destructive" role="alert" style={{ marginTop: 10 }}>
+                  {actionError.text}
+                </p>
+              )}
+
               {moveFailedId === r.id && (
                 <p className="ios-fn ios-destructive" role="alert" style={{ marginTop: 10 }}>
                   Couldn’t update that report. Check your connection and try again.
@@ -257,7 +338,7 @@ export default function AdminReportsPage() {
                     type="button"
                     className="ios-wide-btn"
                     data-tone="tint"
-                    style={{ height: 40, fontSize: 15 }}
+                    style={{ height: 44, fontSize: 15 }}
                     disabled={busyId === r.id}
                     aria-busy={busyId === r.id || undefined}
                     onClick={() => move(r.id, s)}
@@ -270,6 +351,27 @@ export default function AdminReportsPage() {
           ))}
         </section>
       )}
+
+      <Alert
+        open={confirm != null}
+        onClose={() => {
+          if (!acting) setConfirm(null);
+        }}
+        title={confirm?.kind === "remove" ? "Remove This Message?" : `Suspend ${confirm?.report.reportedName ?? "This Player"}?`}
+        actions={[
+          { label: "Cancel", bold: true, disabled: acting, onPress: () => setConfirm(null) },
+          {
+            label: confirm?.kind === "remove" ? "Remove" : "Suspend",
+            destructive: true,
+            busy: acting,
+            onPress: () => confirm && act(confirm.kind, confirm.report),
+          },
+        ]}
+      >
+        {confirm?.kind === "remove"
+          ? "It disappears from the chat for everyone. This report keeps a copy."
+          : "They can still sign in and read, but can’t post messages, create or join games, connect with anyone or edit their profile until you lift it."}
+      </Alert>
 
       <BottomNav />
     </main>

@@ -169,6 +169,47 @@ export async function getReports(
   }));
 }
 
+// ---------------------------------------------------------------------------
+// Acting on a report — admins only, enforced by the database functions in
+// supabase/migrations/20261129130000_moderation.sql.
+// ---------------------------------------------------------------------------
+
+// PGRST202 = the function doesn't exist because that change hasn't been run.
+function moderationError(code: string | undefined, fallback: string): string {
+  return code === "PGRST202" ? "The moderation tools aren’t switched on yet." : fallback;
+}
+
+/* Take a reported message down. The report keeps its own copy of the text. */
+export async function removeMessage(messageId: number): Promise<{ ok: true } | { error: string }> {
+  const { error } = await supabase.rpc("admin_remove_message", { p_message_id: messageId });
+  if (error) {
+    console.error("Could not remove message:", error.message);
+    return { error: moderationError(error.code, "Couldn’t remove that message. Try again.") };
+  }
+  return { ok: true };
+}
+
+/* Stop (or let back) a player posting, joining games and editing their profile. */
+export async function setSuspended(userId: string, suspended: boolean): Promise<{ ok: true } | { error: string }> {
+  const { error } = suspended
+    ? await supabase.rpc("admin_suspend_player", { p_user_id: userId })
+    : await supabase.rpc("admin_unsuspend_player", { p_user_id: userId });
+  if (error) {
+    console.error("Could not change suspension:", error.message);
+    return { error: moderationError(error.code, "Couldn’t change that player’s suspension. Try again.") };
+  }
+  return { ok: true };
+}
+
+/* Which of these players are suspended. Before the change is run the table is
+   missing, and "nobody" is the right answer. */
+export async function getSuspendedIds(userIds: string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const { data, error } = await supabase.from("suspensions").select("user_id").in("user_id", userIds);
+  if (error) return new Set();
+  return new Set((data ?? []).map((r) => r.user_id as string));
+}
+
 /* Move a report along. Admin-only, enforced by the UPDATE policy. */
 export async function setReportStatus(
   reportId: number,

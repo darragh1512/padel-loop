@@ -31,6 +31,13 @@ from the top.
   `start_unrated_match` function. Replaces no existing function and moves no
   rating. Run after `20261106120000_game_guests.sql` (already applied). No
   pre-flight. Tested against a stand-in database on 2026-11-29.
+- `20261129130000_moderation.sql`: admin tools for Apple's moderation rule. An
+  admin can remove a reported message and suspend or un-suspend a player from
+  the Reports page. A suspended player can still sign in, read, leave games and
+  delete their account, but can't post, create or join games, connect, create a
+  group or edit their profile. Adds the `suspensions` table, three admin-only
+  functions and a check on those writes. Replaces no existing function. Any
+  run order. No pre-flight. Tested against a stand-in database on 2026-11-29.
 
 ## Applied
 

@@ -195,7 +195,12 @@ export default function ChatThread({
       setPending((p) => p.filter((m) => m.id !== shown.id));
       // Their words go back in the box, so nothing has to be retyped.
       setText((current) => (current.trim() === "" ? body : current));
-      setError("Couldn’t send that message. Try again.");
+      // A suspended account is told why, rather than being asked to retry forever.
+      setError(
+        /suspended/i.test(result.error)
+          ? result.error
+          : "Couldn’t send that message. Check your connection and try again.",
+      );
       return;
     }
     await reloadSafely(); // the saved copy replaces the faded one (the live update also picks it up)
