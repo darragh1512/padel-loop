@@ -33,6 +33,8 @@ Jobs that have to be done before Padel Loop goes properly public. Tick them off 
 - [x] **Accessibility.** Every icon-only button and every text field already had a label for screen readers. The small pills, filter chips, search buttons, Join and the chat Report link now catch taps in a 44-point area (Apple's minimum) without looking any different. Text contrast passes the standard 4.5 to 1 everywhere in light and dark mode; the one miss, grey placeholder text in search boxes, is now slightly darker.
 - [x] **Security check (report only).** See `docs/security-check.md`. Every table whose rules are in the repo is properly locked down. Six tables were made by hand in the dashboard (profiles, games, game_players, messages, connections, notifications) plus photo storage, so their rules can only be confirmed on the live database.
 - [ ] **Run the read-only security check.** Paste `docs/security-check-readonly.sql` into the Supabase SQL editor, run it (it changes nothing), and send the results to Claude to confirm the six dashboard-made tables.
+- [x] **"What data we collect" list for Apple's privacy questions.** See `docs/app-privacy-answers.md`: what to tick, what each is used for, and no tracking.
+- [x] **App Store description, subtitle, keywords and demo-account plan.** See `docs/app-store-listing.md`. Still to fill in: the company domain for the demo accounts and the App Review contact.
 
 ## Getting into the App Store
 
