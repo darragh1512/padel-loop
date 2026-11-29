@@ -8,8 +8,8 @@ import { supabase } from "@/lib/supabaseClient";
 // The "Last updated" dates at the top of content/terms.md and
 // content/privacy.md. CHANGE THESE WHENEVER THOSE DATES CHANGE, or new
 // agreements will be recorded against the old wording.
-export const TERMS_VERSION = "2026-09-09";
-export const PRIVACY_VERSION = "2026-09-09";
+export const TERMS_VERSION = "2026-11-29";
+export const PRIVACY_VERSION = "2026-11-29";
 
 // Record that the signed-in player agreed just now. Never throws and never
 // blocks sign-up: a failure is logged, and the account is still created.

@@ -1,58 +1,110 @@
 # Terms of Use
 
-**PLACEHOLDER — not the real terms.** This text is here so the page renders and
-the links work. Replace everything below with the real wording; you do not need
-to touch any code to do it, only this file.
+**DRAFT: to be checked by a solicitor before launch.** Anything in
+**[BRACKETS]** still has to be filled in.
 
-_Last updated: 9 September 2026_
+_Last updated: 29 November 2026_
 
 ## 1. Who we are
 
-Padel Loop helps players in Dublin find and join a padel game near them, at
-their level.
+Padel Loop is run by **[COMPANY NAME — TO ADD]**, a company registered in
+Ireland under company number **[COMPANY NUMBER — TO ADD]**, with its registered
+office at **[REGISTERED ADDRESS — TO ADD]** ("we", "us").
 
-## 2. Your account
+Padel Loop helps padel players find and join a game near them, at their level.
+These terms are the agreement between you and us when you use the Padel Loop
+app or website. By creating an account you agree to them.
 
-You need an account to join a game. You are responsible for what happens under
-your account, and for keeping your login details to yourself. You must be old
-enough to enter into an agreement where you live.
+## 2. Who can use Padel Loop
 
-## 3. Playing games
+You must be at least 16 years old. You need an account to create or join a
+game. Give us accurate details, keep your login to yourself, and tell us if you
+think someone else is using your account. You're responsible for what happens
+under it.
 
-Games are arranged between players. Padel Loop lists them and helps you find
-each other — it does not run the games, book the courts, take payment, or
-supervise anything that happens on court. Turning up, paying the venue and
-playing safely are between you, the other players and the club.
+## 3. What Padel Loop does, and doesn't do
 
-## 4. Behaving decently
+Padel Loop lists games that players organise and helps them find each other. We
+don't run the games, book or pay for courts, take any payment, or supervise
+anything that happens at a venue. Turning up, paying the club, and playing
+safely are between you, the other players and the venue.
 
-Be someone other people want to play with. Do not harass, threaten or abuse
-anyone, do not misrepresent who you are, and do not use Padel Loop to sell
-things or run scams. You can report a player from their profile or from a chat
-message, and you can block anyone you would rather not see.
+Padel is a physical sport. Play within your own fitness and ability, and follow
+the venue's rules.
 
-## 5. Your content
+## 4. Organising and joining games
 
-Anything you write — your profile, chat messages, match scores — stays yours.
-By posting it you allow us to show it to the other people it is meant for.
+- If you organise a game, describe it honestly: the venue, time, level and
+  price per player.
+- If you join a game, turn up, or leave it in the app as early as you can so
+  someone else can take the spot.
+- Whether players turned up is recorded with match results and may be shown on
+  profiles as a reliability score.
+- Ratings come from confirmed match results. They're a rough guide to level,
+  not a promise about how anyone plays.
 
-## 6. Ending it
+## 5. Behaving decently
 
-You can delete your account at any time from your profile settings. Some shared
-records survive, with your name removed — see the Privacy Policy for exactly
-what and why. We may suspend an account that breaks these terms.
+Be someone other people want to play with. You must not:
 
-## 7. No promises about the service
+- harass, threaten, bully or abuse anyone, or post hateful, sexual or violent
+  content;
+- pretend to be someone else, or create accounts for anyone but yourself;
+- use Padel Loop to advertise, sell things, collect other people's details, or
+  run scams;
+- enter results you know are wrong, or try to manipulate ratings;
+- try to break, overload or get around the security of the service.
 
-Padel Loop is provided as it is. We do not guarantee it will always be
-available, that a game will go ahead, or that anyone will turn up.
+You can report a player from their profile or from a chat message, and block
+anyone you'd rather not hear from. We review reports and may remove content or
+suspend accounts that break these rules, without notice where needed to keep
+people safe.
 
-## 8. Changes
+## 6. Your content
 
-If these terms change materially we will say so in the app. Continuing to use
-Padel Loop after that means you accept the new version.
+What you post (your profile, photo, chat messages and match scores) stays
+yours. You give us permission to store it and show it to the people it's meant
+for, for as long as it's needed to run Padel Loop. Only post things you have
+the right to share.
 
-## 9. Getting in touch
+## 7. Ending your account
 
-Questions about these terms: **hello@padelloop.example** — replace with the real
-address before publishing.
+You can delete your account at any time from Settings in the app. Some shared
+records, such as match results other players took part in, are kept with your
+name removed. The Privacy Policy says exactly what and why. We may suspend or
+close an account that breaks these terms.
+
+## 8. The service as it is
+
+We work hard to keep Padel Loop running and accurate, but we can't promise it
+will always be available, that a game will go ahead, or that other players will
+turn up or behave well. Padel Loop is free to use.
+
+## 9. Our responsibility to you
+
+Nothing in these terms limits any rights you have under Irish or EU consumer
+law, or our responsibility for death or personal injury caused by our
+negligence, or for fraud.
+
+Apart from that, we're not responsible for:
+
+- what other players do, on or off court;
+- injuries, losses or costs arising from a game or a venue;
+- losses that weren't reasonably foreseeable, or that come from a business use
+  of Padel Loop.
+
+## 10. Changes to these terms
+
+If we change these terms in a way that matters, we'll tell you in the app
+before the change takes effect. If you keep using Padel Loop after that, the
+new terms apply. If you don't agree, you can delete your account.
+
+## 11. The law that applies
+
+These terms are governed by the law of Ireland, and the Irish courts can hear
+any dispute. If you live elsewhere in the EU, you can also bring a claim in your
+own country's courts.
+
+## 12. Getting in touch
+
+**[CONTACT EMAIL — TO ADD]**
