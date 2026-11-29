@@ -13,19 +13,8 @@ Finished items are listed at the bottom.
 - [x] **Security check.** *Done 29 November from the backup: profiles were readable
   signed out, organisers could delete games directly, and connections could be
   edited. Fix written and tested on a copy of live.*
-- [ ] **Run the security fix** `20261129110000_security_fixes.sql` first, then
-  re-run `docs/security-check-readonly.sql` and run `docs/security-check-storage.sql`
-  (photo storage) to confirm.
-- [ ] **Run the database changes**, in this order, in the Supabase SQL editor
-  (details in `MIGRATIONS_PENDING.md`; Claude can walk you through each):
-  1. `20261129120000_unrated_results.sql` (guest and 2-player results)
-  2. `20261129130000_moderation.sql` (remove messages, suspend players)
-  3. `20261129140000_push_notifications.sql` (push notifications)
-  4. `20261129150000_launch_signups.sql` (landing page email list)
-  5. `20261129160000_founder_dashboard.sql` (founder dashboard; after 4)
-- [ ] **Run the read-only security check.** Paste `docs/security-check-readonly.sql`
-  into the SQL editor (it changes nothing) and send Claude the results, to confirm
-  the six tables made by hand in the dashboard are locked down.
+- [x] **Run the security fix, photo limits and all five database changes on live.** *Done 29 November, each confirmed on live; see MIGRATIONS_PENDING.md.*
+- [x] **Re-run the security check.** *Done: all three problems closed; photo storage rules correct (own folder only), uploads now images up to 5 MB.*
 - [ ] **Publish `launch/prep-list` to the live site** once the above is done
   (merge into `main`). Claude can do it when you say go.
 

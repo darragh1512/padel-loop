@@ -25,10 +25,18 @@ from the top.
 
 ## Pending
 
-Run in this order. Each was rehearsed, twice, on a full copy of the live
-database (restored from the 29 November backup) on 2026-11-29.
+Nothing pending.
 
-- `20261129110000_security_fixes.sql` **(run FIRST)**: from the 29 November
+## Applied
+
+### 29 November 2026 (run by the owner in the SQL editor, each confirmed on live by Claude)
+
+Backup taken first: `Desktop/padel-loop-backups/2026-11-29_1700`. Run order:
+the security fix, then the photo limits, then the rest from unrated results
+down.
+
+- `20261129115000_photo_upload_limits.sql`: photo uploads limited to images, up to 5 MB (run straight after the security fix).
+- `20261129110000_security_fixes.sql` (run first): from the 29 November
   security check. Player profiles readable only when signed in (they were open
   to anyone); organisers can no longer delete games directly (only cancelled
   games, through delete_cancelled_game); connections can no longer be edited.
@@ -70,8 +78,6 @@ database (restored from the 29 November backup) on 2026-11-29.
   row changes. Run AFTER `20261129150000_launch_signups.sql`. No pre-flight.
   Tested in Postgres on 8 weeks of demo data on 2026-11-29
   (`tests/e2e/dashboard-sql-check.mjs`).
-
-## Applied
 
 All twelve run by hand in the SQL editor on **2026-09-11**, in filename order.
 
