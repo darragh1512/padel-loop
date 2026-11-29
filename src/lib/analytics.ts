@@ -30,7 +30,9 @@ export type AnalyticsEvent =
   | "signed_up"
   | "onboarding_completed"
   | "game_viewed"
+  | "game_created"
   | "game_joined"
+  | "game_played" // a game they were in has happened (sent once, next time they open the app)
   | "result_submitted"
   | "result_confirmed"
   // ── growth ──
@@ -130,8 +132,15 @@ function stripPii(props: EventProps): EventProps {
 }
 
 export function capture(event: AnalyticsEvent, props: EventProps = {}) {
+  const clean = stripPii(props);
+  // Screen-test builds only: keep a copy on the page so tests can check what
+  // would be sent. Never set in a real build.
+  if (process.env.NEXT_PUBLIC_ANALYTICS_DEBUG === "1" && typeof window !== "undefined") {
+    const w = window as unknown as { __analyticsLog?: { event: string; props: EventProps }[] };
+    (w.__analyticsLog ??= []).push({ event, props: clean });
+  }
   if (!enabled()) return;
-  posthog.capture(event, stripPii(props));
+  posthog.capture(event, clean);
 }
 
 /* Pageviews, sent by hand so we control what the URL contains. The path is

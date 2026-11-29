@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AuthHeader, { useAuthSearch } from "@/components/AuthHeader";
+import { identify } from "@/lib/analytics";
 import { authErrorText, checkEmail } from "@/lib/formChecks";
 import { connectWithInviter } from "@/lib/invite";
 import { readAuthParams } from "@/lib/pendingIntent";
@@ -38,7 +39,10 @@ export default function LoginPage() {
     }
 
     // Opened an invite link first? Connect them with whoever sent it.
-    if (data.user) await connectWithInviter(data.user.id);
+    if (data.user) {
+      identify(data.user.id); // account id only
+      await connectWithInviter(data.user.id);
+    }
 
     // Back to whatever they were trying to do — the game they tapped Join on,
     // carrying ?intent=join so the join fires on arrival. Home only when they

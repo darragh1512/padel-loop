@@ -737,6 +737,67 @@ export const TESTS = [
     },
   },
   {
+    name: "launch-tracking",
+    about: "[branch 19] Each step of a new player's journey is recorded, with no personal details",
+    async run({ page, fake, app }) {
+      const org = person("Tia"), p2 = person("Uri");
+      const pastGame = game(560, org, { game_time: new Date(Date.now() - 2 * DAY).toISOString() });
+      await seed(fake, { people: [org, p2], games: [game(561, org), pastGame], game_players: players(561, org, p2) });
+      const log = () => page.evaluate(() => window.__analyticsLog ?? []);
+      const events = [];
+      const grab = async () => events.push(...(await log()));
+
+      await page.goto(`${app}/signup`);
+      await page.getByPlaceholder("Your name").fill("Vera Newcomer");
+      await page.getByPlaceholder("you@example.com").fill("vera@example.test");
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      // Home sends a brand-new player on to the welcome without reloading, so
+      // the events so far are still on the page.
+      await page.waitForURL((u) => u.pathname === "/welcome", { timeout: 20000 });
+      await see(page, "Step 1 of 3");
+      await page.getByRole("button", { name: "Skip for Now" }).click();
+      await see(page, "Ready to Play?");
+      await grab();
+
+      // Join a game, then create one.
+      await page.goto(`${app}/games/561`);
+      await page.getByRole("button", { name: /^Join/ }).first().click();
+      await page.waitForTimeout(1500);
+      await grab();
+      await page.goto(`${app}/create`);
+      await page.getByRole("button", { name: /Club/ }).first().click();
+      await page.getByPlaceholder("Required").first().fill("Riverside Padel");
+      await page.getByPlaceholder("Required").nth(1).fill("Ringsend");
+      await page.getByRole("button", { name: "Done" }).click();
+      await page.getByLabel("Date").fill(new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10));
+      await page.getByRole("button", { name: "Post" }).click();
+      await page.waitForURL(/\/games\/\d+/);
+      await grab();
+
+      // A game they were in has now happened: noticed when the app next opens.
+      const me = (await fake("/__dump?table=users")).find((u) => u.email === "vera@example.test");
+      await fake("/__seed", { game_players: [{ game_id: 560, user_id: me.id }] });
+      await page.goto(`${app}/`);
+      await page.waitForTimeout(2000);
+      await grab();
+      await page.goto(`${app}/`); // opening again doesn't count it twice
+      await page.waitForTimeout(2000);
+      await grab();
+
+      const names = events.map((e) => e.event);
+      for (const want of ["signed_up", "onboarding_completed", "game_joined", "game_created", "game_played"]) {
+        expect(names.includes(want), `"${want}" wasn't recorded (got ${[...new Set(names)].join(", ")})`);
+      }
+      expect(names.filter((n) => n === "game_played").length === 1, "game_played should be sent once per game");
+      const sent = JSON.stringify(events);
+      for (const secret of ["vera@example.test", "Vera", "Newcomer", "Riverside", "Ringsend"]) {
+        expect(!sent.includes(secret), `personal detail "${secret}" was in the tracking`);
+      }
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {

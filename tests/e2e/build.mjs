@@ -23,6 +23,8 @@ const result = spawnSync("npx", ["next", "build"], {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fake-key-for-screen-tests",
     NEXT_PUBLIC_POSTHOG_KEY: "",
     NEXT_PUBLIC_SENTRY_DSN: "",
+    // Keeps a copy of tracked events on the page so tests can check them.
+    NEXT_PUBLIC_ANALYTICS_DEBUG: "1",
     SENTRY_AUTH_TOKEN: "",
   },
 });

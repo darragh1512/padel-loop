@@ -25,6 +25,7 @@ import { getSignedInUser } from "@/lib/session";
 import { dublinDateKey, dublinToUtc } from "@/lib/time";
 import { parsePriceInput, tierOfPlayer } from "@/lib/types";
 import { shortDate } from "@/lib/when";
+import { capture } from "@/lib/analytics";
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 const LENGTHS = [60, 90, 120];
@@ -226,6 +227,14 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
     }
     const result = await createGame({ ...details, group_id: groupId, recurs_weekly: form.weekly }, userId);
     if ("id" in result) {
+      // Counts and yes/no only: never the club, area or price.
+      capture("game_created", {
+        game_id: String(result.id),
+        size: form.size,
+        guests: form.guests,
+        weekly: form.weekly,
+        in_group: Boolean(groupId),
+      });
       if (!groupId) markJustPosted(result.id);
       router.replace(groupId ? `/groups/${groupId}/chat` : `/games/${result.id}`);
     } else {
