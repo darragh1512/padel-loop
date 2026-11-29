@@ -657,6 +657,44 @@ export const TESTS = [
     },
   },
   {
+    name: "photo-shrink",
+    about: "[branch 20] A big profile photo is shrunk on the phone before uploading",
+    async run({ page, fake, app }) {
+      const me = person("Wren");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      // A 3000 × 2000 noisy photo, the kind of size a phone camera makes.
+      const base64 = await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 3000;
+        c.height = 2000;
+        const ctx = c.getContext("2d");
+        const img = ctx.createImageData(3000, 2000);
+        for (let i = 0; i < img.data.length; i++) img.data[i] = (i * 7919) % 256;
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL("image/jpeg", 0.95).split(",")[1];
+      });
+      const original = Buffer.from(base64, "base64");
+      await page.goto(`${app}/welcome`).catch(() => {});
+      await page.goto(`${app}/players/${me.id}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: "Edit" }).click();
+      await page.locator("input[type=file]").setInputFiles({ name: "big.jpg", mimeType: "image/jpeg", buffer: original });
+      await page.getByRole("button", { name: "Save" }).click();
+      let profile;
+      for (let i = 0; i < 30; i++) {
+        profile = (await fake("/__dump?table=profiles")).find((p) => p.id === me.id);
+        if (profile?.avatar_url) break;
+        await page.waitForTimeout(250);
+      }
+      expect(profile?.avatar_url, "photo not saved");
+      const stored = Buffer.from(await (await fetch(`http://127.0.0.1:3199/storage/v1/object/public/avatars/${me.id}/avatar`)).arrayBuffer());
+      const width = stored[0] === 0xff ? jpegWidth(stored) : null;
+      expect(stored.length < 200 * 1024, `stored photo is ${Math.round(stored.length / 1024)} KB (original ${Math.round(original.length / 1024)} KB)`);
+      expect(width === null || width <= 512, `stored photo is ${width} pixels wide`);
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
@@ -695,3 +733,16 @@ export const TESTS = [
     },
   },
 ];
+
+// The width of a JPEG, read from its header (for the photo-shrink test).
+function jpegWidth(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return buf.readUInt16BE(i + 7);
+    i += 2 + len;
+  }
+  return null;
+}

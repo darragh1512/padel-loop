@@ -21,7 +21,17 @@
 // EU HOSTING: the host must be the EU cloud (eu.i.posthog.com). See
 // .env.example; the app refuses to initialise against a non-EU host below.
 
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
+
+// PostHog is loaded only after the page is up and only when tracking is on, so
+// its ~90 KB never slows a first visit. Anything tracked before it arrives
+// waits in this queue and is sent once it does.
+let posthog: PostHog | null = null;
+const waiting: ((ph: PostHog) => void)[] = [];
+function withPostHog(fn: (ph: PostHog) => void) {
+  if (posthog) fn(posthog);
+  else if (waiting.length < 100) waiting.push(fn);
+}
 
 // Every event the app sends, in the order of the funnel. Adding to this list
 // is deliberate friction.
@@ -70,39 +80,49 @@ export function initAnalytics() {
     return;
   }
 
-  posthog.init(KEY as string, {
-    api_host: HOST,
-    // Off, deliberately — see the note at the top of this file.
-    autocapture: false,
-    disable_session_recording: true,
-    // We identify people by their auth user id and nothing else, so there is
-    // no reason to let PostHog build a person profile from anything it
-    // happens to observe.
-    person_profiles: "identified_only",
-    capture_pageview: false, // sent by hand, path only (see capturePageview)
-    capture_pageleave: false,
-    // IP is personal data and we have no use for it.
-    ip: false,
-    persistence: "localStorage",
-    loaded: () => {
-      started = true;
-    },
-  });
+  const load = () =>
+    import("posthog-js").then(({ default: ph }) => {
+      ph.init(KEY as string, {
+        api_host: HOST,
+        // Off, deliberately — see the note at the top of this file.
+        autocapture: false,
+        disable_session_recording: true,
+        // We identify people by their auth user id and nothing else, so there is
+        // no reason to let PostHog build a person profile from anything it
+        // happens to observe.
+        person_profiles: "identified_only",
+        capture_pageview: false, // sent by hand, path only (see capturePageview)
+        capture_pageleave: false,
+        // IP is personal data and we have no use for it.
+        ip: false,
+        persistence: "localStorage",
+        loaded: () => {
+          started = true;
+        },
+      });
+      posthog = ph;
+      waiting.splice(0).forEach((fn) => fn(ph));
+    });
   started = true;
+  // After the page has loaded and gone quiet.
+  const idle = (cb: () => void) =>
+    "requestIdleCallback" in window ? window.requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 1500);
+  if (document.readyState === "complete") idle(() => void load());
+  else window.addEventListener("load", () => idle(() => void load()), { once: true });
 }
 
 /* Tie events to an account. The user id is the ONLY identifier sent — no
    email, no name, and explicitly no person properties. */
 export function identify(userId: string) {
   if (!enabled()) return;
-  posthog.identify(userId);
+  withPostHog((ph) => ph.identify(userId));
 }
 
 /* On sign-out, so the next person on a shared device is not counted as the
    previous one. */
 export function resetAnalytics() {
   if (!enabled()) return;
-  posthog.reset();
+  withPostHog((ph) => ph.reset());
 }
 
 /* Last line of defence. Anything that smells like PII is dropped rather than
@@ -131,7 +151,8 @@ function stripPii(props: EventProps): EventProps {
 
 export function capture(event: AnalyticsEvent, props: EventProps = {}) {
   if (!enabled()) return;
-  posthog.capture(event, stripPii(props));
+  const clean = stripPii(props);
+  withPostHog((ph) => ph.capture(event, clean));
 }
 
 /* Pageviews, sent by hand so we control what the URL contains. The path is
@@ -139,5 +160,5 @@ export function capture(event: AnalyticsEvent, props: EventProps = {}) {
    future search terms live. */
 export function capturePageview(pathname: string) {
   if (!enabled()) return;
-  posthog.capture("$pageview", { $current_url: pathname });
+  withPostHog((ph) => ph.capture("$pageview", { $current_url: pathname }));
 }
