@@ -24,6 +24,19 @@ Jobs that have to be done before Padel Loop goes properly public. Tick them off 
 - [ ] **Put the real contact email on the Support page.** The page at `/support` says **[CONTACT EMAIL — TO ADD]** where the address should be. Once the support@ mailbox exists (see the email service job above), open `content/support.md`, replace that placeholder with the real address written as `[support@yourdomain](mailto:support@yourdomain)` so it can be tapped, and push. No code needs touching.
 - [ ] **Privacy policy URL and support URL for the App Store listing.** Apple asks for both. The privacy policy is already public at `/privacy`, but can't be submitted until the placeholder is replaced. The support page is public at `/support`, but can't be submitted until it has the real contact email.
 
+## Getting into the App Store
+
+Padel Loop is a web app today. To be in the App Store it has to be wrapped as an iPhone app and sent to Apple. Do these roughly in this order. Jobs marked **🏢 needs company number** can't start until the Ltd company is registered.
+
+- [ ] **🏢 Get a D-U-N-S number for the company.** A free ID from Dun & Bradstreet that Apple uses to check a company is real. Apply at Apple's D-U-N-S lookup page with the company's registered name, number and address. Allow up to 2 weeks.
+- [ ] **🏢 Join the Apple Developer Program as an organisation.** €99 a year. Needs the D-U-N-S number, a company website, and the owner's Apple ID with two-factor sign-in on. Signing up as a company (not an individual) makes the store show "Padel Loop Ltd" as the seller. Apple's check can take a few days.
+- [ ] **Wrap the web app as an iPhone app.** Recommended: Capacitor, a free tool that puts the existing app inside a real iPhone app shell, so the screens stay the same code. Apple refuses apps that are only a website in a frame, so the wrapped app must also use at least one phone feature such as push notifications, and it must work smoothly offline-to-online (clear "no connection" messages are already built).
+- [ ] **Add push notifications.** Today notifications only show inside the app. Real alerts on the lock screen ("A spot opened up", "Your game is full") need Apple's push service set up in the developer account, a key added to the app's server side, and a "Turn on notifications?" prompt at a sensible moment, not on first open. Needs the developer account above, so it waits on the company number too.
+- [ ] **Build the app on a Mac with Xcode.** Apple only accepts apps built with Xcode, which only runs on a Mac. Options: borrow or buy a Mac, rent one online (for example MacinCloud, about €25 a month), or use a cloud build service. Also needs the app icon at every size Apple asks for (the master is `public/icons/padel-loop-icon.svg`).
+- [ ] **Test with TestFlight.** Apple's free beta app. Upload a build from Xcode, then invite friends by email to install it on their own iPhones before it's public. Needs the developer account.
+- [ ] **Fill in the store listing in App Store Connect.** Name, subtitle, description, keywords, screenshots (6.9-inch and 6.5-inch iPhone sizes), the privacy answers, age rating, the Privacy Policy and Support links, and a demo account for Apple's reviewers. Drafts are in `docs/app-store-listing.md` and `docs/app-privacy-answers.md`. The Privacy Policy and Support links can't go in until the placeholders on those pages are replaced (see the jobs above).
+- [ ] **Submit for review.** Apple usually replies within 1 to 3 days. If it's rejected, the message says why; fix it and resubmit.
+
 ## After launch
 
 - [x] **Make the Leaderboard count every match.** Supabase normally returns at most 1,000 rows per request, and each match uses 4 rows, so counts could come up short after about 250 confirmed matches. *Done: the Leaderboard now reads every page of players and results (`src/lib/fetchAll.ts`).*
