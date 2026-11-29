@@ -24,12 +24,3 @@ export function publishAvatarChange(change: AvatarChange) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent<AvatarChange>(AVATAR_CHANGED, { detail: change }));
 }
-
-/* Listen for avatar changes. Returns an unsubscribe function, so callers can
-   hand it straight back from a useEffect. */
-export function onAvatarChange(handler: (change: AvatarChange) => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const listener = (e: Event) => handler((e as CustomEvent<AvatarChange>).detail);
-  window.addEventListener(AVATAR_CHANGED, listener);
-  return () => window.removeEventListener(AVATAR_CHANGED, listener);
-}

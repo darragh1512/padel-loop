@@ -1,6 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
 import { chunk, fetchAllRows } from "@/lib/fetchAll";
-import { dublinDateKey } from "@/lib/time";
 import { isCancelled, readDuration, readGuests, readPrice, type Game, type Player } from "./types";
 
 /* ── Games data for the redesigned UI ───────────────────────────
@@ -29,22 +28,6 @@ function levelRange(skill?: string | null): [number, number] {
 function skillToLevel(skill?: string | null): number {
   const [a, b] = levelRange(skill);
   return Math.round(((a + b) / 2) * 10) / 10;
-}
-
-// Our `games` table doesn't store a price, so we derive a sensible total court
-// fee from the skill tier. Split across max_players this gives a realistic
-// per-head price (€10 beginner / €13 intermediate / €16 advanced at 4 players).
-function courtFeeFor(skill?: string | null): number {
-  switch ((skill ?? "").trim().toLowerCase()) {
-    case "beginner":
-      return 40; // €10 / head
-    case "intermediate":
-      return 52; // €13 / head
-    case "advanced":
-      return 64; // €16 / head
-    default:
-      return 48; // €12 / head
-  }
 }
 
 // First letters of a name → up to two initials (e.g. "Jonny K." → "JK").
@@ -181,7 +164,6 @@ function rowToGame(row: any, players: Player[] = []): Game {
     levelMax,
     format: "doubles", // not stored yet — default
     maxPlayers: row.max_players ?? 4,
-    courtFee: courtFeeFor(row.skill_level), // derived from skill tier (no price column)
     players, // real joined players (from game_players); empty list = open slots
     guestCount: readGuests(row.guest_count), // friends not on the app; each holds a spot
     createdBy: row.created_by ?? undefined, // who created the game (for owner-only actions)
@@ -213,14 +195,6 @@ export function isUpcoming(game: Game): boolean {
   const start = new Date(game.startsAt).getTime();
   if (isNaN(start)) return true; // unreadable time → keep it rather than lose it
   return start >= Date.now();
-}
-
-// True if this game is happening today ON A DUBLIN CALENDAR — matching the
-// "Today" label the GameCard shows (see formatDay in types.ts). Comparing
-// device-local dates would move the day boundary with the viewer's timezone.
-export function isToday(game: Game): boolean {
-  const key = dublinDateKey(game.startsAt);
-  return key !== "" && key === dublinDateKey(new Date());
 }
 
 // For screens that can tell "no games" apart from "couldn't load": a failed
@@ -273,11 +247,6 @@ export async function getGamesByIds(ids: string[]): Promise<Game[]> {
 export async function withPlayers(rows: any[]): Promise<Game[]> {
   const playersByGame = await getPlayersForGames(rows);
   return rows.map((row) => rowToGame(row, playersByGame.get(String(row.id)) ?? []));
-}
-
-// The same list for callers that treat a failed read as "no games".
-export async function getGames(): Promise<Game[]> {
-  return loadGames().catch(() => []);
 }
 
 export async function getGame(id: string): Promise<Game | null> {

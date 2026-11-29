@@ -24,7 +24,6 @@ export type Game = {
   levelMax: number;
   format: "doubles" | "singles" | "open";
   maxPlayers: number;
-  courtFee: number;          // total court cost in EUR
   players: Player[];
   guestCount: number;        // friends playing who aren't on the app; each holds a spot
   createdBy?: string;        // user id of the game's creator (from games.created_by)
@@ -46,7 +45,6 @@ export type Game = {
 export const isCancelled = (g: Game) =>
   (g.status ?? "").trim().toLowerCase() === "cancelled";
 
-export const pricePerHead = (g: Game) => g.courtFee / g.maxPlayers;
 // Spots held by real players and by guests (friends who aren't on the app).
 export const slotsLeft = (g: Game) => g.maxPlayers - g.players.length - g.guestCount;
 
