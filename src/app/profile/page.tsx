@@ -14,7 +14,9 @@ import { resetAnalytics } from "@/lib/analytics";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
 import { getProfile, type Profile } from "../profiles";
+import { forgetThisPhone } from "@/lib/push";
 import BlockedList from "./blocked-list";
+import PushSetting from "./push-setting";
 import DeleteAccountSheet from "./delete-account";
 
 function Row({ href, label, icon }: { href: string; label: string; icon?: IconName }) {
@@ -69,6 +71,8 @@ export default function SettingsPage() {
     if (loggingOut) return;
     setLoggingOut(true);
     setLogoutFailed(false);
+    // While still signed in: this phone stops getting this account's alerts.
+    await forgetThisPhone().catch(() => {});
     const { error } = await supabase.auth.signOut();
     if (error) {
       // Still signed in, so going to the log in screen would be misleading.
@@ -110,6 +114,8 @@ export default function SettingsPage() {
             <Row href="/notifications" label="Notifications" icon="bell" />
             <Row href="/my-games" label="My Games" icon="calendar" />
           </div>
+
+          <PushSetting />
 
           <BlockedList userId={userId} />
 

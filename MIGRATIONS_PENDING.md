@@ -38,6 +38,14 @@ from the top.
   group or edit their profile. Adds the `suspensions` table, three admin-only
   functions and a check on those writes. Replaces no existing function. Any
   run order. No pre-flight. Tested against a stand-in database on 2026-11-29.
+- `20261129140000_push_notifications.sql` *(branch `prep/04-push-notifications`)*:
+  iPhone push notifications. Saves players' iPhones, queues alerts for pushing,
+  adds "someone joined your game", "result confirmed" and two-hourly "game soon"
+  notices, and pushes new chat messages. Stops safely if the live notifications
+  table limits its types. Replaces no existing function; a notice can never stop
+  a join, result or message. Any run order. PRE-FLIGHT: pg_cron enabled (it
+  already is). Tested against a stand-in database on 2026-11-29. Setup steps:
+  `docs/push-notifications-setup.md`.
 
 ## Applied
 
