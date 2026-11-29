@@ -535,6 +535,31 @@ export const TESTS = [
     },
   },
   {
+    name: "activity-badges",
+    about: "[branch 11] Badges count games played and organised, with no win-streak badges",
+    async run({ page, fake, app }) {
+      const me = person("Mo"), other = person("Ned");
+      const past = (id, days, by, extra = {}) => game(id, by, { game_time: new Date(Date.now() - days * DAY).toISOString(), ...extra });
+      await seed(fake, {
+        people: [me, other],
+        games: [past(530, 2, me), past(531, 5, other), past(532, 9, other), past(533, 12, other), past(534, 15, other), past(535, 20, other, { status: "cancelled" }), game(536, other)],
+        game_players: [530, 531, 532, 533, 534, 535, 536].flatMap((g) => players(g, me, other)),
+        connections: [{ requester_id: other.id, addressee_id: me.id, status: "accepted" }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/players/${me.id}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: /Badges/ }).click();
+      await see(page, "Games Played");
+      const body = await page.locator("body").innerText();
+      for (const want of ["First Game", "5 Games", "First Game Organised", "First Connection", "Games Organised"]) {
+        expect(body.includes(want), `missing badge "${want}"`);
+      }
+      expect(!/in a row|Win streak/i.test(body), "a performance badge is still showing");
+      expect(body.includes("5 of 10"), "games played should be 5 (cancelled and upcoming games don't count)");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
