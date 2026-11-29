@@ -1,0 +1,697 @@
+// The flows the screen tests click through. Each test starts from an empty
+// stand-in database, sets up exactly what it needs, then uses the app like a
+// player would.
+
+const DAY = 24 * 60 * 60 * 1000;
+export const PASSWORD = "password123";
+
+// ── setting up ──────────────────────────────────────────────────────────────
+let counter = 0;
+export function person(name, extra = {}) {
+  counter += 1;
+  const id = `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
+  const email = `${name.toLowerCase().replace(/[^a-z]/g, "")}${counter}@example.test`;
+  return {
+    id,
+    email,
+    name,
+    user: { id, email, password: PASSWORD },
+    profile: { id, name, skill_level: "Intermediate", rating: 1000, home_club: "Westwood Leopardstown", home_area: "Leopardstown", onboarded_at: new Date().toISOString(), ...extra },
+  };
+}
+export async function seed(fake, { people = [], ...tables }) {
+  await fake("/__seed", {
+    users: people.map((p) => p.user),
+    profiles: people.map((p) => p.profile),
+    ...tables,
+  });
+}
+export function game(id, organiser, extra = {}) {
+  return {
+    id,
+    venue: "Westwood Leopardstown",
+    location: "Leopardstown",
+    game_time: new Date(Date.now() + 2 * DAY).toISOString(),
+    skill_level: "Intermediate",
+    max_players: 4,
+    created_by: organiser.id,
+    status: "active",
+    guest_count: 0,
+    price_per_player: 12,
+    duration_mins: 90,
+    ...extra,
+  };
+}
+export const players = (gameId, ...people) => people.map((p) => ({ game_id: gameId, user_id: p.id }));
+
+export async function logIn(page, app, who) {
+  await page.goto(`${app}/login`);
+  await page.getByPlaceholder("you@example.com").fill(who.email);
+  await page.getByPlaceholder("Your password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log In" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
+}
+async function tokenFor(fake, who) {
+  return (await fake("/__login", { email: who.email })).access_token;
+}
+function expect(cond, message) {
+  if (!cond) throw new Error(message);
+}
+async function see(page, text, timeout = 10000) {
+  await page.getByText(text, { exact: false }).first().waitFor({ state: "visible", timeout });
+}
+
+// ── the tests ───────────────────────────────────────────────────────────────
+export const TESTS = [
+  {
+    name: "signup",
+    about: "Sign up, with the form explaining mistakes first",
+    async run({ page, fake, app }) {
+      await page.goto(`${app}/signup`);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await see(page, "Enter your name");
+      await page.getByPlaceholder("Your name").fill("Aoife Test");
+      await page.getByPlaceholder("you@example.com").fill("aoife@nowhere");
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await see(page, "doesn’t look right");
+      await page.getByPlaceholder("you@example.com").fill("aoife@example.test");
+      await page.getByPlaceholder("At least 6 characters").fill("abc");
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await see(page, "at least 6 characters");
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await page.waitForURL((u) => u.pathname === "/welcome" || u.pathname === "/", { timeout: 20000 });
+      const profiles = await fake("/__dump?table=profiles");
+      expect(profiles.some((p) => p.name === "Aoife Test"), "no profile was created");
+      const terms = await fake("/__dump?table=terms_acceptances");
+      expect(terms.length === 1 && terms[0].terms_version === "2026-11-29", "terms agreement not recorded with the new version");
+    },
+  },
+  {
+    name: "signup-duplicate",
+    about: "Signing up with an email that already has an account says so",
+    async run({ page, fake, app }) {
+      const ann = person("Ann");
+      await seed(fake, { people: [ann] });
+      await page.goto(`${app}/signup`);
+      await page.getByPlaceholder("Your name").fill("Ann Again");
+      await page.getByPlaceholder("you@example.com").fill(ann.email);
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await see(page, "already an account");
+    },
+  },
+  {
+    name: "login",
+    about: "Log in, with clear messages for a missing or wrong password",
+    async run({ page, fake, app }) {
+      const ben = person("Ben");
+      await seed(fake, { people: [ben] });
+      await page.goto(`${app}/login`);
+      await page.getByRole("button", { name: "Log In" }).click();
+      await see(page, "Enter your email address");
+      await page.getByPlaceholder("you@example.com").fill(ben.email);
+      await page.getByPlaceholder("Your password").fill("wrong-password");
+      await page.getByRole("button", { name: "Log In" }).click();
+      await see(page, "isn’t right");
+      await page.getByPlaceholder("Your password").fill(PASSWORD);
+      await page.getByRole("button", { name: "Log In" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
+    },
+  },
+  {
+    name: "create-game",
+    about: "Create a game, with the sheet naming a missing field first",
+    async run({ page, fake, app }) {
+      const cara = person("Cara");
+      await seed(fake, { people: [cara] });
+      await logIn(page, app, cara);
+      await page.goto(`${app}/create`);
+      await page.getByRole("button", { name: "Post" }).click();
+      await see(page, "Add the club");
+      await page.getByPlaceholder("Required").first().fill("Padel Club Dublin");
+      await page.getByPlaceholder("Required").nth(1).fill("Sandyford");
+      await page.getByRole("button", { name: "Done" }).click();
+      const when = new Date(Date.now() + 3 * DAY);
+      await page.getByLabel("Date").fill(when.toISOString().slice(0, 10));
+      await page.getByLabel("Time").fill("19:30");
+      await page.getByRole("button", { name: "Post" }).click();
+      await page.waitForURL(/\/games\/\d+/, { timeout: 20000 });
+      await see(page, "Padel Club Dublin");
+      const games = await fake("/__dump?table=games");
+      expect(games.some((g) => g.venue === "Padel Club Dublin" && g.created_by === cara.id), "game not saved");
+    },
+  },
+  {
+    name: "join",
+    about: "Find a game on Discover and join it",
+    async run({ page, fake, app }) {
+      const org = person("Dara"), p2 = person("Eve"), p3 = person("Finn"), me = person("Gill");
+      await seed(fake, { people: [org, p2, p3, me], games: [game(501, org)], game_players: players(501, org, p2, p3) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await see(page, "Westwood Leopardstown");
+      await page.goto(`${app}/games/501`);
+      await page.getByRole("button", { name: /^Join/ }).first().click();
+      await page.waitForFunction(async () => true);
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=game_players");
+        if (rows.some((r) => r.user_id === me.id && Number(r.game_id) === 501)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("joining didn't add the player");
+    },
+  },
+  {
+    name: "full-game-waitlist",
+    about: "A full game offers the waiting list instead of Join",
+    async run({ page, fake, app }) {
+      const a = person("Hal"), b = person("Ida"), c = person("Jo"), d = person("Kim"), me = person("Lou");
+      await seed(fake, { people: [a, b, c, d, me], games: [game(502, a)], game_players: players(502, a, b, c, d) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/502`);
+      await see(page, "Waitlist");
+    },
+  },
+  {
+    name: "chat",
+    about: "Send a message in a game's chat",
+    async run({ page, fake, app }) {
+      const org = person("Mia"), me = person("Ned");
+      await seed(fake, {
+        people: [org, me],
+        games: [game(503, org)],
+        game_players: players(503, org, me),
+        messages: [{ game_id: 503, user_id: org.id, body: "Who's bringing balls?" }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/503/chat`);
+      await see(page, "Who's bringing balls?");
+      await page.getByLabel("Type a message").fill("I will 🎾");
+      await page.getByLabel("Send message").click();
+      await see(page, "I will 🎾");
+      for (let i = 0; i < 20; i++) {
+        const msgs = await fake("/__dump?table=messages");
+        if (msgs.some((m) => m.body === "I will 🎾" && m.user_id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("message not saved");
+    },
+  },
+  {
+    name: "record-result",
+    about: "Start a match, everyone enters the score, the result is confirmed",
+    async run({ page, fake, app }) {
+      const me = person("Orla"), a = person("Pat"), b = person("Quin"), c = person("Rory");
+      await seed(fake, {
+        people: [me, a, b, c],
+        games: [game(504, me, { game_time: new Date(Date.now() - 20 * 60 * 1000).toISOString() })],
+        game_players: players(504, me, a, b, c),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/504`);
+      await page.getByRole("button", { name: "Start Match" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+      await page.getByRole("button", { name: "Enter Scores" }).click();
+      const inputs = page.locator("input[inputmode=numeric]");
+      await inputs.nth(0).fill("6");
+      await inputs.nth(1).fill("3");
+      await page.getByRole("button", { name: "Submit" }).click();
+      await see(page, "1 of 4 in");
+      const results = await fake("/__dump?table=match_results");
+      const parts = await fake("/__dump?table=match_result_participants");
+      const myTeam = parts.find((p) => p.user_id === me.id).team;
+      const sets = myTeam === 1 ? [{ team1_games: 6, team2_games: 3 }] : [{ team1_games: 6, team2_games: 3 }];
+      for (const who of [a, b, c]) {
+        await fake("/rest/v1/rpc/submit_result_entry", { p_game_id: 504, p_sets: sets, p_absent: [] }, await tokenFor(fake, who));
+      }
+      expect(results.length === 1 && results[0].counts_for_rating === true, "a normal match should count for ratings");
+      await page.reload();
+      await see(page, myTeam === 1 ? "You Won" : "You Lost");
+    },
+  },
+  {
+    name: "guest-game-unrated",
+    about: "A game with a guest records a result that isn't rated",
+    async run({ page, fake, app }) {
+      const me = person("Sam"), a = person("Tara"), b = person("Uma");
+      await seed(fake, {
+        people: [me, a, b],
+        games: [game(505, me, { guest_count: 1, game_time: new Date(Date.now() - 20 * 60 * 1000).toISOString() })],
+        game_players: players(505, me, a, b),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/505`);
+      await see(page, "won’t change ratings");
+      await page.getByRole("button", { name: "Start Match" }).click();
+      await see(page, "Guest");
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+      await see(page, "Not rated");
+      const results = await fake("/__dump?table=match_results");
+      expect(results[0]?.counts_for_rating === false, "result should be unrated");
+    },
+  },
+  {
+    name: "delete-account",
+    about: "Delete an account from Settings",
+    async run({ page, fake, app }) {
+      const me = person("Vic");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/profile`);
+      await page.getByText("Delete Account", { exact: true }).first().click();
+      await page.getByPlaceholder("to confirm").fill("DELETE");
+      await page.getByRole("button", { name: "Delete My Account" }).click();
+      for (let i = 0; i < 40; i++) {
+        const users = await fake("/__dump?table=users");
+        if (!users.some((u) => u.id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("account still exists");
+    },
+  },
+  {
+    name: "leaderboard-paging",
+    about: "The Leaderboard counts every match, past Supabase's 1,000-row limit",
+    async run({ page, fake, app }) {
+      const people = [person("Wes"), person("Xan"), person("Yas"), person("Zoe")];
+      const results = [], parts = [];
+      for (let i = 0; i < 300; i++) {
+        results.push({ id: 10000 + i, game_id: 20000 + i, status: "confirmed", winning_team: 1, confirmed_at: new Date().toISOString(), counts_for_rating: true });
+        people.forEach((p, j) => parts.push({ result_id: 10000 + i, user_id: p.id, team: j < 2 ? 1 : 2 }));
+      }
+      // One unrated match on top, which must not count.
+      results.push({ id: 19999, game_id: 29999, status: "confirmed", winning_team: 1, confirmed_at: new Date().toISOString(), counts_for_rating: false });
+      people.forEach((p, j) => parts.push({ result_id: 19999, user_id: p.id, team: j < 2 ? 1 : 2 }));
+      await seed(fake, { people, match_results: results, match_result_participants: parts });
+      await logIn(page, app, people[0]);
+      await page.goto(`${app}/leaderboard`);
+      await see(page, "300");
+      const body = await page.locator("body").innerText();
+      expect(!/\b301\b/.test(body), "the unrated match was counted");
+    },
+  },
+  {
+    name: "discover-paging",
+    about: "Discover lists more than 200 upcoming games",
+    async run({ page, fake, app }) {
+      const org = person("Abe");
+      const games = Array.from({ length: 260 }, (_, i) =>
+        game(30000 + i, org, { venue: `Club ${i + 1}`, game_time: new Date(Date.now() + DAY + i * 30 * 60 * 1000).toISOString() }),
+      );
+      await seed(fake, { people: [org], games });
+      await page.goto(`${app}/discover`);
+      await see(page, "Club 1");
+      await page.getByText("Club 260", { exact: true }).first().waitFor({ state: "attached", timeout: 15000 });
+    },
+  },
+  {
+    name: "offline-banner",
+    about: "Losing the connection shows the offline strip",
+    async run({ page, context, app }) {
+      await page.goto(`${app}/login`);
+      await context.setOffline(true);
+      await see(page, "You’re offline");
+      await context.setOffline(false);
+      await page.getByText("You’re offline").waitFor({ state: "detached", timeout: 5000 });
+    },
+  },
+  {
+    name: "admin-moderation",
+    about: "An admin removes a reported message and suspends the player",
+    async run({ page, fake, app }) {
+      const admin = person("Admin", { is_admin: true }), bad = person("Troll");
+      await seed(fake, {
+        people: [admin, bad],
+        games: [game(506, admin)],
+        game_players: players(506, admin, bad),
+        messages: [{ id: 777, game_id: 506, user_id: bad.id, body: "nasty words" }],
+        reports: [{ id: 1, reporter_id: admin.id, reported_id: bad.id, context: "message", message_id: 777, message_text: "nasty words", reason: "abuse", status: "open" }],
+      });
+      await logIn(page, app, admin);
+      await page.goto(`${app}/admin/reports`);
+      await page.getByRole("button", { name: "Remove Message" }).click();
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await see(page, "Message Removed");
+      await page.getByRole("button", { name: "Suspend Player" }).click();
+      await page.getByRole("button", { name: "Suspend", exact: true }).click();
+      await see(page, "is suspended");
+      expect((await fake("/__dump?table=messages")).length === 0, "message not removed");
+      expect((await fake("/__dump?table=suspensions")).length === 1, "player not suspended");
+    },
+  },
+  {
+    name: "leave-game",
+    about: "A player leaves a game they joined",
+    async run({ page, fake, app }) {
+      const org = person("Pia"), me = person("Ray");
+      await seed(fake, { people: [org, me], games: [game(508, org)], game_players: players(508, org, me) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/508`);
+      await page.getByLabel("More").click();
+      await page.getByText("Leave Game").click();
+      await page.getByRole("button", { name: "Leave", exact: true }).click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=game_players");
+        if (!rows.some((r) => r.user_id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("still in the game");
+    },
+  },
+  {
+    name: "join-waitlist",
+    about: "A full game lets a player queue on the waiting list",
+    async run({ page, fake, app }) {
+      const a = person("Sid"), b = person("Tom"), c = person("Ula"), d = person("Val"), me = person("Wyn");
+      await seed(fake, { people: [a, b, c, d, me], games: [game(509, a)], game_players: players(509, a, b, c, d) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/509`);
+      await page.getByRole("button", { name: /Waitlist/ }).first().click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=game_waitlist");
+        if (rows.some((r) => r.user_id === me.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("not on the waiting list");
+    },
+  },
+  {
+    name: "reliability",
+    about: "A profile shows how often a player turned up",
+    async run({ page, fake, app }) {
+      const me = person("Xia"), others = [person("Yan"), person("Zed"), person("Ash")];
+      const results = [], parts = [];
+      for (let i = 0; i < 6; i++) {
+        results.push({ id: 700 + i, game_id: 800 + i, status: "confirmed", winning_team: 1, confirmed_at: new Date().toISOString(), counts_for_rating: true });
+        [me, ...others].forEach((p, j) => parts.push({ result_id: 700 + i, user_id: p.id, team: j < 2 ? 1 : 2, attended: !(p === me && i === 0) }));
+      }
+      await seed(fake, { people: [me, ...others], match_results: results, match_result_participants: parts });
+      await logIn(page, app, others[0]);
+      await page.goto(`${app}/players/${me.id}`);
+      await see(page, "Turned up to 5 of 6");
+    },
+  },
+  {
+    name: "share-preview",
+    about: "[branch 7] A shared game link opens signed out and carries a preview card",
+    async run({ page, fake, app }) {
+      const org = person("Bea");
+      await seed(fake, { people: [org], games: [game(510, org, { venue: "Riverside Padel" })], game_players: players(510, org) });
+      const html = await (await fetch(`${app}/games/510`)).text();
+      const meta = (prop) => html.match(new RegExp(`<meta[^>]+(?:property|name)="${prop}"[^>]+content="([^"]*)"`))?.[1];
+      const missing = ["og:title", "og:description", "og:image", "og:url", "og:site_name", "twitter:card", "twitter:image"].filter((p) => !meta(p));
+      expect(missing.length === 0, `preview card is missing ${missing.join(", ")}`);
+      expect(/^https?:\/\//.test(meta("og:image")), `og:image must be a full web address, got ${meta("og:image")}`);
+      expect(meta("og:title").includes("Riverside Padel"), "title should name the club");
+      const imagePath = new URL(meta("og:image")).pathname;
+      const img = await fetch(`${app}${imagePath}`);
+      expect(img.ok && img.headers.get("content-type")?.includes("image/png"), `preview picture failed: ${img.status}`);
+      await page.goto(`${app}/games/510`);
+      await see(page, "Riverside Padel");
+    },
+  },
+  {
+    name: "universal-links",
+    about: "[branch 7] Apple's link file is off without a team ID, and correct with one",
+    async run({ app }) {
+      const res = await fetch(`${app}/.well-known/apple-app-site-association`);
+      if (!process.env.APPLE_TEAM_ID) {
+        expect(res.status === 404, `expected 404 without a team ID, got ${res.status}`);
+        return;
+      }
+      const body = await res.json();
+      expect(body.applinks.details[0].appIDs[0] === `${process.env.APPLE_TEAM_ID}.ie.padelloop.app`, "wrong app ID");
+      expect(res.headers.get("content-type").includes("application/json"), "must be JSON");
+    },
+  },
+  {
+    name: "invite-signup",
+    about: "[branch 8] A friend opens an invite link, signs up, and is connected",
+    async run({ page, fake, app }) {
+      const host = person("Cass");
+      await seed(fake, { people: [host] });
+      await page.goto(`${app}/invite/${host.id}`);
+      await see(page, "You’re Invited");
+      await page.getByRole("link", { name: "Sign Up" }).click();
+      await page.getByPlaceholder("Your name").fill("New Friend");
+      await page.getByPlaceholder("you@example.com").fill("newfriend@example.test");
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/signup"), { timeout: 20000 });
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=connections");
+        if (rows.some((r) => r.addressee_id === host.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("the new player wasn't connected with the inviter");
+    },
+  },
+  {
+    name: "invite-member",
+    about: "[branch 8] A signed-in player opens an invite and connects; the inviter can share their link",
+    async run({ page, fake, app }) {
+      const host = person("Dee"), me = person("Eli");
+      await seed(fake, { people: [host, me] });
+      // Headless Chrome has a share sheet that never opens; use copying instead.
+      await page.context().addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+      });
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await logIn(page, app, host);
+      await page.goto(`${app}/players/${host.id}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: /Invite Friends/ }).click();
+      // Copied, or shown when the browser blocks copying: both are fine.
+      await page.getByText(/Invite link copied|Your invite link/).first().waitFor({ timeout: 10000 });
+      await page.evaluate(() => localStorage.clear());
+      await logIn(page, app, me);
+      await page.goto(`${app}/invite/${host.id}`);
+      await see(page, "Connect with Dee");
+      await page.getByRole("button", { name: "Connect" }).click();
+      await see(page, "You’re Connected");
+    },
+  },
+  {
+    name: "welcome-steps",
+    about: "[branch 9] New players set level and club, add a photo, then choose find or create",
+    async run({ page, fake, app }) {
+      const me = person("Fay", { onboarded_at: null, home_club: null });
+      const org = person("Gus");
+      await seed(fake, { people: [me, org], games: [game(511, org)], game_players: players(511, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/welcome`);
+      await see(page, "Step 1 of 3");
+      await page.getByPlaceholder("Your usual club or area").fill("Riverside Padel");
+      await page.getByRole("button", { name: "Next" }).click();
+      await see(page, "Add a Photo");
+      // A tiny real picture, made on the spot.
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+      await page.locator("input[type=file]").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+      await see(page, "Change Photo");
+      await page.getByRole("button", { name: "Next" }).click();
+      await see(page, "Ready to Play?");
+      await see(page, "1 open game");
+      const profile = (await fake("/__dump?table=profiles")).find((p) => p.id === me.id);
+      expect(profile.home_club === "Riverside Padel", "club not saved");
+      expect(profile.avatar_url && profile.onboarded_at, "photo or setup not saved");
+      await page.getByRole("link", { name: /Create a Game/ }).click();
+      await page.waitForURL(/\/create/);
+    },
+  },
+  {
+    name: "played-with",
+    about: "[branch 10] Connections suggests people you've played with, and Connect works",
+    async run({ page, fake, app }) {
+      const me = person("Hana"), often = person("Ivo"), friend = person("Jan"), blocked = person("Kai"), future = person("Lea");
+      const past = (id, days) => game(id, me, { game_time: new Date(Date.now() - days * DAY).toISOString() });
+      await seed(fake, {
+        people: [me, often, friend, blocked, future],
+        games: [past(520, 3), past(521, 10), game(522, me), past(523, 5)],
+        game_players: [
+          ...players(520, me, often, friend, blocked),
+          ...players(521, me, often),
+          ...players(522, me, future), // hasn't happened yet: not a suggestion
+        ],
+        connections: [{ requester_id: friend.id, addressee_id: me.id, status: "accepted" }],
+        blocks: [{ blocker_id: me.id, blocked_id: blocked.id }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/connections`);
+      await see(page, "People You’ve Played With");
+      await see(page, "Played together 2 times");
+      const section = await page.locator("section").first().innerText();
+      expect(section.includes("Ivo") && !section.includes("Jan") && !section.includes("Kai") && !section.includes("Lea"), `wrong suggestions: ${section}`);
+      await page.getByRole("button", { name: "Connect with Ivo" }).click();
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=connections");
+        if (rows.some((r) => r.requester_id === me.id && r.addressee_id === often.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("Connect didn't save");
+    },
+  },
+  {
+    name: "activity-badges",
+    about: "[branch 11] Badges count games played and organised, with no win-streak badges",
+    async run({ page, fake, app }) {
+      const me = person("Mo"), other = person("Ned");
+      const past = (id, days, by, extra = {}) => game(id, by, { game_time: new Date(Date.now() - days * DAY).toISOString(), ...extra });
+      await seed(fake, {
+        people: [me, other],
+        games: [past(530, 2, me), past(531, 5, other), past(532, 9, other), past(533, 12, other), past(534, 15, other), past(535, 20, other, { status: "cancelled" }), game(536, other)],
+        game_players: [530, 531, 532, 533, 534, 535, 536].flatMap((g) => players(g, me, other)),
+        connections: [{ requester_id: other.id, addressee_id: me.id, status: "accepted" }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/players/${me.id}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: /Badges/ }).click();
+      await see(page, "Games Played");
+      const body = await page.locator("body").innerText();
+      for (const want of ["First Game", "5 Games", "First Game Organised", "First Connection", "Games Organised"]) {
+        expect(body.includes(want), `missing badge "${want}"`);
+      }
+      expect(!/in a row|Win streak/i.test(body), "a performance badge is still showing");
+      expect(body.includes("5 of 10"), "games played should be 5 (cancelled and upcoming games don't count)");
+    },
+  },
+  {
+    name: "padel-rules",
+    about: "[branch 12] Settings opens the Padel Rules reference",
+    async run({ page, fake, app }) {
+      const me = person("Ola");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/profile`);
+      await page.getByRole("link", { name: "Padel Rules" }).click();
+      await page.waitForURL(/\/rules/);
+      await see(page, "golden point");
+      await see(page, "Serve underarm");
+    },
+  },
+  {
+    name: "group-chat",
+    about: "A group chat shows messages with avatars, sends, and can be pinned to the top of Chats",
+    async run({ page, fake, app, out }) {
+      const me = person("Pat"), a = person("Quinn"), b = person("Rhea");
+      const now = Date.now();
+      await seed(fake, {
+        people: [me, a, b],
+        groups: [{ id: 40, name: "Tuesday Crew", created_by: a.id }],
+        group_members: [me, a, b].map((p) => ({ group_id: 40, user_id: p.id })),
+        games: [game(540, a, { group_id: 40, venue: "Riverside Padel" })],
+        game_players: players(540, a, b),
+        messages: [
+          { group_id: 40, user_id: a.id, body: "Same time next week?", created_at: new Date(now - 50 * 60000).toISOString() },
+          { group_id: 40, user_id: b.id, body: "I'm in. Court 2 again?", created_at: new Date(now - 45 * 60000).toISOString() },
+          { group_id: 40, user_id: a.id, body: "Booked. Posting it now.", created_at: new Date(now - 40 * 60000).toISOString() },
+          { group_id: 40, user_id: a.id, body: "Bring water, it's warm in there", created_at: new Date(now - 39 * 60000).toISOString() },
+        ],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/groups/40/chat`);
+      await see(page, "Booked. Posting it now.");
+      await see(page, "Riverside Padel");
+      // [branch 13] polish, checked only when that branch is under test.
+      if (process.env.BRANCH === "13") {
+        await see(page, "Quinn proposed a game");
+        // Quinn's two messages a minute apart form one block: one name and one
+        // Report link for the block, the second revealed by tapping its bubble.
+        const reports = () => page.getByRole("button", { name: /^Report this message from Quinn/ }).count();
+        expect((await reports()) === 2, `expected 2 Report links for Quinn, got ${await reports()}`);
+        await page.getByRole("button", { name: /Bring water.*Show time and Report/ }).click();
+        expect((await reports()) === 3, "tapping the second message should reveal its Report link");
+      }
+      await page.getByLabel("Type a message").fill("Count me in too");
+      await page.getByLabel("Send message").click();
+      await see(page, "Count me in too");
+      await page.getByRole("button", { name: /Pin Tuesday Crew/ }).click();
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: `${out}/group-chat-thread.png` });
+      await page.goto(`${app}/chat`);
+      await see(page, "Pinned");
+      await page.screenshot({ path: `${out}/group-chat-list.png` });
+      const pins = await fake("/__dump?table=chat_pins");
+      expect(pins.some((p) => String(p.group_id) === "40" && p.user_id === me.id), "group not pinned");
+    },
+  },
+  {
+    name: "landing-page",
+    about: "[branch 14] The landing page shows the app and collects launch emails",
+    async run({ page, fake, app }) {
+      await page.goto(`${app}/landing`);
+      await see(page, "Find a padel game at your level.");
+      await see(page, "Coming soon to the App Store");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "Enter your email address");
+      await page.getByPlaceholder("you@example.com").fill("Fan@Example.test");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "You’re on the List");
+      const rows = await fake("/__dump?table=launch_signups");
+      expect(rows.length === 1 && rows[0].email === "fan@example.test", "email not saved, or not lower-cased");
+      // A second sign-up with the same address says so.
+      await page.reload();
+      await page.getByPlaceholder("you@example.com").fill("fan@example.test");
+      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      await see(page, "Already on the List");
+      // padelloop.ie's front page is the landing page; the app's own front page isn't.
+      const viaDomain = await new Promise((resolve, reject) => {
+        const url = new URL(app);
+        import("node:http").then(({ request }) => {
+          const req = request({ host: url.hostname, port: url.port, path: "/", headers: { Host: "padelloop.ie" } }, (res) => {
+            let body = "";
+            res.on("data", (c) => (body += c));
+            res.on("end", () => resolve(body));
+          });
+          req.on("error", reject);
+          req.end();
+        });
+      });
+      expect(viaDomain.includes("Coming soon to the App Store"), "padelloop.ie's front page isn't the landing page");
+      const appHome = await (await fetch(`${app}/`)).text();
+      expect(!appHome.includes("Coming soon to the App Store"), "the app's own front page changed");
+    },
+  },
+  {
+    name: "push-route",
+    about: "[branch 4] The push-sending address refuses anyone without the secret",
+    async run({ app }) {
+      const res = await fetch(`${app}/api/push/send`, { method: "POST", body: JSON.stringify({ record: { id: 1 } }) });
+      expect(res.status === 401, `expected 401, got ${res.status}`);
+      const res2 = await fetch(`${app}/api/push/send`, { method: "POST", headers: { "x-push-secret": "guess" }, body: "{}" });
+      expect(res2.status === 401, `a wrong secret got ${res2.status}`);
+    },
+  },
+  {
+    name: "join-notifies-organiser",
+    about: "The organiser's bell shows when someone joins their game",
+    async run({ page, fake, app }) {
+      const org = person("Nora"), me = person("Owen");
+      await seed(fake, { people: [org, me], games: [game(507, org)], game_players: players(507, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/507`);
+      await page.getByRole("button", { name: /^Join/ }).first().click();
+      await page.waitForTimeout(1500);
+      await page.context().clearCookies();
+      await page.evaluate(() => localStorage.clear());
+      await logIn(page, app, org);
+      await page.goto(`${app}/notifications`);
+      await see(page, "joined your game");
+    },
+  },
+  {
+    name: "legal-pages",
+    about: "Terms and Privacy show the drafts with their blanks",
+    async run({ page, app }) {
+      await page.goto(`${app}/terms`);
+      await see(page, "DRAFT");
+      await see(page, "COMPANY NUMBER");
+      await page.goto(`${app}/privacy`);
+      await see(page, "Data Protection Commission");
+    },
+  },
+];

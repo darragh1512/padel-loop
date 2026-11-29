@@ -47,3 +47,6 @@ next-env.d.ts
 
 # database backups (never commit — contains production data)
 /backups/
+
+# screen-test screenshots and results
+/tests/e2e/output/
