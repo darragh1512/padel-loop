@@ -560,6 +560,20 @@ export const TESTS = [
     },
   },
   {
+    name: "padel-rules",
+    about: "[branch 12] Settings opens the Padel Rules reference",
+    async run({ page, fake, app }) {
+      const me = person("Ola");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/profile`);
+      await page.getByRole("link", { name: "Padel Rules" }).click();
+      await page.waitForURL(/\/rules/);
+      await see(page, "golden point");
+      await see(page, "Serve underarm");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
