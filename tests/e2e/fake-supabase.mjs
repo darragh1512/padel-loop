@@ -644,6 +644,11 @@ async function handleTestRoutes(req, res, url) {
     }
     return send(res, 200, { ok: true });
   }
+  // A stand-in for the email service: records what would have been sent.
+  if (url.pathname === "/__resend/emails") {
+    table("sent_emails").push({ ...body, idempotencyKey: req.headers["idempotency-key"] ?? null });
+    return send(res, 200, { id: `email-${table("sent_emails").length}` });
+  }
   if (url.pathname === "/__dump") return send(res, 200, url.searchParams.get("table") === "users" ? users.map(publicUser) : table(url.searchParams.get("table")));
   if (url.pathname === "/__login") {
     const user = users.find((u) => u.email === String(body.email).toLowerCase());

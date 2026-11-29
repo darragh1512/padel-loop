@@ -26,6 +26,17 @@ import { recordTermsAcceptance } from "../terms-acceptance";
 // they come back. The password is never stored, so they retype it.
 const DRAFT_KEY = "padel-loop:signup-draft";
 
+async function sendWelcomeEmail() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return;
+    await fetch("/api/email/welcome", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    // Missing the welcome email is not worth bothering anyone about.
+  }
+}
+
 export default function SignupPage() {
   const router = useRouter();
   const search = useAuthSearch();
@@ -115,6 +126,9 @@ export default function SignupPage() {
       await createProfile(userId, { name: name.trim(), skill_level: skillLevel });
       // They can only get here with the box ticked — record it as evidence.
       await recordTermsAcceptance();
+      // The welcome email. Not awaited: it must never hold up sign-up, and it
+      // does nothing until an email service is set up.
+      void sendWelcomeEmail();
 
       // Identify by auth user id only — the email and name they just typed are
       // never sent.

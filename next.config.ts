@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Lets a link animate one screen into the next, such as Home's court growing
   // into the game page's header.
+  // The welcome email's template is read from emails/ when it's sent, so it
+  // has to travel with that part of the app when it's deployed.
+  outputFileTracingIncludes: {
+    "/api/email/welcome": ["./emails/welcome.html"],
+  },
   experimental: {
     viewTransition: true,
   },

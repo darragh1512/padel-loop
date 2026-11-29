@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Welcome to Padel Loop</title>
+</head>
+<body style="margin:0;padding:0;background:#F2F2F7;">
+<!-- Subject: Welcome to Padel Loop, {{firstName}} -->
+<!-- Sent by the app itself (src/app/api/email/welcome) once an email service is set up.
+     {{firstName}} and {{appUrl}} are filled in when it's sent. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F2F2F7;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+        <tr>
+          <td style="padding:0 4px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <img src="{{appUrl}}/icons/icon-192.png" width="40" height="40" alt="Padel Loop" style="display:inline-block;vertical-align:middle;border-radius:10px;border:0;">
+            <span style="display:inline-block;vertical-align:middle;margin-left:8px;font-size:17px;font-weight:600;color:#000000;">Padel Loop</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#FFFFFF;border-radius:20px;padding:28px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <h1 style="margin:0 0 8px;font-size:24px;line-height:30px;font-weight:700;color:#000000;">Welcome, {{firstName}}</h1>
+            <p style="margin:0 0 20px;font-size:16px;line-height:23px;color:#3C3C43;">You're in. Here's how to get your first game on the go:</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 24px;">
+              <tr>
+                <td style="padding:0 0 14px;font-size:16px;line-height:23px;color:#000000;"><strong>1. Find a game.</strong> <span style="color:#3C3C43;">Discover shows open games near you at your level. Tap Join and the spot is yours.</span></td>
+              </tr>
+              <tr>
+                <td style="padding:0 0 14px;font-size:16px;line-height:23px;color:#000000;"><strong>2. Or post your own.</strong> <span style="color:#3C3C43;">Booked a court? Post it, share the link with your group, and fill the last spots.</span></td>
+              </tr>
+              <tr>
+                <td style="padding:0;font-size:16px;line-height:23px;color:#000000;"><strong>3. Record the score.</strong> <span style="color:#3C3C43;">After the game everyone enters it, and your rating starts to show your real level.</span></td>
+              </tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+              <tr>
+                <td align="center" style="border-radius:24px;background:#1262A8;">
+                  <a href="{{appUrl}}/discover" style="display:block;padding:14px 24px;font-size:17px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:24px;">Find a Game</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#66666B;">Questions? Just reply to this email.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:20px 8px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#66666B;text-align:center;">
+            You're getting this because you signed up for Padel Loop. This is the only welcome email; we don't send newsletters.<br>
+            [COMPANY NAME — TO ADD] · [REGISTERED ADDRESS — TO ADD]
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
