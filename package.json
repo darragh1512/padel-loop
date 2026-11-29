@@ -9,6 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/push-notifications": "^7.0.1",
+    "@capacitor/share": "^7.0.1",
     "@sentry/nextjs": "^10.74.0",
     "@supabase/supabase-js": "^2.107.0",
     "jsqr": "^1.4.0",
