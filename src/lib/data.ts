@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { chunk, fetchAllRows } from "@/lib/fetchAll";
 import { dublinDateKey } from "@/lib/time";
 import { isCancelled, readDuration, readGuests, readPrice, type Game, type Player } from "./types";
 
@@ -107,12 +108,17 @@ async function getPlayersForGames(
 
   const gameIds = gameRows.map((g) => String(g.id));
 
-  // 1. Every "who is in which game" link, for all these games at once.
-  const { data: links, error } = await supabase
-    .from("game_players")
-    .select("game_id, user_id")
-    .in("game_id", gameIds);
-  if (error || !links || links.length === 0) return byGame;
+  // 1. Every "who is in which game" link, for all these games. In groups of
+  // 100 games: that keeps the web address short, and 100 games' players stay
+  // well under Supabase's 1,000-rows-per-request cap.
+  const linkPages = await Promise.all(
+    chunk(gameIds, 100).map((ids) =>
+      supabase.from("game_players").select("game_id, user_id").in("game_id", ids),
+    ),
+  );
+  if (linkPages.some((p) => p.error)) return byGame;
+  const links = linkPages.flatMap((p) => p.data ?? []);
+  if (links.length === 0) return byGame;
 
   // 2. One profile lookup for every player that appears (name + skill).
   // In batches, because every id goes into the request's web address and a
@@ -217,23 +223,25 @@ export function isToday(game: Game): boolean {
   return key !== "" && key === dublinDateKey(new Date());
 }
 
-const MAX_LISTED_GAMES = 200;
-
 // For screens that can tell "no games" apart from "couldn't load": a failed
 // read throws, so it never claims there are no games when it doesn't know.
 export async function loadGames(): Promise<Game[]> {
-  const { data, error } = await supabase
-    .from("games")
-    .select("*")
-    .gte("game_time", new Date().toISOString()) // skip games that already happened
-    .is("group_id", null) // group games are proposed inside a group's own thread
-    // only — never on the public Discover list.
-    .order("game_time", { ascending: true }) // soonest first
-    // Discover lists every upcoming game, so this has to reach well past a busy
-    // week. It was 20, which hid any game beyond the twentieth soonest.
-    .limit(MAX_LISTED_GAMES);
-  if (error) throw error;
-  if (!data || data.length === 0) return [];
+  // Discover lists EVERY upcoming game, and its filters work on the whole list,
+  // so this reads page by page until none are left. It used to stop at 200
+  // (and before that 20), which hid any game further out than that.
+  const now = new Date().toISOString();
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from("games")
+      .select("*")
+      .gte("game_time", now) // skip games that already happened
+      .is("group_id", null) // group games are proposed inside a group's own thread
+      // only — never on the public Discover list.
+      .order("game_time", { ascending: true }) // soonest first
+      .order("id", { ascending: true }) // tie-break, so pages never overlap or skip
+      .range(from, to),
+  );
+  if (data.length === 0) return [];
 
   // Load the real joined players for ALL these games in one batch, then build
   // each game WITH its players so "slots left" on every card is accurate.
