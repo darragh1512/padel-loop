@@ -15,6 +15,21 @@ const nextConfig: NextConfig = {
   experimental: {
     viewTransition: true,
   },
+  // padelloop.ie's front page is the landing page; every other address on that
+  // domain is the app as normal. The app's current address is unaffected.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/",
+          has: [{ type: "host", value: "(www\\.)?padelloop\\.ie" }],
+          destination: "/landing",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
 };
 
 // Sentry's build step. Its only job here is SOURCE MAPS: without them a

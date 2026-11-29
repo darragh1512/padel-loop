@@ -599,6 +599,12 @@ html:has(.ios-sheet:not([data-closing])) .ios-behind::after { opacity: 0.22; }
 }
 .ios-msg[data-mine] .ios-bubble { background: var(--ios-accent-fill); color: var(--ios-on-accent); }
 .ios-msg-day { text-align: center; padding-top: 4px; }
+/* The landing page's screenshots: a row that scrolls sideways. */
+.ios-landing-shots {
+  display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 28px 20px 8px;
+}
+.ios-landing-shots::-webkit-scrollbar { display: none; }
 .ios-chat-game {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 22px;
   background: var(--ios-card); color: var(--ios-label);

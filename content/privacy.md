@@ -29,6 +29,8 @@ ADD]**. We decide how your information is used, which makes us its
   about you.
 - **Agreement records:** when you agreed to these terms and this policy, and
   which versions.
+- **Launch list:** if you leave your email address on our website to hear when
+  the iPhone app launches, we keep it only for that one email, then delete it.
 - **Usage and error records:** which steps of the app you reach and any errors
   you hit (see "Who else handles it" below).
 
