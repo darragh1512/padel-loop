@@ -19,6 +19,7 @@
 
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const PORT = Number(process.argv[2] ?? process.env.FAKE_SUPABASE_PORT ?? 3199);
 
@@ -27,6 +28,7 @@ let db = {};
 let users = []; // { id, email, password, created_at }
 let files = new Map(); // "bucket/path" -> { type, body }
 let nextId = 1000;
+let dashboardMode = "data"; // "data" or "empty", for the founder dashboard tests
 
 // Primary keys, so upserts and duplicate checks behave like the real tables.
 const KEYS = {
@@ -460,6 +462,18 @@ const RPC = {
   roll_recurring_games() {
     return 0;
   },
+  // The founder dashboard. The numbers come from the real database function,
+  // run in Postgres on demo data by tests/e2e/dashboard-sql-check.mjs and saved
+  // in tests/e2e/fixtures. POST /__dashboard { mode: "empty" } shows a new app.
+  admin_dashboard({ p_range = "week" }, uid) {
+    if (!RPC.is_admin({}, uid)) throw new DbError("42501", "Only an admin can see the dashboard.");
+    const name = dashboardMode === "empty" ? "empty" : p_range;
+    return JSON.parse(readFileSync(new URL(`./fixtures/dashboard-${name}.json`, import.meta.url), "utf8"));
+  },
+  admin_launch_signups(_args, uid) {
+    if (!RPC.is_admin({}, uid)) throw new DbError("42501", "Only an admin can download the launch list.");
+    return table("launch_signups").map((r) => ({ email: r.email, signed_up_at: r.created_at, source: r.source ?? "landing" }));
+  },
 };
 function startResult(gameId, uid, team1, team2, rated) {
   const [result] = insertRows("match_results", [{ game_id: Number(gameId), submitted_by: uid, status: "pending", counts_for_rating: rated }], uid);
@@ -629,6 +643,11 @@ async function handleTestRoutes(req, res, url) {
     users = [];
     files = new Map();
     nextId = 1000;
+    dashboardMode = "data";
+    return send(res, 200, { ok: true });
+  }
+  if (url.pathname === "/__dashboard") {
+    dashboardMode = body.mode === "empty" ? "empty" : "data";
     return send(res, 200, { ok: true });
   }
   if (url.pathname === "/__seed") {

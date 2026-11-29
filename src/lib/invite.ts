@@ -7,6 +7,7 @@
 
 import { connect, areConnected } from "@/app/connections";
 import { capture } from "@/lib/analytics";
+import { supabase } from "@/lib/supabaseClient";
 import { nativeShareIfAvailable } from "@/lib/shareSheet";
 
 const KEY = "padel-loop:invited-by";
@@ -41,7 +42,11 @@ export async function connectWithInviter(myId: string): Promise<void> {
   try {
     if (await areConnected(myId, inviter)) return;
     const result = await connect(myId, inviter);
-    if ("ok" in result) capture("invite_accepted", {});
+    if ("ok" in result) {
+      capture("invite_accepted", {});
+      // For the founder dashboard. Never stops anything if it fails.
+      void supabase.from("invite_events").insert({ kind: "accepted", inviter_id: inviter, invitee_id: myId }).then(() => {}, () => {});
+    }
   } catch {}
 }
 
@@ -50,6 +55,7 @@ export async function shareInvite(userId: string): Promise<"shared" | "copied" |
   const url = inviteUrl(userId);
   const text = "Join me on Padel Loop to find padel games at our level.";
   capture("invite_shared", {});
+  void supabase.from("invite_events").insert({ kind: "sent", inviter_id: userId }).then(() => {}, () => {});
   if (await nativeShareIfAvailable({ title: "Join me on Padel Loop", text, url })) return "shared";
   try {
     // Some browsers never answer a copy request when the page isn't in focus,

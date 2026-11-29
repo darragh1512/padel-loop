@@ -1,0 +1,96 @@
+{
+  "range": "week",
+  "funnel": {
+    "signed_up": 0,
+    "finished_welcome": 0,
+    "joined_first_game": 0,
+    "played_first_game": 0,
+    "played_second_game": 0
+  },
+  "safety": {
+    "reviewing": 0,
+    "open_reports": 0
+  },
+  "filling": {
+    "cancelled": 0,
+    "filled_grid": [],
+    "created_grid": [],
+    "never_filled": 0,
+    "cancel_reasons": [],
+    "games_in_range": 0,
+    "unfilled_reasons": [],
+    "avg_hours_to_fill": null
+  },
+  "results": {
+    "played": 0,
+    "started": 0,
+    "with_result": 0
+  },
+  "working": {
+    "last_week": {
+      "fill_rate": null,
+      "games_played": 0,
+      "active_players": 0,
+      "second_game_rate": null
+    },
+    "this_week": {
+      "fill_rate": null,
+      "games_played": 0,
+      "active_players": 0,
+      "second_game_rate": null
+    }
+  },
+  "where_who": {
+    "clubs": [],
+    "levels": [
+      {
+        "games": 0,
+        "level": "Beginner",
+        "players": 0,
+        "short_of_games": false
+      },
+      {
+        "games": 0,
+        "level": "Improver",
+        "players": 0,
+        "short_of_games": false
+      },
+      {
+        "games": 0,
+        "level": "Intermediate",
+        "players": 0,
+        "short_of_games": false
+      },
+      {
+        "games": 0,
+        "level": "Advanced",
+        "players": 0,
+        "short_of_games": false
+      },
+      {
+        "games": 0,
+        "level": "Pro",
+        "players": 0,
+        "short_of_games": false
+      }
+    ]
+  },
+  "organisers": [],
+  "launch_list": {
+    "total": 0,
+    "in_range": 0
+  },
+  "reliability": {
+    "no_shows": 0,
+    "repeat_offenders": [],
+    "late_cancellations": 0
+  },
+  "generated_at": "2026-11-29T16:11:28.526+00:00",
+  "word_of_mouth": {
+    "invites_sent": 0,
+    "links_opened": 0,
+    "top_inviters": [],
+    "invites_accepted": 0,
+    "links_opened_signed_out": 0
+  }
+}

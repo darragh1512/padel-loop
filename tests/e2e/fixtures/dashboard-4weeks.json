@@ -1,0 +1,521 @@
+{
+  "range": "4weeks",
+  "funnel": {
+    "signed_up": 27,
+    "finished_welcome": 13,
+    "joined_first_game": 17,
+    "played_first_game": 15,
+    "played_second_game": 10
+  },
+  "safety": {
+    "reviewing": 1,
+    "open_reports": 2
+  },
+  "filling": {
+    "cancelled": 5,
+    "filled_grid": [
+      {
+        "day": 7,
+        "band": "afternoon",
+        "count": 2
+      },
+      {
+        "day": 4,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 3,
+        "band": "evening",
+        "count": 1
+      },
+      {
+        "day": 2,
+        "band": "evening",
+        "count": 3
+      },
+      {
+        "day": 5,
+        "band": "afternoon",
+        "count": 3
+      },
+      {
+        "day": 6,
+        "band": "afternoon",
+        "count": 1
+      },
+      {
+        "day": 5,
+        "band": "evening",
+        "count": 2
+      },
+      {
+        "day": 6,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 5,
+        "band": "morning",
+        "count": 3
+      },
+      {
+        "day": 1,
+        "band": "evening",
+        "count": 1
+      },
+      {
+        "day": 4,
+        "band": "afternoon",
+        "count": 2
+      },
+      {
+        "day": 5,
+        "band": "night",
+        "count": 1
+      },
+      {
+        "day": 4,
+        "band": "morning",
+        "count": 4
+      },
+      {
+        "day": 4,
+        "band": "evening",
+        "count": 1
+      },
+      {
+        "day": 2,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 2,
+        "band": "afternoon",
+        "count": 3
+      },
+      {
+        "day": 3,
+        "band": "afternoon",
+        "count": 1
+      },
+      {
+        "day": 7,
+        "band": "evening",
+        "count": 1
+      },
+      {
+        "day": 6,
+        "band": "evening",
+        "count": 5
+      },
+      {
+        "day": 1,
+        "band": "morning",
+        "count": 4
+      },
+      {
+        "day": 3,
+        "band": "morning",
+        "count": 3
+      },
+      {
+        "day": 6,
+        "band": "morning",
+        "count": 4
+      },
+      {
+        "day": 3,
+        "band": "night",
+        "count": 1
+      },
+      {
+        "day": 2,
+        "band": "morning",
+        "count": 2
+      },
+      {
+        "day": 7,
+        "band": "morning",
+        "count": 1
+      },
+      {
+        "day": 7,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 1,
+        "band": "afternoon",
+        "count": 1
+      }
+    ],
+    "created_grid": [
+      {
+        "day": 7,
+        "band": "afternoon",
+        "count": 4
+      },
+      {
+        "day": 4,
+        "band": "night",
+        "count": 1
+      },
+      {
+        "day": 3,
+        "band": "evening",
+        "count": 3
+      },
+      {
+        "day": 2,
+        "band": "evening",
+        "count": 1
+      },
+      {
+        "day": 5,
+        "band": "afternoon",
+        "count": 13
+      },
+      {
+        "day": 6,
+        "band": "afternoon",
+        "count": 2
+      },
+      {
+        "day": 5,
+        "band": "evening",
+        "count": 4
+      },
+      {
+        "day": 6,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 5,
+        "band": "morning",
+        "count": 1
+      },
+      {
+        "day": 1,
+        "band": "evening",
+        "count": 2
+      },
+      {
+        "day": 4,
+        "band": "afternoon",
+        "count": 6
+      },
+      {
+        "day": 4,
+        "band": "morning",
+        "count": 1
+      },
+      {
+        "day": 5,
+        "band": "night",
+        "count": 5
+      },
+      {
+        "day": 2,
+        "band": "night",
+        "count": 6
+      },
+      {
+        "day": 2,
+        "band": "afternoon",
+        "count": 3
+      },
+      {
+        "day": 3,
+        "band": "afternoon",
+        "count": 4
+      },
+      {
+        "day": 7,
+        "band": "evening",
+        "count": 3
+      },
+      {
+        "day": 6,
+        "band": "evening",
+        "count": 2
+      },
+      {
+        "day": 1,
+        "band": "morning",
+        "count": 1
+      },
+      {
+        "day": 3,
+        "band": "morning",
+        "count": 3
+      },
+      {
+        "day": 6,
+        "band": "morning",
+        "count": 2
+      },
+      {
+        "day": 3,
+        "band": "night",
+        "count": 2
+      },
+      {
+        "day": 2,
+        "band": "morning",
+        "count": 2
+      },
+      {
+        "day": 7,
+        "band": "morning",
+        "count": 3
+      },
+      {
+        "day": 7,
+        "band": "night",
+        "count": 4
+      },
+      {
+        "day": 1,
+        "band": "afternoon",
+        "count": 3
+      },
+      {
+        "day": 1,
+        "band": "night",
+        "count": 4
+      }
+    ],
+    "never_filled": 19,
+    "cancel_reasons": [
+      {
+        "count": 2,
+        "reason": "weather"
+      },
+      {
+        "count": 2,
+        "reason": "none_given"
+      },
+      {
+        "count": 1,
+        "reason": "court_unavailable"
+      }
+    ],
+    "games_in_range": 70,
+    "unfilled_reasons": [
+      {
+        "count": 12,
+        "reason": "partly_filled"
+      },
+      {
+        "count": 6,
+        "reason": "nobody_joined"
+      },
+      {
+        "count": 1,
+        "reason": "posted_late"
+      }
+    ],
+    "avg_hours_to_fill": 22.7
+  },
+  "results": {
+    "played": 58,
+    "started": 24,
+    "with_result": 24
+  },
+  "working": {
+    "last_week": {
+      "fill_rate": 85,
+      "games_played": 18,
+      "active_players": 33,
+      "second_game_rate": 20
+    },
+    "this_week": {
+      "fill_rate": 57,
+      "games_played": 20,
+      "active_players": 33,
+      "second_game_rate": 50
+    }
+  },
+  "where_who": {
+    "clubs": [
+      {
+        "area": "Ringsend",
+        "games": 33,
+        "venue": "Riverside Padel",
+        "players": 101
+      },
+      {
+        "area": "Santry",
+        "games": 19,
+        "venue": "Northside Padel",
+        "players": 65
+      },
+      {
+        "area": "Dún Laoghaire",
+        "games": 17,
+        "venue": "Harbour Padel Club",
+        "players": 58
+      },
+      {
+        "area": "Sandyford",
+        "games": 15,
+        "venue": "Parkview Padel",
+        "players": 49
+      }
+    ],
+    "levels": [
+      {
+        "games": 11,
+        "level": "Beginner",
+        "players": 13,
+        "short_of_games": true
+      },
+      {
+        "games": 10,
+        "level": "Improver",
+        "players": 4,
+        "short_of_games": false
+      },
+      {
+        "games": 37,
+        "level": "Intermediate",
+        "players": 18,
+        "short_of_games": false
+      },
+      {
+        "games": 15,
+        "level": "Advanced",
+        "players": 9,
+        "short_of_games": false
+      },
+      {
+        "games": 11,
+        "level": "Pro",
+        "players": 5,
+        "short_of_games": false
+      }
+    ]
+  },
+  "organisers": [
+    {
+      "id": "20000000-0000-4000-8000-000000000018",
+      "name": "Liam R.",
+      "games": 7,
+      "filled": 5
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000024",
+      "name": "Darragh X.",
+      "games": 6,
+      "filled": 6
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "name": "Cian B.",
+      "games": 5,
+      "filled": 1
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000011",
+      "name": "Ciara K.",
+      "games": 5,
+      "filled": 1
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000016",
+      "name": "Conor P.",
+      "games": 4,
+      "filled": 3
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000025",
+      "name": "Saoirse Y.",
+      "games": 4,
+      "filled": 4
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000020",
+      "name": "Rory T.",
+      "games": 4,
+      "filled": 3
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000028",
+      "name": "Tomás B.",
+      "games": 3,
+      "filled": 2
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000022",
+      "name": "Cian V.",
+      "games": 3,
+      "filled": 3
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000007",
+      "name": "Clodagh G.",
+      "games": 3,
+      "filled": 2
+    }
+  ],
+  "launch_list": {
+    "total": 12,
+    "in_range": 7
+  },
+  "reliability": {
+    "no_shows": 7,
+    "repeat_offenders": [
+      {
+        "id": "20000000-0000-4000-8000-000000000008",
+        "late": 3,
+        "name": "Tomás H.",
+        "no_shows": 0
+      },
+      {
+        "id": "20000000-0000-4000-8000-000000000010",
+        "late": 1,
+        "name": "Fionn J.",
+        "no_shows": 2
+      },
+      {
+        "id": "20000000-0000-4000-8000-000000000006",
+        "late": 0,
+        "name": "Eoin F.",
+        "no_shows": 2
+      },
+      {
+        "id": "20000000-0000-4000-8000-000000000022",
+        "late": 0,
+        "name": "Cian V.",
+        "no_shows": 2
+      }
+    ],
+    "late_cancellations": 4
+  },
+  "generated_at": "2026-11-29T16:11:28.936+00:00",
+  "word_of_mouth": {
+    "invites_sent": 14,
+    "links_opened": 19,
+    "top_inviters": [
+      {
+        "id": "20000000-0000-4000-8000-000000000001",
+        "name": "Aoife A.",
+        "accepted": 2
+      },
+      {
+        "id": "20000000-0000-4000-8000-000000000002",
+        "name": "Cian B.",
+        "accepted": 2
+      },
+      {
+        "id": "20000000-0000-4000-8000-000000000003",
+        "name": "Niamh C.",
+        "accepted": 2
+      }
+    ],
+    "invites_accepted": 6,
+    "links_opened_signed_out": 19
+  }
+}

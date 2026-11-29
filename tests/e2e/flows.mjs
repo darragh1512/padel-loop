@@ -836,6 +836,105 @@ export const TESTS = [
     },
   },
   {
+    name: "founder-dashboard",
+    about: "[branch 21] An admin sees every dashboard section, switches dates and downloads the launch list",
+    async run({ page, fake, app, out }) {
+      const admin = person("Founder", { is_admin: true });
+      await seed(fake, {
+        people: [admin],
+        launch_signups: [
+          { email: "fan1@example.test", source: "landing" },
+          { email: "=sneaky@example.test", source: "landing" },
+        ],
+      });
+      await logIn(page, app, admin);
+      await page.goto(`${app}/profile`);
+      await page.getByRole("link", { name: "Founder Dashboard" }).click();
+      await page.waitForURL(/\/admin\/dashboard/);
+      for (const heading of ["Is It Working?", "Games Filling", "Where and Who", "New Player Journey", "Word of Mouth", "Top Organisers", "Reliability", "Results", "Safety", "Launch List"]) {
+        await page.getByRole("heading", { name: heading }).waitFor({ timeout: 10000 });
+      }
+      await see(page, "Active Players");
+      // Games played this week against last week, as the real function worked them out.
+      const fixture = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./fixtures/dashboard-week.json", import.meta.url), "utf8"));
+      const w = fixture.working;
+      if (w.this_week.games_played !== w.last_week.games_played) await see(page, `vs ${w.last_week.games_played}`);
+      await page.getByText(String(w.this_week.games_played), { exact: true }).first().waitFor();
+      await see(page, "Games posted");
+      await page.screenshot({ path: `${out}/dashboard-week.png`, fullPage: true });
+      await page.getByRole("button", { name: "4 Weeks" }).click();
+      await see(page, "Short of games"); // the beginner crowd in the demo data
+      await see(page, "Tomás H."); // a repeat late leaver
+      await see(page, "stopped before this step");
+      await page.screenshot({ path: `${out}/dashboard-4weeks.png`, fullPage: true });
+      await page.getByRole("button", { name: "All Time" }).click();
+      await see(page, "since launch");
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download as Spreadsheet" }).click()]);
+      const csv = await (await import("node:fs/promises")).readFile(await download.path(), "utf8");
+      expect(csv.startsWith('"Email","Signed up","Where"'), "spreadsheet has no header row");
+      expect(csv.includes('"fan1@example.test"'), "spreadsheet is missing a sign-up");
+      expect(csv.includes(`"'=sneaky@example.test"`), "a cell starting with = must be made safe for spreadsheets");
+    },
+  },
+  {
+    name: "founder-dashboard-empty",
+    about: "[branch 21] On a brand-new app every dashboard section says so calmly",
+    async run({ page, fake, app, out }) {
+      const admin = person("Founder", { is_admin: true });
+      await seed(fake, { people: [admin] });
+      await fake("/__dashboard", { mode: "empty" });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      await logIn(page, app, admin);
+      await page.goto(`${app}/admin/dashboard`);
+      for (const text of ["No games in the last 7 days yet", "No one signed up in the last 7 days", "No invites or shared links", "No one posted a game", "No games played in the last 7 days yet", "No sign-ups yet", "no comparison yet"]) {
+        await see(page, text);
+      }
+      await page.screenshot({ path: `${out}/dashboard-empty.png`, fullPage: true });
+      expect(errors.length === 0, `the page crashed: ${errors[0]}`);
+    },
+  },
+  {
+    name: "founder-dashboard-private",
+    about: "[branch 21] A player who isn't an admin can't see the dashboard",
+    async run({ page, fake, app }) {
+      const me = person("Nosy");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/profile`);
+      await page.getByText("Log Out").waitFor();
+      expect((await page.getByText("Founder Dashboard").count()) === 0, "a player can see the dashboard link");
+      await page.goto(`${app}/admin/dashboard`);
+      await see(page, "Not Available");
+      const token = (await fake("/__login", { email: me.email })).access_token;
+      const res = await fetch("http://127.0.0.1:3199/rest/v1/rpc/admin_dashboard", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_range: "week" }) });
+      expect(res.status >= 400, "the numbers were handed to a non-admin");
+    },
+  },
+  {
+    name: "cancel-reason",
+    about: "[branch 21] An organiser can give a reason when cancelling a game",
+    async run({ page, fake, app }) {
+      const org = person("Oona");
+      await seed(fake, { people: [org], games: [game(570, org)], game_players: players(570, org) });
+      await logIn(page, app, org);
+      await page.goto(`${app}/games/570`);
+      await page.getByLabel("More").click();
+      await page.getByText("Cancel Game").first().click();
+      await page.getByLabel("Reason for cancelling (optional)").selectOption("court_unavailable");
+      await page.getByRole("button", { name: "Cancel Game" }).last().click();
+      for (let i = 0; i < 20; i++) {
+        const g = (await fake("/__dump?table=games")).find((x) => Number(x.id) === 570);
+        if (g?.status === "cancelled") {
+          expect(g.cancel_reason === "court_unavailable", `reason saved as ${g.cancel_reason}`);
+          return;
+        }
+        await page.waitForTimeout(250);
+      }
+      throw new Error("game wasn't cancelled");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {

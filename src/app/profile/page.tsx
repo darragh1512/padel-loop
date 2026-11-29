@@ -14,6 +14,7 @@ import { resetAnalytics } from "@/lib/analytics";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
 import { getProfile, type Profile } from "../profiles";
+import { amIAdmin } from "../reports";
 import { forgetThisPhone } from "@/lib/push";
 import BlockedList from "./blocked-list";
 import PushSetting from "./push-setting";
@@ -44,6 +45,11 @@ export default function SettingsPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Admins also see the founder dashboard and the reports queue.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    amIAdmin().then(setAdmin, () => setAdmin(false));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +120,13 @@ export default function SettingsPage() {
             <Row href="/notifications" label="Notifications" icon="bell" />
             <Row href="/my-games" label="My Games" icon="calendar" />
           </div>
+
+          {admin && (
+            <div className="ios-list" style={{ marginTop: 16 }}>
+              <Row href="/admin/dashboard" label="Founder Dashboard" icon="trophy" />
+              <Row href="/admin/reports" label="Reports" />
+            </div>
+          )}
 
           <PushSetting />
 

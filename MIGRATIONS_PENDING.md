@@ -51,6 +51,15 @@ from the top.
   nobody can read it from the app (read it in the dashboard). One row per
   address, a format check, and a limit of 20 sign-ups a minute. Any run order.
   No pre-flight. Tested against a stand-in database on 2026-11-29.
+- `20261129160000_founder_dashboard.sql` *(branch `prep/21-founder-dashboard`)*:
+  the admin-only founder dashboard. Adds `admin_dashboard(range)` and
+  `admin_launch_signups()` (both refuse non-admins), three small new records
+  the dashboard needs (`invite_events`, `link_opens`, `game_leaves`, filled by
+  the app and a trigger from now on), and two new columns on games
+  (`cancelled_at`, `cancel_reason`). Replaces no existing function; no existing
+  row changes. Run AFTER `20261129150000_launch_signups.sql`. No pre-flight.
+  Tested in Postgres on 8 weeks of demo data on 2026-11-29
+  (`tests/e2e/dashboard-sql-check.mjs`).
 
 ## Applied
 
