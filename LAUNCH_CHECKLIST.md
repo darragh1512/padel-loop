@@ -1,16 +1,17 @@
 # Launch checklist
 
 What's left before Padel Loop goes into the App Store, in roughly the order to
-do it. Updated 29 November 2026. Items marked **🏢** wait on the Ltd company
-being registered (they need the company number). Finished items are listed at
-the bottom.
+do it. Updated 29 November 2026. The company is registered and padelloop.ie is
+bought; items marked **🏢** are only waiting on the **company number**.
+Finished items are listed at the bottom.
 
 ## 1. Approve what's built (Darragh)
 
-- [ ] **Review and merge the round-3 branches** into `launch/prep-list`:
-  16 demo account, 17 Android, 18 email templates, 19 launch tracking, 20 speed,
-  21 founder dashboard. (Rounds 1 and 2 are already combined in
-  `launch/prep-list`.) Claude can do the merging once you say go.
+- [x] **Merge the round-3 branches** into `launch/prep-list`. *Done 29 November:
+  all branches 00 to 22 are combined, and all 39 screen tests pass.*
+- [ ] **Back up the live database** before any change (in progress: Claude is
+  walking you through it, using `~/Desktop/padel-loop-backups/backup.sh`).
+- [ ] **Run the read-only security check first** (below), then the database changes.
 - [ ] **Run the database changes**, in this order, in the Supabase SQL editor
   (details in `MIGRATIONS_PENDING.md`; Claude can walk you through each):
   1. `20261129120000_unrated_results.sql` (guest and 2-player results)
@@ -26,10 +27,12 @@ the bottom.
 
 ## 2. The company and its details (🏢)
 
-- [ ] **🏢 Register the Ltd company**, then note the company number and registered address.
+- [x] **Register the Ltd company.** *Done; waiting on the company number.*
+- [ ] **🏢 Note the company number** when it arrives, and send it to Claude with the registered address.
 - [ ] **🏢 Get a D-U-N-S number** (free, from Dun & Bradstreet via Apple's lookup page; allow up to 2 weeks). Apple and Google both use it.
-- [ ] **🏢 Own the domain** (padelloop.ie assumed) and point it at the Vercel project (Vercel → Project → Settings → Domains). Its front page then shows the landing page.
-- [ ] **🏢 Set up the email service** (recommended: Resend):
+- [x] **Buy the domain.** *padelloop.ie is bought.*
+- [ ] **Point padelloop.ie at the Vercel project** (Vercel → Project → Settings → Domains → Add `padelloop.ie` and `www.padelloop.ie`, then copy the records Vercel shows into the domain's DNS settings). Its front page then shows the landing page. Doesn't need the company number.
+- [ ] **Set up the email service** (recommended: Resend). Can start now that the domain exists; doesn't need the company number:
   1. Create the mailboxes people write to, such as hello@ and support@.
   2. Create a Resend account, add its records to the domain, turn off its link and click tracking.
   3. In Supabase → Authentication: turn on custom SMTP with Resend's details (sender name Padel Loop), raise the email rate limit, and paste in the templates from `emails/` (steps in `emails/README.md`).
