@@ -10,6 +10,14 @@ type CapacitorGlobal = {
   getPlatform?: () => string;
 };
 
+// "ios", "android", or "web" in a browser.
+export function nativePlatform(): "ios" | "android" | "web" {
+  if (typeof window === "undefined") return "web";
+  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+  const p = cap?.getPlatform?.();
+  return p === "ios" || p === "android" ? p : "web";
+}
+
 export function isNativeApp(): boolean {
   if (typeof window === "undefined") return false;
   const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;

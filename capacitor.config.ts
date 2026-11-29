@@ -23,6 +23,10 @@ const config: CapacitorConfig = {
     // Links to these addresses stay inside the app; anything else opens in Safari.
     allowNavigation: ["padel-loop-one.vercel.app", "padelloop.ie", "*.padelloop.ie"],
   },
+  android: {
+    // Matches the app's light background while the site loads.
+    backgroundColor: "#F2F2F7",
+  },
   ios: {
     // The app draws its own space for the notch and home bar (see layout.tsx).
     contentInset: "never",
