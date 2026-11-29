@@ -1,4 +1,4 @@
-// BADGES — the peña's honours board. Three families, all earned by things a
+// BADGES — a player's achievements. Three families, all earned by things a
 // player has already done:
 //   • Connections  — 10 / 25 / 50 / 100 padel friends
 //   • Games played — 5 / 10 / 25 / 50 / 100 CONFIRMED matches
