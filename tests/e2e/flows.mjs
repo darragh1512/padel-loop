@@ -476,6 +476,33 @@ export const TESTS = [
     },
   },
   {
+    name: "welcome-steps",
+    about: "[branch 9] New players set level and club, add a photo, then choose find or create",
+    async run({ page, fake, app }) {
+      const me = person("Fay", { onboarded_at: null, home_club: null });
+      const org = person("Gus");
+      await seed(fake, { people: [me, org], games: [game(511, org)], game_players: players(511, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/welcome`);
+      await see(page, "Step 1 of 3");
+      await page.getByPlaceholder("Your usual club or area").fill("Riverside Padel");
+      await page.getByRole("button", { name: "Next" }).click();
+      await see(page, "Add a Photo");
+      // A tiny real picture, made on the spot.
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+      await page.locator("input[type=file]").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+      await see(page, "Change Photo");
+      await page.getByRole("button", { name: "Next" }).click();
+      await see(page, "Ready to Play?");
+      await see(page, "1 open game");
+      const profile = (await fake("/__dump?table=profiles")).find((p) => p.id === me.id);
+      expect(profile.home_club === "Riverside Padel", "club not saved");
+      expect(profile.avatar_url && profile.onboarded_at, "photo or setup not saved");
+      await page.getByRole("link", { name: /Create a Game/ }).click();
+      await page.waitForURL(/\/create/);
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {

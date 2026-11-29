@@ -70,6 +70,10 @@ const results = [];
 
 for (const t of TESTS) {
   if (only && !only.has(t.name)) continue;
+  // Tests marked "[branch N]" check a feature that only exists on that branch.
+  // BRANCH=N runs the shared tests plus that branch's own; unset runs everything.
+  const tag = /^\[branch (\d+)\]/.exec(t.about)?.[1];
+  if (process.env.BRANCH && tag && tag !== process.env.BRANCH) continue;
   await fetch(`${FAKE}/__reset`, { method: "POST" });
   const context = await browser.newContext({
     viewport: t.viewport ?? { width: 402, height: 874 },
