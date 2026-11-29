@@ -598,6 +598,9 @@ html:has(.ios-sheet:not([data-closing])) .ios-behind::after { opacity: 0.22; }
   overflow-wrap: anywhere; white-space: pre-wrap;
 }
 .ios-msg[data-mine] .ios-bubble { background: var(--ios-accent-fill); color: var(--ios-on-accent); }
+/* A message continuing a block from the same person sits close to the one above. */
+.ios-msg[data-joined] { margin-top: -8px; }
+.ios-bubble-btn { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .ios-msg-day { text-align: center; padding-top: 4px; }
 .ios-chat-game {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 22px;
