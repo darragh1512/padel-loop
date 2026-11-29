@@ -395,6 +395,39 @@ export const TESTS = [
     },
   },
   {
+    name: "share-preview",
+    about: "A shared game link opens signed out and carries a preview card",
+    async run({ page, fake, app }) {
+      const org = person("Bea");
+      await seed(fake, { people: [org], games: [game(510, org, { venue: "Riverside Padel" })], game_players: players(510, org) });
+      const html = await (await fetch(`${app}/games/510`)).text();
+      const meta = (prop) => html.match(new RegExp(`<meta[^>]+(?:property|name)="${prop}"[^>]+content="([^"]*)"`))?.[1];
+      const missing = ["og:title", "og:description", "og:image", "og:url", "og:site_name", "twitter:card", "twitter:image"].filter((p) => !meta(p));
+      expect(missing.length === 0, `preview card is missing ${missing.join(", ")}`);
+      expect(/^https?:\/\//.test(meta("og:image")), `og:image must be a full web address, got ${meta("og:image")}`);
+      expect(meta("og:title").includes("Riverside Padel"), "title should name the club");
+      const imagePath = new URL(meta("og:image")).pathname;
+      const img = await fetch(`${app}${imagePath}`);
+      expect(img.ok && img.headers.get("content-type")?.includes("image/png"), `preview picture failed: ${img.status}`);
+      await page.goto(`${app}/games/510`);
+      await see(page, "Riverside Padel");
+    },
+  },
+  {
+    name: "universal-links",
+    about: "[branch 7] Apple's link file is off without a team ID, and correct with one",
+    async run({ app }) {
+      const res = await fetch(`${app}/.well-known/apple-app-site-association`);
+      if (!process.env.APPLE_TEAM_ID) {
+        expect(res.status === 404, `expected 404 without a team ID, got ${res.status}`);
+        return;
+      }
+      const body = await res.json();
+      expect(body.applinks.details[0].appIDs[0] === `${process.env.APPLE_TEAM_ID}.ie.padelloop.app`, "wrong app ID");
+      expect(res.headers.get("content-type").includes("application/json"), "must be JSON");
+    },
+  },
+  {
     name: "push-route",
     about: "[branch 4] The push-sending address refuses anyone without the secret",
     async run({ app }) {
