@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon, { type IconName } from "@/components/ios/Icon";
 import { getProfile, type Profile } from "@/app/profiles";
-import { initialsFrom } from "@/lib/data";
+import { initialsFrom, withNames } from "@/lib/data";
 import { openDirections } from "@/lib/directions";
 import { takeJustPosted } from "@/lib/justPosted";
 import { previousPath } from "@/lib/navMemory";
@@ -131,6 +131,23 @@ export default function GameScreen({
     };
   }, [userId]);
 
+  // The page arrives from the server showing "Player" for everyone, because
+  // names are only readable when signed in. Once the phone knows who's looking,
+  // read them again with that sign-in.
+  const [named, setNamed] = useState<{ players: Player[]; queue: WaitlistPlayer[] } | null>(null);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    withNames(game.players, queue, game.createdBy).then((result) => {
+      if (active && result) setNamed(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, game.players, queue, game.createdBy]);
+  const basePlayers = named?.players ?? game.players;
+  const shownQueue = named?.queue ?? queue;
+
   // The header sits under the status bar, so the phone's bars take its colour
   // while this page is open.
   useEffect(() => {
@@ -147,18 +164,18 @@ export default function GameScreen({
 
   // A joining or leaving player shows at once, ahead of the page's own re-read.
   const players: Player[] = useMemo(() => {
-    if (loading || !userId) return game.players;
-    const listed = game.players.some((p) => p.id === userId);
+    if (loading || !userId) return basePlayers;
+    const listed = basePlayers.some((p) => p.id === userId);
     if (joined && !listed) {
       const name = profile?.name ?? "You";
       return [
-        ...game.players,
+        ...basePlayers,
         { id: userId, name, initials: initialsFrom(profile?.name), level: 0, skill: profile?.skill_level ?? null, avatarUrl: profile?.avatar_url ?? null },
       ];
     }
-    if (!joined && listed) return game.players.filter((p) => p.id !== userId);
-    return game.players;
-  }, [game.players, joined, loading, userId, profile]);
+    if (!joined && listed) return basePlayers.filter((p) => p.id !== userId);
+    return basePlayers;
+  }, [basePlayers, joined, loading, userId, profile]);
 
   const open = game.maxPlayers - players.length - game.guestCount;
   const status = closed ? "Closed" : open > 0 ? spotsOpenText(open) : "Full";
@@ -317,7 +334,7 @@ export default function GameScreen({
         locked={hasResult || cancelled}
       />
 
-      <WaitlistPanel isOrganiser={isOrganiser} queue={queue} manuallyClosed={closed} />
+      <WaitlistPanel isOrganiser={isOrganiser} queue={shownQueue} manuallyClosed={closed} />
 
       {(joined || isOrganiser) && (
         <div className="ios-list" style={{ marginTop: 18 }}>
@@ -339,7 +356,7 @@ export default function GameScreen({
 
       {/* The organiser starts the match once the game is full, then every player
           enters the score separately. The server confirms it when they all match. */}
-      <LogResult gameId={game.id} players={game.players} createdBy={game.createdBy} maxPlayers={game.maxPlayers} guestCount={game.guestCount} cancelled={cancelled} startsAt={game.startsAt} />
+      <LogResult gameId={game.id} players={basePlayers} createdBy={game.createdBy} maxPlayers={game.maxPlayers} guestCount={game.guestCount} cancelled={cancelled} startsAt={game.startsAt} />
 
       <div style={{ height: 72 }} />
 

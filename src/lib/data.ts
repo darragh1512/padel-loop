@@ -74,6 +74,43 @@ async function getPlayersForGame(
   });
 }
 
+// Fills in names, photos and levels for players and the waiting list, read with
+// the signed-in player's own sign-in. Profiles are only readable by signed-in
+// players, and the game page is first built on the server without one, so it
+// arrives showing "Player"; this puts the real names back once the phone knows
+// who is looking. A failed read leaves things as they were.
+export async function withNames<P extends { id: string }, Q extends { userId: string }>(
+  players: P[],
+  queue: Q[],
+  createdBy?: string | null,
+): Promise<{ players: (P & Partial<Player>)[]; queue: Q[] } | null> {
+  const ids = [...new Set([...players.map((p) => p.id), ...queue.map((q) => q.userId)])];
+  if (ids.length === 0) return null;
+  const { data, error } = await supabase.from("profiles").select("id, name, skill_level, avatar_url").in("id", ids);
+  if (error || !data) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const byId = new Map<string, any>(data.map((p) => [p.id as string, p]));
+  return {
+    players: players.map((p) => {
+      const prof = byId.get(p.id);
+      if (!prof) return p;
+      return {
+        ...p,
+        name: prof.name ?? "Player",
+        initials: initialsFrom(prof.name),
+        level: skillToLevel(prof.skill_level),
+        skill: prof.skill_level ?? null,
+        avatarUrl: prof.avatar_url ?? null,
+        isOrganiser: createdBy != null && p.id === createdBy,
+      };
+    }),
+    queue: queue.map((q) => {
+      const prof = byId.get(q.userId);
+      return prof ? { ...q, name: prof.name ?? "Player", avatarUrl: prof.avatar_url ?? null } : q;
+    }),
+  };
+}
+
 // Like getPlayersForGame, but for MANY games at once — used by the list screens
 // (home and /games). It reads every game_players row for the given games in ONE
 // query, looks up all those players' names/skills in ONE more, then groups them

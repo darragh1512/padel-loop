@@ -69,3 +69,28 @@ and running it in the SQL editor lists every table's rules.
 Run `docs/security-check-readonly.sql` and send the results to Claude. If any
 dashboard-made table turns out to be missing a test above, the fix is a small
 database change, written for your approval in the usual way.
+
+## Update: 29 November, checked against the live database
+
+The live database's rules were read from a backup taken that afternoon. Every
+table has rules switched on. Three problems were found and fixed in
+`supabase/migrations/20261129110000_security_fixes.sql` (run first):
+
+1. **Profiles were readable by anyone signed out.** Now signed-in players only.
+   Signed-out visitors opening a shared game link see "Player" for each player;
+   the game, its time, club and spots left still show. The app re-reads names
+   once a player is signed in.
+2. **Organisers could delete their own games directly**, which would also wipe
+   that game's results from other players' history. Removed; cancelled games
+   are still deleted through `delete_cancelled_game`.
+3. **Connections could be edited** by the receiving player, including who
+   they appear to come from. Removed; the app only adds and removes them.
+
+Tested on a full copy of the live database on this computer: before and after
+as a signed-out visitor and as signed-in test players, the shared-link preview,
+and real names for signed-in players.
+
+**Photo storage** rules aren't included in a backup, so they're checked with
+`docs/security-check-storage.sql` on the live database. Already known from the
+backup: the `avatars` bucket is public (normal for profile photos) and has no
+size limit or file-type limit set. Recommended: limit it to images, 5 MB.

@@ -25,6 +25,16 @@ from the top.
 
 ## Pending
 
+Run in this order. Each was rehearsed, twice, on a full copy of the live
+database (restored from the 29 November backup) on 2026-11-29.
+
+- `20261129110000_security_fixes.sql` **(run FIRST)**: from the 29 November
+  security check. Player profiles readable only when signed in (they were open
+  to anyone); organisers can no longer delete games directly (only cancelled
+  games, through delete_cancelled_game); connections can no longer be edited.
+  Needs the app update that re-reads names once signed in (on
+  `launch/prep-list`), or signed-in players see "Player" on a game's own page
+  until it's published. No pre-flight.
 - `20261129120000_unrated_results.sql`: lets games with guests, and 2-player
   games, record a result that shows in history but never changes ratings or the
   Leaderboard. Adds `match_results.counts_for_rating`, a guard trigger, and the

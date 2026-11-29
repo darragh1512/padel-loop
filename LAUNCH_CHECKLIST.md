@@ -9,9 +9,13 @@ Finished items are listed at the bottom.
 
 - [x] **Merge the round-3 branches** into `launch/prep-list`. *Done 29 November:
   all branches 00 to 22 are combined, and all 39 screen tests pass.*
-- [ ] **Back up the live database** before any change (in progress: Claude is
-  walking you through it, using `~/Desktop/padel-loop-backups/backup.sh`).
-- [ ] **Run the read-only security check first** (below), then the database changes.
+- [x] **Back up the live database.** *Done 29 November: `Desktop\padel-loop-backups\2026-11-29_1700`.*
+- [x] **Security check.** *Done 29 November from the backup: profiles were readable
+  signed out, organisers could delete games directly, and connections could be
+  edited. Fix written and tested on a copy of live.*
+- [ ] **Run the security fix** `20261129110000_security_fixes.sql` first, then
+  re-run `docs/security-check-readonly.sql` and run `docs/security-check-storage.sql`
+  (photo storage) to confirm.
 - [ ] **Run the database changes**, in this order, in the Supabase SQL editor
   (details in `MIGRATIONS_PENDING.md`; Claude can walk you through each):
   1. `20261129120000_unrated_results.sql` (guest and 2-player results)
