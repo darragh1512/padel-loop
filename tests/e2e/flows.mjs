@@ -396,7 +396,7 @@ export const TESTS = [
   },
   {
     name: "share-preview",
-    about: "A shared game link opens signed out and carries a preview card",
+    about: "[branch 7] A shared game link opens signed out and carries a preview card",
     async run({ page, fake, app }) {
       const org = person("Bea");
       await seed(fake, { people: [org], games: [game(510, org, { venue: "Riverside Padel" })], game_players: players(510, org) });
@@ -425,6 +425,54 @@ export const TESTS = [
       const body = await res.json();
       expect(body.applinks.details[0].appIDs[0] === `${process.env.APPLE_TEAM_ID}.ie.padelloop.app`, "wrong app ID");
       expect(res.headers.get("content-type").includes("application/json"), "must be JSON");
+    },
+  },
+  {
+    name: "invite-signup",
+    about: "[branch 8] A friend opens an invite link, signs up, and is connected",
+    async run({ page, fake, app }) {
+      const host = person("Cass");
+      await seed(fake, { people: [host] });
+      await page.goto(`${app}/invite/${host.id}`);
+      await see(page, "You’re Invited");
+      await page.getByRole("link", { name: "Sign Up" }).click();
+      await page.getByPlaceholder("Your name").fill("New Friend");
+      await page.getByPlaceholder("you@example.com").fill("newfriend@example.test");
+      await page.getByPlaceholder("At least 6 characters").fill(PASSWORD);
+      await page.locator("#signup-terms").check({ force: true });
+      await page.getByRole("button", { name: "Sign Up" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/signup"), { timeout: 20000 });
+      for (let i = 0; i < 20; i++) {
+        const rows = await fake("/__dump?table=connections");
+        if (rows.some((r) => r.addressee_id === host.id)) return;
+        await page.waitForTimeout(250);
+      }
+      throw new Error("the new player wasn't connected with the inviter");
+    },
+  },
+  {
+    name: "invite-member",
+    about: "[branch 8] A signed-in player opens an invite and connects; the inviter can share their link",
+    async run({ page, fake, app }) {
+      const host = person("Dee"), me = person("Eli");
+      await seed(fake, { people: [host, me] });
+      // Headless Chrome has a share sheet that never opens; use copying instead.
+      await page.context().addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
+      });
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await logIn(page, app, host);
+      await page.goto(`${app}/players/${host.id}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: /Invite Friends/ }).click();
+      // Copied, or shown when the browser blocks copying: both are fine.
+      await page.getByText(/Invite link copied|Your invite link/).first().waitFor({ timeout: 10000 });
+      await page.evaluate(() => localStorage.clear());
+      await logIn(page, app, me);
+      await page.goto(`${app}/invite/${host.id}`);
+      await see(page, "Connect with Dee");
+      await page.getByRole("button", { name: "Connect" }).click();
+      await see(page, "You’re Connected");
     },
   },
   {
