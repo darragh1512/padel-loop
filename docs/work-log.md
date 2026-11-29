@@ -210,3 +210,71 @@ Branches 3 and 4 add the same `src/lib/native.ts`, identically.
   screen when a tapped link opens the app. The push guide is updated to match.
 - Code checks clean. Screen tests on the combined version: **30 of 30 pass**
   (every branch's tests together).
+
+### 16. App Review demo account: `prep/16-demo-account`
+- `scripts/demo-account.mjs` builds a reviewer login plus three helper players,
+  a joinable game, the reviewer's own game with a chat, a group chat, a
+  confirmed result and connections, all labelled "Demo". Previews by default;
+  `--apply` creates it (needs the secret service key and DEMO_PASSWORD);
+  `--remove` deletes it. **Not run on live.**
+- Tested end to end against the stand-in database (preview changes nothing,
+  running twice gives one demo, Apple's login sees everything, remove clears it).
+  Screen tests **21 of 21 pass**.
+
+### 17. Android: `prep/17-android`
+- Capacitor's Android project (`android/`) with the Padel Loop icons (standard,
+  round, adaptive), launch screens, camera/microphone/notification permissions,
+  portrait mode and links that open the app. Android's link file
+  (`/.well-known/assetlinks.json`) stays off until `ANDROID_CERT_SHA256` is set.
+- Push stays off on Android until Firebase is set up, because the app would
+  crash without it. Guide: `docs/android-app-guide.md`.
+- Blocked, as expected: Java and Android Studio aren't installed (a multi-GB
+  download), so no Android build was made here. Screen tests **21 of 21 pass**.
+
+### 18. Email templates: `prep/18-email-templates`
+- `emails/`: branded confirm-sign-up and reset-password templates for Supabase,
+  and a welcome email the app sends after sign-up through Resend
+  (`/api/email/welcome`). Nothing is sent until `RESEND_API_KEY` and
+  `EMAIL_FROM` are set. Previews in `emails/previews/`.
+- Tested with a stand-in for Resend: exactly one welcome email, to the right
+  person, with the name made safe; nothing without a sign-in. **21 of 21 pass**.
+
+### 19. Launch tracking: `prep/19-launch-tracking`
+- Added `game_created` and `game_played` to the existing PostHog events, and
+  linked log-ins (not just sign-ups) to the account id. Only ids, counts and
+  yes/no answers are sent. Guide and funnel steps: `docs/launch-tracking.md`.
+- A screen test follows a new player through sign-up, welcome, join, create and
+  a played game, and checks no name, email or club is in what's sent.
+  **21 of 21 pass.**
+
+### 20. Speed: `prep/20-speed`
+- New `tests/e2e/speed.mjs` (slow 4G, 4× slower processor, first visits).
+- PostHog and Sentry now load after the page is ready (early events and errors
+  are held, then sent; checked with a deliberate early error). Profile photos are
+  shrunk to 512 px on the phone before upload and load only when scrolled to.
+- Signed-in first visits: about 140 KB less code; Home 3.8 → 2.9 s, Discover
+  4.4 → 3.5 s, Profile 4.4 → 3.3 s, Chats 3.8 → 2.8 s. Details in
+  `docs/speed-check.md`. Tried and dropped: Sentry's bundle-trimming settings,
+  which don't work with this app's build tool. **21 of 21 pass.**
+
+### 21. Founder dashboard: `prep/21-founder-dashboard`
+- `/admin/dashboard` (Settings → Founder Dashboard, admins only): Is it working
+  (with arrows against last week), games filling (with day-by-time grids), where
+  and who (with a short-of-games flag), the new-player funnel, word of mouth, top
+  organisers, reliability, results, safety and the launch list with a
+  spreadsheet download. Date picker: this week, 4 weeks, all time. Every number
+  has a plain-English line and every section an empty state.
+- Database change `20261129160000_founder_dashboard.sql` (queued): the
+  admin-only `admin_dashboard` and `admin_launch_signups` functions, plus small
+  new records the app didn't keep before (invites, opened shared links, players
+  leaving close to the start, cancel time and reason). The app now fills those in
+  (an optional reason when cancelling a game).
+- Tested in Postgres on 8 weeks of demo data (`tests/e2e/dashboard-sql-check.mjs`):
+  non-admins refused, numbers cross-checked by hand, and two fixes made along
+  the way (leaving an already-cancelled game no longer counts as a late
+  cancellation; a fairer short-of-games rule). The screen was tested on that
+  real output and on an empty app. **24 of 24 pass.**
+
+### 22. Checklist: `prep/22-launch-checklist`
+- `LAUNCH_CHECKLIST.md` rewritten to show only what's left, grouped by what it
+  waits on, with the database changes in run order.
