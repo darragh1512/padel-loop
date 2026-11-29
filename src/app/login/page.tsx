@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import AuthHeader, { useAuthSearch } from "@/components/AuthHeader";
+import { authErrorText, checkEmail } from "@/lib/formChecks";
 import { readAuthParams } from "@/lib/pendingIntent";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -19,17 +20,18 @@ export default function LoginPage() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const problem = checkEmail(email) ?? (password === "" ? "Enter your password." : null);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
     if (error) {
-      setError(
-        error.code === "invalid_credentials"
-          ? "That email or password isn’t right."
-          : "Couldn’t log in. Check your connection and try again.",
-      );
+      setError(authErrorText(error, "Couldn’t log in. Check your connection and try again."));
       setLoading(false);
       return;
     }
@@ -45,7 +47,7 @@ export default function LoginPage() {
     <main className="ios ios-auth">
       <AuthHeader title="Log In" />
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="ios-list" style={{ marginTop: 20 }}>
           <label className="ios-row ios-form-row">
             <span className="ios-bd">Email</span>

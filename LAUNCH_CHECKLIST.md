@@ -25,6 +25,12 @@ Jobs that have to be done before Padel Loop goes properly public. Tick them off 
 - [ ] **Put the real contact email on the Support page.** The page at `/support` says **[CONTACT EMAIL — TO ADD]** where the address should be. Once the support@ mailbox exists (see the email service job above), open `content/support.md`, replace that placeholder with the real address written as `[support@yourdomain](mailto:support@yourdomain)` so it can be tapped, and push. No code needs touching.
 - [ ] **Privacy policy URL and support URL for the App Store listing.** Apple asks for both. The privacy policy is already public at `/privacy`, but can't be submitted until the placeholder is replaced. The support page is public at `/support`, but can't be submitted until it has the real contact email.
 
+## Launch prep checks (2026-11-29)
+
+- [x] **Wording sweep.** No Spanish or old peña wording is left anywhere a player can see it; the one leftover was in a code comment.
+- [x] **Empty screens and errors.** Every list screen already had a friendly empty message and a separate "couldn't load" message with Try Again. Added: an "You're offline" strip on every screen, a catch-all error page, and connection advice on the common "Couldn't…" messages.
+- [x] **Form messages.** Sign-up and log-in now explain a missing name, a mistyped email, a short password, an email that already has an account, and too many tries, inside the app instead of the phone's pop-ups. Create Game says exactly which field is missing. Edit Profile refuses a blank name and explains a file that isn't a photo or is too big.
+
 ## Getting into the App Store
 
 Padel Loop is a web app today. To be in the App Store it has to be wrapped as an iPhone app and sent to Apple. Do these roughly in this order. Jobs marked **🏢 needs company number** can't start until the Ltd company is registered.

@@ -14,6 +14,7 @@ import AuthHeader, { useAuthSearch } from "@/components/AuthHeader";
 import Icon from "@/components/ios/Icon";
 import SkillLevelPicker from "@/components/SkillLevelPicker";
 import { capture, identify } from "@/lib/analytics";
+import { authErrorText, checkEmail, MIN_PASSWORD } from "@/lib/formChecks";
 import { recordPath } from "@/lib/navMemory";
 import { readAuthParams } from "@/lib/pendingIntent";
 import { supabase } from "@/lib/supabaseClient";
@@ -68,13 +69,25 @@ export default function SignupPage() {
     event.preventDefault();
     // The button is disabled until the box is ticked; this is the backstop.
     if (!agreed) return;
+
+    // Checked here so each problem is explained in the app, one at a time.
+    const problem =
+      name.trim() === ""
+        ? "Enter your name, so other players know who you are."
+        : checkEmail(email) ??
+          (password.length < MIN_PASSWORD ? `Choose a password with at least ${MIN_PASSWORD} characters.` : null);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
 
     if (error) {
-      setError(error.message);
+      setError(authErrorText(error, "Couldn’t create your account. Check your connection and try again."));
       setLoading(false);
       return;
     }
@@ -87,7 +100,7 @@ export default function SignupPage() {
     // switched on again, or a transient auth hiccup), sign in explicitly rather
     // than leaving them on a form that looks like it did nothing.
     if (!data.session) {
-      const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
       if (signInError || !signIn.session) {
         setError("Your account was created, but we couldn’t sign you in. Try logging in.");
@@ -98,7 +111,7 @@ export default function SignupPage() {
     }
 
     if (userId) {
-      await createProfile(userId, { name, skill_level: skillLevel });
+      await createProfile(userId, { name: name.trim(), skill_level: skillLevel });
       // They can only get here with the box ticked — record it as evidence.
       await recordTermsAcceptance();
 
@@ -118,7 +131,7 @@ export default function SignupPage() {
     <main className="ios ios-auth">
       <AuthHeader title="Create Account" />
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="ios-list" style={{ marginTop: 20 }}>
           <label className="ios-row ios-form-row">
             <span className="ios-bd">Name</span>

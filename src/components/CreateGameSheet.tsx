@@ -172,12 +172,18 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
   async function submit() {
     if (!userId || saving) return;
     if (!form.venue.trim() || !form.area.trim()) {
-      setProblem("Add the club and its area.");
+      setProblem(
+        !form.venue.trim() && !form.area.trim()
+          ? "Add the club and its area."
+          : !form.venue.trim()
+            ? "Add the club’s name."
+            : "Add the club’s area, so players know where it is.",
+      );
       setView("club");
       return;
     }
     if (!form.date || !form.time) {
-      setProblem("Choose a date and time.");
+      setProblem(!form.date && !form.time ? "Choose a date and time." : !form.date ? "Choose a date." : "Choose a start time.");
       return;
     }
     // Checked before anything is sent, so a bad price can never reach the
@@ -223,7 +229,11 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
       if (!groupId) markJustPosted(result.id);
       router.replace(groupId ? `/groups/${groupId}/chat` : `/games/${result.id}`);
     } else {
-      setProblem("Couldn’t post the game. Check your connection and try again.");
+      setProblem(
+        "error" in result && /suspended/i.test(String(result.error))
+          ? String(result.error)
+          : "Couldn’t post the game. Check your connection and try again.",
+      );
       setSaving(false);
     }
   }

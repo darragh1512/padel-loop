@@ -13,6 +13,9 @@ import Sheet, { useSheetClosing } from "@/components/ios/Sheet";
 import { publishAvatarChange } from "@/lib/avatarBus";
 import { removeAvatar, savePlayerProfile, SKILL_LEVELS, uploadAvatar, type Profile } from "@/app/profiles";
 
+// Phone photos are usually 2 to 5 MB; anything far bigger is likely a mistake.
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
 export default function EditProfileSheet({
   profile,
   onClose,
@@ -55,6 +58,15 @@ export default function EditProfileSheet({
     const file = e.target.files?.[0];
     e.target.value = ""; // let the same file be picked again later
     if (!file || uploading) return;
+    // Caught before uploading, so the message says what's actually wrong.
+    if (file.type && !file.type.startsWith("image/")) {
+      setError("That file isn’t a photo. Choose a picture from your photos.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setError("That photo is too big. Choose one under 10 MB.");
+      return;
+    }
     setUploading(true);
     setError(null);
     const result = await uploadAvatar(playerId, file);
@@ -62,7 +74,11 @@ export default function EditProfileSheet({
       setTouched(true);
       setPhoto(result.url);
     } else {
-      setError("Couldn’t upload that photo. Check your connection and try again.");
+      setError(
+        /size|large/i.test(result.error)
+          ? "That photo is too big. Choose a smaller one."
+          : "Couldn’t upload that photo. Check your connection and try again.",
+      );
     }
     setUploading(false);
   }
@@ -88,10 +104,14 @@ export default function EditProfileSheet({
 
   async function handleSave() {
     if (saving) return;
+    if (name.trim() === "") {
+      setError("Enter your name, so other players know who you are.");
+      return;
+    }
     setSaving(true);
     setError(null);
     const result = await savePlayerProfile(playerId, {
-      name,
+      name: name.trim(),
       skill_level: skill,
       home_club: club,
       home_area: area,
@@ -99,12 +119,16 @@ export default function EditProfileSheet({
       avatar_url: photo,
     });
     if ("ok" in result) {
-      onChanged({ name, skill_level: skill, home_club: club, home_area: area, bio, avatar_url: photo });
+      onChanged({ name: name.trim(), skill_level: skill, home_club: club, home_area: area, bio, avatar_url: photo });
       // A newly uploaded photo only reaches the database here.
       publishAvatarChange({ userId: playerId, avatarUrl: photo });
       close();
     } else {
-      setError("Couldn’t save your changes. Check your connection and try again.");
+      setError(
+        /suspended/i.test(result.error)
+          ? result.error
+          : "Couldn’t save your changes. Check your connection and try again.",
+      );
       setSaving(false);
     }
   }
