@@ -343,6 +343,33 @@ export const TESTS = [
     },
   },
   {
+    name: "push-route",
+    about: "[branch 4] The push-sending address refuses anyone without the secret",
+    async run({ app }) {
+      const res = await fetch(`${app}/api/push/send`, { method: "POST", body: JSON.stringify({ record: { id: 1 } }) });
+      expect(res.status === 401, `expected 401, got ${res.status}`);
+      const res2 = await fetch(`${app}/api/push/send`, { method: "POST", headers: { "x-push-secret": "guess" }, body: "{}" });
+      expect(res2.status === 401, `a wrong secret got ${res2.status}`);
+    },
+  },
+  {
+    name: "join-notifies-organiser",
+    about: "The organiser's bell shows when someone joins their game",
+    async run({ page, fake, app }) {
+      const org = person("Nora"), me = person("Owen");
+      await seed(fake, { people: [org, me], games: [game(507, org)], game_players: players(507, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/507`);
+      await page.getByRole("button", { name: /^Join/ }).first().click();
+      await page.waitForTimeout(1500);
+      await page.context().clearCookies();
+      await page.evaluate(() => localStorage.clear());
+      await logIn(page, app, org);
+      await page.goto(`${app}/notifications`);
+      await see(page, "joined your game");
+    },
+  },
+  {
     name: "legal-pages",
     about: "Terms and Privacy show the drafts with their blanks",
     async run({ page, app }) {
