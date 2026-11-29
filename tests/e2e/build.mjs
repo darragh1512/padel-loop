@@ -3,11 +3,16 @@
 // this build; Vercel always makes its own from the real settings.
 
 import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // APP_ROOT lets these tests run against another copy of the app (another branch).
 const root = process.env.APP_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// Type files Next.js generated for a different branch can name pages that don't
+// exist here and fail the build. They're rebuilt every time, so clear them.
+for (const dir of [".next/types", ".next/dev/types"]) rmSync(join(root, dir), { recursive: true, force: true });
+
 const result = spawnSync("npx", ["next", "build"], {
   cwd: root,
   stdio: "inherit",
