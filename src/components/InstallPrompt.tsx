@@ -30,6 +30,7 @@
 // flashing on screen or appearing twice.
 
 import { useEffect, useState } from "react";
+import { isNativeApp } from "@/lib/native";
 import { usePathname } from "next/navigation";
 
 const DISMISSED_KEY = "padel-loop:install-prompt-dismissed";
@@ -44,6 +45,8 @@ type InstallEvent = Event & {
 
 function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
+  // Inside the iPhone app there's nothing to install.
+  if (isNativeApp()) return true;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     // iOS predates the standard and uses its own flag.

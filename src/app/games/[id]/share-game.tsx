@@ -18,6 +18,7 @@
 
 import Icon from "@/components/ios/Icon";
 import { capture } from "@/lib/analytics";
+import { nativeShare } from "@/lib/native";
 
 /* Is the OS share sheet available? navigator.share is typed as always
    present, so this checks the runtime object rather than the type. */
@@ -68,7 +69,8 @@ export default function ShareGame({
       method: canNativeShare() ? "native" : "clipboard",
     });
 
-    // 1. The native sheet.
+    // 1. The native sheet: the iPhone app's own, then the browser's.
+    if (await nativeShare({ title: `Padel at ${venue}`, text, url })) return;
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({ title: `Padel at ${venue}`, text, url });

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Padel Loop</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: -apple-system, system-ui, sans-serif; background: #f2f2f7; color: #000; text-align: center; padding: 24px;
+        box-sizing: border-box;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #000; color: #fff; } p { color: #98989f; } }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { font-size: 15px; color: #66666b; margin: 0 0 24px; max-width: 300px; }
+      button { font: inherit; font-weight: 600; font-size: 17px; border: 0; border-radius: 24px; height: 48px; padding: 0 28px; background: #1262a8; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <!-- Shown only when the app opens without an internet connection. -->
+    <h1>You’re Offline</h1>
+    <p>Padel Loop needs a connection to show games. Check your Wi-Fi or mobile data, then try again.</p>
+    <button type="button" onclick="location.href='https://padel-loop-one.vercel.app'">Try Again</button>
+  </body>
+</html>
