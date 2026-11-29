@@ -35,6 +35,7 @@ Jobs that have to be done before Padel Loop goes properly public. Tick them off 
 - [ ] **Run the read-only security check.** Paste `docs/security-check-readonly.sql` into the Supabase SQL editor, run it (it changes nothing), and send the results to Claude to confirm the six dashboard-made tables.
 - [x] **"What data we collect" list for Apple's privacy questions.** See `docs/app-privacy-answers.md`: what to tick, what each is used for, and no tracking.
 - [x] **App Store description, subtitle, keywords and demo-account plan.** See `docs/app-store-listing.md`. Still to fill in: the company domain for the demo accounts and the App Review contact.
+- [x] **List unused code and files.** See `docs/unused-code.md`. Nothing deleted: ten pieces of old code and five starter-template pictures are safe to remove when you say so.
 
 ## Getting into the App Store
 
