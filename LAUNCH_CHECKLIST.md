@@ -31,6 +31,8 @@ Jobs that have to be done before Padel Loop goes properly public. Tick them off 
 - [x] **Empty screens and errors.** Every list screen already had a friendly empty message and a separate "couldn't load" message with Try Again. Added: an "You're offline" strip on every screen, a catch-all error page, and connection advice on the common "Couldn't…" messages.
 - [x] **Form messages.** Sign-up and log-in now explain a missing name, a mistyped email, a short password, an email that already has an account, and too many tries, inside the app instead of the phone's pop-ups. Create Game says exactly which field is missing. Edit Profile refuses a blank name and explains a file that isn't a photo or is too big.
 - [x] **Accessibility.** Every icon-only button and every text field already had a label for screen readers. The small pills, filter chips, search buttons, Join and the chat Report link now catch taps in a 44-point area (Apple's minimum) without looking any different. Text contrast passes the standard 4.5 to 1 everywhere in light and dark mode; the one miss, grey placeholder text in search boxes, is now slightly darker.
+- [x] **Security check (report only).** See `docs/security-check.md`. Every table whose rules are in the repo is properly locked down. Six tables were made by hand in the dashboard (profiles, games, game_players, messages, connections, notifications) plus photo storage, so their rules can only be confirmed on the live database.
+- [ ] **Run the read-only security check.** Paste `docs/security-check-readonly.sql` into the Supabase SQL editor, run it (it changes nothing), and send the results to Claude to confirm the six dashboard-made tables.
 
 ## Getting into the App Store
 
