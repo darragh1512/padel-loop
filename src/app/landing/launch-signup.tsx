@@ -4,10 +4,11 @@
 // the launch_signups table, which nobody can read from the app (see
 // supabase/migrations/20261129150000_launch_signups.sql).
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { checkEmail } from "@/lib/formChecks";
 import { supabase } from "@/lib/supabaseClient";
+import s from "./landing.module.css";
 
 type State = "idle" | "sending" | "done" | "already";
 
@@ -15,12 +16,16 @@ export default function LaunchSignup() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState<string | null>(null);
+  const inputId = useId();
+  const errorId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const problem = checkEmail(email);
     if (problem) {
       setError(problem);
+      inputRef.current?.focus();
       return;
     }
     setState("sending");
@@ -40,46 +45,47 @@ export default function LaunchSignup() {
 
   if (state === "done" || state === "already") {
     return (
-      <div className="ios-card" role="status" style={{ margin: "20px 16px 0", padding: 16 }}>
-        <div className="ios-hl">{state === "done" ? "You’re on the List" : "You’re Already on the List"}</div>
-        <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>We’ll email you once, when Padel Loop is in the App Store.</div>
+      <div className={s.done} role="status">
+        <div className={s.doneTitle}>{state === "done" ? "You’re on the list." : "You’re already on the list."}</div>
+        <div className={s.doneBody}>We’ll email you once, when Padel Loop is in the App Store.</div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate style={{ margin: "20px 16px 0" }}>
-      <div className="ios-list">
-        <label className="ios-row ios-form-row">
-          <span className="ios-bd">Email</span>
-          <input
-            className="ios-input"
-            type="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            autoCorrect="off"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
+    <form className={s.form} onSubmit={handleSubmit} noValidate>
+      <div className={s.formRow}>
+        <label htmlFor={inputId} className={s.visuallyHidden}>
+          Email address
         </label>
-      </div>
-      {error && (
-        <div className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 16px 0" }}>
-          {error}
-        </div>
-      )}
-      <div style={{ display: "flex", marginTop: 12 }}>
-        <button type="submit" className="ios-wide-btn" data-tone="fill" disabled={state === "sending"} aria-busy={state === "sending" || undefined}>
-          {state === "sending" ? "Adding You…" : "Tell Me When It’s Out"}
+        <input
+          id={inputId}
+          ref={inputRef}
+          className={s.input}
+          type="email"
+          name="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@email.com"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        <button type="submit" className={s.submit} disabled={state === "sending"} aria-busy={state === "sending" || undefined}>
+          {state === "sending" ? "Adding you…" : "Notify me"}
         </button>
       </div>
-      <p className="ios-fn ios-sec" style={{ padding: "8px 16px 0" }}>
-        One email when the app launches, nothing else. See our{" "}
-        <Link href="/privacy" className="ios-link ios-acc">
-          Privacy Policy
-        </Link>
-        .
+      {error && (
+        <p id={errorId} className={s.formError} role="alert">
+          {error}
+        </p>
+      )}
+      <p className={s.formNote}>
+        We only use it for that email. See our <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </form>
   );
