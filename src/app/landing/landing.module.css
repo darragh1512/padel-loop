@@ -171,7 +171,7 @@
 }
 @keyframes bounce {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-60px); }
+  50% { transform: translateY(calc(-1 * var(--hop, 60px))); }
 }
 
 .card {
@@ -447,8 +447,15 @@
   .phoneFigMain { width: min(310px, 100%); order: -1; }
 }
 
-@media (max-width: 600px) {
+/* Desktop has no swipe row, so no dots. */
+.dots { display: none; }
+
+/* ---------- Phones (below 640px): shorter page ---------- */
+
+@media (max-width: 639.98px) {
   .container { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+
+  /* Hero: headline, both buttons and the top of the game card on the first screen */
   .hero { min-height: 0; }
   /* The photo is far taller than wide here, so the racquet lands behind the
      text; a deeper fade keeps the words readable. */
@@ -456,29 +463,102 @@
   .heroFade {
     background: linear-gradient(180deg, rgba(6, 16, 29, 0.62), rgba(6, 16, 29, 0.5) 45%, rgba(6, 16, 29, 0.9));
   }
-  .header { padding-bottom: 20px; }
+  .header { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 12px; }
   .wordmark { font-size: 21px; }
   .headerCta { padding: 10px 18px; font-size: 15px; }
-  .heroBody { padding-top: 40px; padding-bottom: 72px; gap: 72px; }
-  .headline { font-size: clamp(44px, 13vw, 56px); }
-  .lede { font-size: 18px; }
-  .heroCtas .pill { flex: 1 1 auto; text-align: center; padding: 16px 22px; }
+  .heroBody { padding-top: 16px; padding-bottom: 36px; gap: 60px; }
+  .eyebrow { margin-bottom: 14px; font-size: 13px; letter-spacing: 1.5px; }
+  .headline { font-size: clamp(42px, 12.5vw, 54px); }
+  .lede { margin-top: 16px; font-size: 17px; }
+  .heroCtas { margin-top: 22px; }
+  .heroCtas .pill { flex: 1 1 auto; text-align: center; padding: 15px 22px; }
   .heroCardCol { flex-basis: auto; }
-  .strip { padding: 14px 0; }
-  .track { font-size: 21px; }
-  .trackSet { gap: 32px; padding-left: 32px; }
-  .app { padding-top: 80px; padding-bottom: 80px; }
-  .h2 { font-size: 40px; letter-spacing: -1px; }
-  .stats { padding: 80px 0; }
-  .statsRow { gap: 56px; }
-  .statsCardCol, .statsText { flex-basis: auto; }
-  .ringValue { font-size: 22px; }
-  .statsBody { font-size: 18px; }
-  .join { padding: 96px 20px; }
-  .joinTitle { font-size: clamp(44px, 13vw, 52px); }
+  .card { zoom: 0.85; }
+  /* A lower hop so the ball stays clear of the buttons above */
+  .heroBall { top: -24px; right: 12px; width: 38px; height: 38px; --hop: 32px; }
+
+  /* Lime strip: a bit shorter, smaller words */
+  .strip { padding: 10px 0; }
+  .track { font-size: 18px; }
+  .trackSet { gap: 26px; padding-left: 26px; }
+
+  /* App screens: a sideways swipe row, opening on the middle phone */
+  .app { padding-top: 40px; padding-bottom: 40px; }
+  .h2 { font-size: 38px; letter-spacing: -1px; }
+  .phones {
+    --fig: min(240px, 66vw);
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 16px;
+    margin: 4px calc(-1 * max(20px, env(safe-area-inset-right))) 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+    padding: 24px calc(50vw - var(--fig) / 2) 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .phones::-webkit-scrollbar { display: none; }
+  .phoneFig,
+  .phoneFigMain { flex: 0 0 var(--fig); width: var(--fig); padding-top: 0; order: 0; gap: 16px; scroll-snap-align: center; }
+  .phone { border-radius: 38px; padding: 8px; }
+  .phone img { border-radius: 31px; }
+  .phoneMain { border-radius: 38px; padding: 8px; }
+  .phoneMain img { border-radius: 31px; }
+  .capTitle { font-size: 20px; }
+  .capBody { font-size: 15px; }
+  .dots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+  .dot {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transition: background-color 0.2s;
+  }
+  .dot[aria-current]::before { background: var(--lime); }
+
+  /* Stats: words above, card below at 80% width, still tilted */
+  .stats { padding: 40px 0; }
+  .statsRow { gap: 32px; }
+  .statsText { order: -1; flex-basis: auto; }
+  .statsCardCol { flex-basis: auto; }
+  .statsCard { width: 80%; }
+  .rings { padding: 0 8px; }
+  .ringValue { font-size: clamp(16px, 5.4vw, 22px); }
+  .ringLabel { font-size: 10px; letter-spacing: 0.5px; }
+  .statsHandle { bottom: 16px; font-size: 12px; }
+  .statsBody { margin-top: 16px; font-size: 17px; }
+
+  /* Sign-up */
+  .join { padding: 32px 20px; }
+  .joinBall { margin-bottom: 24px; }
+  .joinTitle { font-size: clamp(42px, 12.5vw, 52px); }
   .joinSub { font-size: 17px; }
+  .form { margin-top: 28px; }
   .submit { flex: 1 1 auto; }
-  .footer { flex-direction: column; align-items: center; text-align: center; }
+
+  /* Footer: one line when it fits */
+  .footer {
+    padding-top: 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    gap: 8px 16px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .footer nav { gap: 14px; }
 }
 
 /* ---------- Reduce Motion: everything holds still ---------- */

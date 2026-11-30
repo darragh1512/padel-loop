@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import HeroCard from "./hero-card";
 import LaunchSignup from "./launch-signup";
+import PhoneRow, { type Phone } from "./phone-row";
 import s from "./landing.module.css";
 
 // The public landing page. Visitors to padelloop.ie see this (next.config.ts
@@ -51,7 +52,7 @@ const mono = localFont({
 
 const STRIP = ["Find a fourth", "Weekly games", "Group chats", "Your level", "Leaderboards"];
 
-const PHONES = [
+const PHONES: Phone[] = [
   { src: "/landing/1-discover.png", alt: "Discover screen listing open games by day", title: "Discover", body: "Every open game near you.", tilt: "-3deg", main: false },
   { src: "/landing/2-game.png", alt: "Game screen with the court and players", title: "The game", body: "See who’s in. Join in one tap.", tilt: "0deg", main: true },
   { src: "/landing/5-profile.png", alt: "Profile screen with level and stats", title: "Your profile", body: "Level, results and badges.", tilt: "3deg", main: false },
@@ -128,19 +129,7 @@ export default function LandingPage() {
       {/* 3. Phone screens */}
       <section id="app" className={`${s.container} ${s.app}`}>
         <h2 className={`${s.h2} ${s.appTitle}`}>Built like an iPhone app should be.</h2>
-        <div className={s.phones}>
-          {PHONES.map((p) => (
-            <figure key={p.src} className={`${s.phoneFig} ${p.main ? s.phoneFigMain : ""}`}>
-              <div className={`${s.phone} ${p.main ? s.phoneMain : ""} ${s.lift}`} style={{ "--tilt": p.tilt } as React.CSSProperties}>
-                <Image src={p.src} alt={p.alt} width={1242} height={2688} sizes={p.main ? "290px" : "260px"} />
-              </div>
-              <figcaption>
-                <div className={s.capTitle}>{p.title}</div>
-                <div className={s.capBody}>{p.body}</div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+        <PhoneRow phones={PHONES} />
       </section>
 
       {/* 4. Stats card */}
