@@ -1,5 +1,48 @@
 # Progress
 
+## Go-live: backup verified
+
+Checked 6 December 2026, read-only, by comparing the files on disk. Nothing was
+applied and the live database wasn't touched.
+
+**Result: the backup is complete. It's safe to go ahead with the go-live when
+we do it together.**
+
+Backup: `Desktop/padel-loop-backups/2026-12-06_golive` (outside the project, not
+in git).
+
+- **roles.sql** (358 bytes): complete. Same as the 29 November one, ends with
+  `RESET ALL;`.
+- **schema.sql** (150 KB): complete. It ends with the usual permission lines,
+  and it has 31 tables (29 November: 23). The 8 extra tables are from the
+  changes applied on 29 November (push, moderation, launch tracking). It has
+  none of tonight's changes (no `venues` table, no 0–7 level columns), which is
+  right: they haven't been applied yet.
+- **data.sql** (53 KB): complete. Every table's data block is closed properly
+  and the file ends with `RESET ALL;`.
+
+Row counts, 29 November → 6 December:
+
+| What | 29 Nov | 6 Dec |
+|---|---|---|
+| Players (profiles) | 1 | 1 |
+| Sign-in accounts | 1 | 1 |
+| Games | 6 | 6 |
+| Players in games | 0 | 0 |
+| Results (match_results) | 0 | 0 |
+| Messages | 3 | 3 |
+| Notifications | 1 | 1 |
+| Groups / group members | 2 / 1 | 2 / 1 |
+| Invite events (new table) | n/a | 1 |
+| Photos stored | 1 | 1 |
+
+Nothing went missing: every table has the same number of rows or more. The
+results tables are empty in both, because no match result has been entered on
+live yet, so there was nothing to copy. The only growth is sign-in records
+(log-ins), which is normal.
+
+---
+
 Last updated: the overnight build, 6 December 2026. Everything below is on the
 branch **`overnight/2026-12-06`**, on this computer only: **not pushed, not
 live, and no database change has been applied.** The live app and the live
