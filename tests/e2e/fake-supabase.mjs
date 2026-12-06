@@ -53,7 +53,7 @@ const NUMERIC_ID = new Set([
   "games", "messages", "notifications", "match_results", "reports", "groups",
   "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
   "events", "event_players", "event_matches",
-  "corporate_enquiries",
+  "corporate_enquiries", "tournaments", "tournament_entries", "tournament_matches",
   "leagues", "league_entrants", "league_fixtures", "ladders", "ladder_rungs", "ladder_challenges",
 ]);
 const DEFAULTS = {
@@ -65,6 +65,9 @@ const DEFAULTS = {
   ladders: () => ({ accept_hours: 72, inactive_days: 21, group_id: null }),
   ladder_rungs: () => ({ partner_id: null }),
   league_entrants: () => ({ partner_id: null }),
+  tournaments: () => ({ status: "entry", group_count: null, venue_id: null }),
+  tournament_entries: () => ({ partner_id: null, partner_name: null, level: null }),
+  tournament_matches: () => ({ group_no: 0, entry1: null, entry2: null, score1: null, score2: null, winner: null }),
   event_players: () => ({ status: "in", joined_round: 0, left_round: null, user_id: null, level: null }),
   match_results: () => ({ status: "pending", winning_team: null, confirmed_at: null, rating_applied: false, counts_for_rating: true }),
   reports: () => ({ status: "open" }),
@@ -296,6 +299,17 @@ function keyOf(tableName, row) {
 }
 
 // ── triggers: the database rules the tests rely on ──────────────────────────
+function tournamentAdvance(m) {
+  if (m.stage !== "knockout" || m.winner == null) return;
+  const ko = table("tournament_matches").filter((x) => same(x.tournament_id, m.tournament_id) && x.stage === "knockout");
+  if (m.round === Math.max(...ko.map((x) => x.round))) {
+    table("tournaments").find((x) => same(x.id, m.tournament_id)).status = "finished";
+    return;
+  }
+  const next = ko.find((x) => x.round === m.round + 1 && x.slot === Math.floor(m.slot / 2));
+  if (next) next[m.slot % 2 === 0 ? "entry1" : "entry2"] = m.winner;
+}
+
 function beforeInsert(name, row, uid) {
   if (NUMERIC_ID.has(name) && row.id == null) row.id = nextId++;
   if (row.created_at == null) row.created_at = now();
@@ -318,6 +332,15 @@ function beforeInsert(name, row, uid) {
   // As games_level_fields() does: a range from the word when none is sent.
   if (name === "games" && (row.level_min == null || row.level_max == null)) {
     [row.level_min, row.level_max] = oldGameBand(row.skill_level);
+  }
+  // As tournament_entry_rules() does: entries close at the draw; past the cap, wait.
+  if (name === "tournament_entries") {
+    const t = table("tournaments").find((x) => same(x.id, row.tournament_id));
+    if (!t || t.status !== "entry") throw new DbError("P0001", "Entries are closed");
+    const live = table("tournament_entries").filter((e) => same(e.tournament_id, row.tournament_id) && e.status !== "withdrawn");
+    const people = [row.user_id, row.partner_id].filter(Boolean);
+    if (live.some((e) => people.includes(e.user_id) || (e.partner_id && people.includes(e.partner_id)))) throw new DbError("23505", "One of you is already entered");
+    row.status = live.filter((e) => e.status === "in").length >= t.max_pairs ? "waiting" : "in";
   }
   if (name === "ladder_rungs") {
     const rungs = table("ladder_rungs").filter((r) => same(r.ladder_id, row.ladder_id));
@@ -394,6 +417,56 @@ function challengerWins(c) {
   if (ch.position > d.position) climb(ch, d.position);
 }
 const RPC = {
+  // Tournaments (20261206160000_tournaments.sql), simplified.
+  tournament_withdraw({ p_entry_id }, uid) {
+    need(uid);
+    const e = table("tournament_entries").find((x) => same(x.id, p_entry_id));
+    if (!e) throw new DbError("P0002", "Entry not found");
+    const t = table("tournaments").find((x) => same(x.id, e.tournament_id));
+    if (![e.user_id, e.partner_id, t.organiser_id].includes(uid)) throw new DbError("42501", "Only the pair or the organiser can withdraw this entry");
+    if (t.status !== "entry") throw new DbError("P0001", "The draw has been made: ask the organiser");
+    const was = e.status;
+    e.status = "withdrawn";
+    if (was === "in") {
+      const next = table("tournament_entries").filter((x) => same(x.tournament_id, t.id) && x.status === "waiting").sort((a, b) => a.id - b.id)[0];
+      if (next) next.status = "in";
+    }
+    return null;
+  },
+  tournament_save_draw({ p_tournament_id, p_stage, p_matches }, uid) {
+    need(uid);
+    const t = table("tournaments").find((x) => same(x.id, p_tournament_id));
+    if (!t) throw new DbError("P0002", "Tournament not found");
+    if (t.organiser_id !== uid) throw new DbError("42501", "Only the organiser can make the draw");
+    if (p_stage === "group") {
+      insertRows("tournament_matches", p_matches.map((m) => ({ tournament_id: t.id, stage: "group", group_no: m.group, round: 1, slot: m.slot, entry1: m.a, entry2: m.b })), uid);
+      t.status = "groups";
+      return null;
+    }
+    const size = p_matches.length * 2;
+    insertRows("tournament_matches", p_matches.map((m) => ({ tournament_id: t.id, stage: "knockout", round: 1, slot: m.slot, entry1: m.a, entry2: m.b })), uid);
+    for (let r = 2; size / 2 ** r >= 1; r++) {
+      insertRows("tournament_matches", Array.from({ length: size / 2 ** r }, (_, s) => ({ tournament_id: t.id, stage: "knockout", round: r, slot: s })), uid);
+    }
+    t.status = "knockout";
+    for (const m of table("tournament_matches").filter((x) => same(x.tournament_id, t.id) && x.stage === "knockout" && x.round === 1 && x.entry2 == null)) {
+      m.winner = m.entry1;
+      tournamentAdvance(m);
+    }
+    return null;
+  },
+  tournament_score({ p_match_id, p_score1, p_score2 }, uid) {
+    need(uid);
+    const m = table("tournament_matches").find((x) => same(x.id, p_match_id));
+    if (!m) throw new DbError("P0002", "Match not found");
+    const t = table("tournaments").find((x) => same(x.id, m.tournament_id));
+    const inMatch = table("tournament_entries").some((e) => (same(e.id, m.entry1) || same(e.id, m.entry2)) && [e.user_id, e.partner_id].includes(uid));
+    if (t.organiser_id !== uid && !inMatch) throw new DbError("42501", "Only the organiser or a player in this match can enter its score");
+    if (p_score1 === p_score2) throw new DbError("P0001", "Enter both scores; there has to be a winner");
+    Object.assign(m, { score1: p_score1, score2: p_score2, winner: p_score1 > p_score2 ? m.entry1 : m.entry2 });
+    tournamentAdvance(m);
+    return null;
+  },
   league_set_fixtures({ p_league_id, p_fixtures }, uid) {
     need(uid);
     const l = table("leagues").find((x) => same(x.id, p_league_id));

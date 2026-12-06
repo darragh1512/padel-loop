@@ -1429,6 +1429,66 @@ export const TESTS = [
       expect(order.join() === "Ada,Dee,Ben,Cal", `ladder order wrong: ${order}`);
     },
   },
+  // ── Tournaments ─────────────────────────────────────────────────────────
+  {
+    name: "tournament-enter",
+    about: "A player enters a tournament with a partner typed by name",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee", "Eve", "Fay"].map((n) => person(n));
+      const [org, , , , me] = ppl;
+      await seed(fake, {
+        people: ppl,
+        tournaments: [{ id: 80, name: "Winter Cup", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date(Date.now() + 7 * 864e5).toISOString(), format: "knockout", max_pairs: 4, status: "entry" }],
+        tournament_entries: ppl.slice(1, 4).map((p, i) => ({ id: 81 + i, tournament_id: 80, user_id: p.id, partner_name: "Guest", name: `${p.name} & Guest`, status: "in", level: 3 })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/tournaments/80`);
+      await see(page, "3 of 4 pairs");
+      await see(page, "Entry fee: pay at venue");
+      await page.getByPlaceholder("A partner not on the app").fill("Gus");
+      await page.getByRole("button", { name: "Enter Our Pair" }).click();
+      await see(page, "4 of 4 pairs");
+      const rows = await fake("/__dump?table=tournament_entries");
+      const mine = rows.find((r) => r.user_id === me.id);
+      expect(mine && mine.status === "in" && mine.partner_name === "Gus", `entry saved wrong: ${JSON.stringify(mine)}`);
+    },
+  },
+  {
+    name: "tournament-run",
+    about: "The organiser makes the draw, scores go in, winners move on and the final crowns the champions",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee", "Eve"].map((n) => person(n));
+      const org = ppl[0];
+      await seed(fake, {
+        people: ppl,
+        tournaments: [{ id: 90, name: "Spring Cup", organiser_id: org.id, venue_name: "Elm Park", starts_at: new Date(Date.now() + 864e5).toISOString(), format: "knockout", max_pairs: 8, status: "entry" }],
+        tournament_entries: ppl.slice(1).map((p, i) => ({ id: 91 + i, tournament_id: 90, user_id: p.id, partner_name: "Pal", name: `${p.name} & Pal`, status: "in", level: 5 - i })),
+      });
+      await logIn(page, app, org);
+      await page.goto(`${app}/tournaments/90`);
+      await page.getByRole("button", { name: "Make the Draw" }).click();
+      await see(page, "Semi-finals");
+      // Seeds: Ben 1, Cal 2, Dee 3, Eve 4 → Ben v Eve, Cal v Dee.
+      for (let i = 0; i < 2; i++) {
+        await page.getByRole("button", { name: "Enter Score" }).first().click();
+        const boxes = page.locator("input.ios-score");
+        await boxes.nth(0).fill("6");
+        await boxes.nth(1).fill("3");
+        await page.getByRole("button", { name: "Save Score" }).click();
+        await page.waitForTimeout(500);
+      }
+      await see(page, "Final");
+      await page.getByRole("button", { name: "Enter Score" }).first().click();
+      const boxes = page.locator("input.ios-score");
+      await boxes.nth(0).fill("4");
+      await boxes.nth(1).fill("6");
+      await page.getByRole("button", { name: "Save Score" }).click();
+      await see(page, "Winners");
+      const t = (await fake("/__dump?table=tournaments")).find((x) => x.id === 90);
+      expect(t.status === "finished", `tournament not finished: ${t.status}`);
+      expect((await page.locator(".ios-results-title").textContent()) === "Cal & Pal", "wrong champions");
+    },
+  },
   // ── Teams page and the founders' area ───────────────────────────────────
   {
     name: "teams-enquiry",

@@ -10,13 +10,18 @@ import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import { getSignedInUser } from "@/lib/session";
 import { NotSwitchedOn, getMyCompetitions, type MyCompetitions } from "../leagues";
+import { getMyTournaments, type Tournament } from "../tournaments";
 
 export default function LeaguesPage() {
   const [data, setData] = useState<MyCompetitions | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "off" | "error" | "signed-out">("loading");
+  // Tournaments are a separate database change: if it isn't applied yet the
+  // rest of this page still works.
+  const [tournaments, setTournaments] = useState<Tournament[] | "off">([]);
   const load = useCallback(async () => {
     const { data: auth } = await getSignedInUser();
     if (!auth.user) return setState("signed-out");
+    getMyTournaments(auth.user.id).then(setTournaments, () => setTournaments("off"));
     try {
       setData(await getMyCompetitions(auth.user.id));
       setState("ok");
@@ -49,6 +54,11 @@ export default function LeaguesPage() {
               <Icon name="plus" size={16} /> New Ladder
             </Link>
           </div>
+          <div style={{ display: "flex", padding: "10px 16px 0" }}>
+            <Link href="/tournaments/new" className="ios-wide-btn" data-tone="tint" style={{ textDecoration: "none" }}>
+              <Icon name="plus" size={16} /> New Tournament
+            </Link>
+          </div>
           {empty && (
             <MessageCard
               title="Nothing Yet"
@@ -66,6 +76,13 @@ export default function LeaguesPage() {
             <Section title="Ladders">
               {data.ladders.map((l) => (
                 <Row key={l.id} href={`/ladders/${l.id}`} icon="level" title={l.name} sub={l.mode === "pairs" ? "Fixed pairs" : "Individuals"} />
+              ))}
+            </Section>
+          )}
+          {Array.isArray(tournaments) && tournaments.length > 0 && (
+            <Section title="Tournaments">
+              {tournaments.map((t) => (
+                <Row key={t.id} href={`/tournaments/${t.id}`} icon="trophy" title={t.name} sub={`${t.format === "knockout" ? "Knockout" : "Groups, then knockout"}, ${t.venueName}`} />
               ))}
             </Section>
           )}
