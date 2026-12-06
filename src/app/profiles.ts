@@ -22,9 +22,13 @@ export type Profile = {
   bio: string | null; // a short "about me" they can write
   avatar_url: string | null; // public URL of their uploaded photo, if any
   onboarded_at?: string | null; // first-run setup shown; null = never asked
-  rating?: number | null; // Elo-style rating, moved ONLY by confirmed match
-  // results (the database owns it — see 20260812000000_ratings.sql). Distinct
-  // from skill_level, which is what the player SAYS they play like.
+  rating?: number | null; // the OLD 800–1200 Elo rating. No longer moves or shows;
+  // kept so the live app works until the 0–7 levels change is published.
+  level?: number | string | null; // 0–7 level (numeric, may arrive as a string).
+  // Set once by the questions or a Playtomic level, then moved only by
+  // competitive results (20261206100000_levels_0_to_7.sql). Read with readLevel().
+  level_matches?: number | null; // confirmed matches counted for reliability
+  level_source?: string | null; // questionnaire / playtomic / converted / results
   created_at?: string; // when the profile was first created
 };
 
@@ -48,7 +52,7 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 // The details collected on the sign-up form that become the first profile.
 export type NewProfile = {
   name: string;
-  skill_level: string;
+  skill_level?: string | null; // no longer asked at sign-up: the welcome questions set a level
 };
 
 // Create a person's profile row, using their user id as the profile's id.
@@ -62,7 +66,7 @@ export async function createProfile(
   const { error } = await supabase.from("profiles").upsert({
     id: userId,
     name: profile.name,
-    skill_level: profile.skill_level,
+    ...(profile.skill_level ? { skill_level: profile.skill_level } : {}),
   });
 
   if (error) {
@@ -73,10 +77,10 @@ export async function createProfile(
   return { ok: true };
 }
 
-// The fields a person can edit on their profile page.
+// The fields a person can edit on their profile page. The level isn't one of
+// them: it's set with setStartingLevel() and then moved only by results.
 export type ProfileEdits = {
   name: string;
-  skill_level: string;
   home_area: string;
 };
 
@@ -92,7 +96,6 @@ export async function updateProfile(
   const { error } = await supabase.from("profiles").upsert({
     id: userId, // matches their account; decides update-vs-create
     name: edits.name,
-    skill_level: edits.skill_level,
     home_area: edits.home_area,
   });
 
@@ -102,6 +105,26 @@ export async function updateProfile(
   }
 
   return { ok: true };
+}
+
+// Sets a player's own starting level (0–7) from the questions or a Playtomic
+// level. The database only allows it before their first counted match, and
+// keeps the old skill_level word in step. Before the levels change is applied
+// to the database this fails, with a plain message.
+export async function setStartingLevel(
+  level: number,
+  source: "questionnaire" | "playtomic",
+): Promise<{ ok: true; level: number } | { error: string }> {
+  const { data, error } = await supabase.rpc("set_starting_level", { p_level: level, p_source: source });
+  if (error) {
+    console.error("Could not set level:", error.message);
+    if (error.code === "PGRST202" || /function .* does not exist/i.test(error.message)) {
+      return { error: "Levels aren’t switched on yet. Try again after the next update." };
+    }
+    if (error.code === "P0001") return { error: error.message };
+    return { error: "Couldn’t save your level. Check your connection and try again." };
+  }
+  return { ok: true, level: Number(data) };
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +165,6 @@ export const SKILL_LEVEL_DESCRIPTIONS: Record<
 // upload step (uploadAvatar) before saving, so it's optional here.
 export type PlayerProfileEdits = {
   name: string;
-  skill_level: string;
   home_club: string;
   home_area: string;
   bio: string;
@@ -164,7 +186,6 @@ export async function savePlayerProfile(
   const row: Record<string, unknown> = {
     id: userId,
     name: edits.name,
-    skill_level: edits.skill_level,
     home_club: edits.home_club,
     home_area: edits.home_area,
     bio: edits.bio,
@@ -366,6 +387,7 @@ export type ProfileSearchResult = {
   id: string;
   name: string | null;
   skill_level: string | null;
+  level?: number | string | null;
   home_club: string | null;
   avatar_url: string | null;
 };
@@ -385,7 +407,7 @@ export async function searchProfiles(
 
   let request = supabase
     .from("profiles")
-    .select("id, name, skill_level, home_club, avatar_url")
+    .select("*") // every column, so the level shows once that change is applied
     .ilike("name", `%${escaped}%`) // case-insensitive partial match on name
     .order("name", { ascending: true })
     .limit(30);

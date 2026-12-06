@@ -27,6 +27,7 @@ export type ConnectionProfile = {
   id: string;
   name: string | null;
   skill_level: string | null;
+  level?: number | string | null; // 0–7; missing until the levels change is applied
   home_club: string | null;
   avatar_url: string | null;
 };
@@ -159,7 +160,7 @@ export async function getConnections(
   // 3. Look those people up in "profiles".
   const { data: profiles, error: profileError } = await supabase
     .from("profiles")
-    .select("id, name, skill_level, home_club, avatar_url")
+    .select("*") // every column, so the level shows once that change is applied
     .in("id", otherIds);
 
   if (profileError) {

@@ -16,7 +16,9 @@ import JoinPill from "@/components/ios/JoinPill";
 import { getSignedInUser } from "@/lib/session";
 import { initialsFrom, loadGames } from "@/lib/data";
 import { dublinDateKey } from "@/lib/time";
-import { formatPrice, isFull, skillTierOf, tierOfPlayer, type Game } from "@/lib/types";
+import { formatPrice, isFull, type Game } from "@/lib/types";
+import { BAND_RANGES, formatLevelRange, gameFitsLevel, type LevelBand } from "@/lib/level";
+import { profileLevel } from "@/lib/data";
 import PlayerRow from "@/components/ios/PlayerRow";
 import { usePlayerSearch } from "@/lib/usePlayerSearch";
 import { clockTime, dayHeading, dublinHour, spotsOpenText } from "@/lib/when";
@@ -25,7 +27,18 @@ import { getMyGameIds } from "@/app/games";
 import { getProfile, type ProfileSearchResult } from "@/app/profiles";
 
 const DAY_MS = 86_400_000;
-const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+const MY_LEVEL = "Around My Level";
+const BANDS: LevelBand[] = ["Beginner", "Intermediate", "Advanced"];
+
+// The Level filter: around your own level (within half a level of the game's
+// range), or a band, which any game whose range overlaps it matches.
+function matchesLevel(game: Game, choice: string | null, mine: number | null): boolean {
+  if (choice == null) return true;
+  if (choice === MY_LEVEL) return gameFitsLevel(game, mine);
+  const range = BAND_RANGES[choice as LevelBand];
+  if (!range) return true;
+  return game.levelMin < range[1] && game.levelMax > range[0];
+}
 const DATES = ["Today", "Tomorrow", "Next 7 Days", "All Dates"];
 const DEFAULT_DATES = "Next 7 Days";
 const TIMES = ["Morning", "Afternoon", "Evening"];
@@ -289,7 +302,8 @@ function GameCard({
           <span className={statusIsOpen ? "ios-sb ios-acc" : "ios-sb ios-sec"}>{status}</span>
           <span className="ios-sec">
             {" · "}
-            {skillTierOf(game)}
+            {`Level ${formatLevelRange(game.levelMin, game.levelMax)}`}
+            {!game.isCompetitive && " · Friendly"}
             {price && ` · ${price}`}
           </span>
         </div>
@@ -363,7 +377,8 @@ type DiscoverData = {
   connected: string[];
   viewerInitials: string;
   now: number;
-  level: string | null; // the player's own level, the first-visit filter
+  level: string | null; // the first-visit Level filter
+  myLevel: number | null; // the player's own 0–7 level
 };
 let lastDiscover: DiscoverData | null = null;
 
@@ -382,6 +397,7 @@ export default function DiscoverScreen() {
   const [userId, setUserId] = useState<string | null>(cached?.userId ?? null);
   const [viewerInitials, setViewerInitials] = useState(cached?.viewerInitials ?? "");
   const [now, setNow] = useState(cached?.now ?? 0);
+  const [myLevel, setMyLevel] = useState<number | null>(cached?.myLevel ?? null);
   const [view, setView] = useState<View>(() => {
     if (!cached) return { ...CLEAR, dates: DEFAULT_DATES };
     if (!stored) return { ...CLEAR, dates: DEFAULT_DATES, level: cached.level };
@@ -412,7 +428,8 @@ export default function DiscoverScreen() {
           uid ? getConnections(uid).catch(() => []) : Promise.resolve([]),
         ]);
         if (!active) return;
-        const level = tierOfPlayer(me?.skill_level);
+        const ownLevel = profileLevel(me);
+        const level = ownLevel == null ? null : MY_LEVEL;
         // Filters are only set on a first load. A quiet refresh leaves them,
         // and the place in the list, as the player left them.
         if (fresh) {
@@ -433,6 +450,7 @@ export default function DiscoverScreen() {
         setUserId(uid);
         setViewerInitials(initialsFrom(me?.name));
         setNow(Date.now());
+        setMyLevel(ownLevel);
         setFailed(false);
         lastDiscover = {
           userId: uid,
@@ -444,6 +462,7 @@ export default function DiscoverScreen() {
           viewerInitials: initialsFrom(me?.name),
           now: Date.now(),
           level,
+          myLevel: ownLevel,
         };
       } catch {
         if (!active) return;
@@ -483,13 +502,13 @@ export default function DiscoverScreen() {
       (g) =>
         !removed.has(g.id) && // an organiser took them out, so it isn't theirs to see
 
-        (view.level == null || skillTierOf(g) === view.level) &&
+        matchesLevel(g, view.level, myLevel) &&
         (view.area == null || g.area === view.area) &&
         matchesTime(g, view.time) &&
         (!view.connectionsOnly || (g.createdBy != null && connected.has(g.createdBy))) &&
         (q === "" || g.venue.toLowerCase().includes(q) || (g.area ?? "").toLowerCase().includes(q)),
     );
-  }, [games, removed, connected, view.query, view.level, view.area, view.time, view.connectionsOnly]);
+  }, [games, removed, connected, myLevel, view.query, view.level, view.area, view.time, view.connectionsOnly]);
 
   const shown = useMemo(() => candidates.filter((g) => matchesDates(g, view.dates, now)), [candidates, view.dates, now]);
   const later = view.dates === DEFAULT_DATES ? candidates.length - shown.length : 0;
@@ -523,7 +542,7 @@ export default function DiscoverScreen() {
           label="Level"
           allLabel="All Levels"
           value={view.level}
-          options={LEVELS}
+          options={myLevel == null ? BANDS : [MY_LEVEL, ...BANDS]}
           active={view.level != null}
           onChange={(level) => change({ level })}
         />

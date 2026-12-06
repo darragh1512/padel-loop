@@ -56,3 +56,26 @@ says what was decided and why, so you can overrule it in the morning.
   comes out of it with a level.
 - **Friendly/Competitive can't be switched once the match has started**, so nobody
   can turn a loss into a friendly afterwards.
+- **Sign-up no longer asks for a level.** The welcome screen's six questions (or a
+  Playtomic level) set it right after, so asking twice was dropped. The old
+  `SkillLevelPicker.tsx` is no longer used; it's kept, not deleted (listed in PROGRESS.md).
+- **Anyone without a level can set it later from their profile** ("Set Your Level"),
+  and can redo it until their first counted match.
+- **The app works before the migration is applied.** Screens read profiles and
+  games with `select("*")`, so the new columns appear the moment the migration
+  runs. Until then: levels are worked out from the old words or the Elo rating
+  (the same conversion the migration uses), game ranges from the old level word,
+  and saving a starting level says "Levels aren't switched on yet".
+- **"Around My Level" on Discover** means the game's range, give or take half a
+  level, and is where Discover starts. Games with no range show for everyone.
+- **New games default to the organiser's level ± 0.5** (or 2.5–4.0 if they have
+  none), and Competitive. The old level word is still saved alongside, worked out
+  from the middle of the range, so today's live app can still read new games.
+- **The Leaderboard ranks by level** (ties broken by wins), shown with one decimal.
+- **Results show the level change with two decimals** (+0.15), because one
+  decimal would hide most changes for settled players. Friendlies say "Friendly".
+
+### Screen tests
+- **The landing-page test was already failing before tonight**: the 30 November
+  landing redesign changed its wording ("Never be short a fourth.", "Notify me").
+  The test now checks the new wording; it tests the same things as before.

@@ -16,7 +16,7 @@ export function person(name, extra = {}) {
     email,
     name,
     user: { id, email, password: PASSWORD },
-    profile: { id, name, skill_level: "Intermediate", rating: 1000, home_club: "Westwood Leopardstown", home_area: "Leopardstown", onboarded_at: new Date().toISOString(), ...extra },
+    profile: { id, name, skill_level: "Intermediate", rating: 1000, level: 3.5, level_matches: 0, level_source: "converted", home_club: "Westwood Leopardstown", home_area: "Leopardstown", onboarded_at: new Date().toISOString(), ...extra },
   };
 }
 export async function seed(fake, { people = [], ...tables }) {
@@ -62,6 +62,13 @@ async function see(page, text, timeout = 10000) {
 }
 
 // ── the tests ───────────────────────────────────────────────────────────────
+// Answers every level question with the same option (0 = first).
+async function answerLevelQuestions(page, option) {
+  const groups = page.locator("fieldset [role=radiogroup]");
+  const n = await groups.count();
+  for (let i = 0; i < n; i++) await groups.nth(i).getByRole("radio").nth(option).click();
+}
+
 export const TESTS = [
   {
     name: "signup",
@@ -230,6 +237,11 @@ export const TESTS = [
       expect(results.length === 1 && results[0].counts_for_rating === true, "a normal match should count for ratings");
       await page.reload();
       await see(page, myTeam === 1 ? "You Won" : "You Lost");
+      // Four equal 3.5 players: winners +0.15, losers −0.15 (new players, reliability 0).
+      await see(page, myTeam === 1 ? "+0.15" : "−0.15");
+      const profiles = await fake("/__dump?table=profiles");
+      const mine = profiles.find((p) => p.id === me.id);
+      expect(mine.level === (myTeam === 1 ? 3.65 : 3.35) && mine.level_matches === 1, `level not moved as expected: ${mine.level}`);
     },
   },
   {
@@ -244,7 +256,7 @@ export const TESTS = [
       });
       await logIn(page, app, me);
       await page.goto(`${app}/games/505`);
-      await see(page, "won’t change ratings");
+      await see(page, "won’t change levels");
       await page.getByRole("button", { name: "Start Match" }).click();
       await see(page, "Guest");
       await page.getByRole("button", { name: "Start", exact: true }).click();
@@ -485,6 +497,11 @@ export const TESTS = [
       await logIn(page, app, me);
       await page.goto(`${app}/welcome`);
       await see(page, "Step 1 of 3");
+      // Next asks for a level first.
+      await page.getByRole("button", { name: "Next" }).click();
+      await see(page, "Answer all six questions");
+      await answerLevelQuestions(page, 2);
+      await see(page, "Your starting level");
       await page.getByPlaceholder("Your usual club or area").fill("Riverside Padel");
       await page.getByRole("button", { name: "Next" }).click();
       await see(page, "Add a Photo");
@@ -497,6 +514,7 @@ export const TESTS = [
       await see(page, "1 open game");
       const profile = (await fake("/__dump?table=profiles")).find((p) => p.id === me.id);
       expect(profile.home_club === "Riverside Padel", "club not saved");
+      expect(profile.level_source === "questionnaire" && profile.level > 0.5 && profile.level < 5.5, `level not saved from the questions: ${profile.level}`);
       expect(profile.avatar_url && profile.onboarded_at, "photo or setup not saved");
       await page.getByRole("link", { name: /Create a Game/ }).click();
       await page.waitForURL(/\/create/);
@@ -624,20 +642,21 @@ export const TESTS = [
     about: "[branch 14] The landing page shows the app and collects launch emails",
     async run({ page, fake, app }) {
       await page.goto(`${app}/landing`);
-      await see(page, "Find a padel game at your level.");
-      await see(page, "Coming soon to the App Store");
-      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
+      // Wording from the 30 November landing redesign.
+      await see(page, "short a fourth.");
+      await see(page, "COMING SOON TO IPHONE");
+      await page.getByRole("button", { name: "Notify me" }).first().click();
       await see(page, "Enter your email address");
-      await page.getByPlaceholder("you@example.com").fill("Fan@Example.test");
-      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
-      await see(page, "You’re on the List");
+      await page.getByPlaceholder("you@email.com").first().fill("Fan@Example.test");
+      await page.getByRole("button", { name: "Notify me" }).first().click();
+      await see(page, "You’re on the list.");
       const rows = await fake("/__dump?table=launch_signups");
       expect(rows.length === 1 && rows[0].email === "fan@example.test", "email not saved, or not lower-cased");
       // A second sign-up with the same address says so.
       await page.reload();
-      await page.getByPlaceholder("you@example.com").fill("fan@example.test");
-      await page.getByRole("button", { name: "Tell Me When It’s Out" }).click();
-      await see(page, "Already on the List");
+      await page.getByPlaceholder("you@email.com").first().fill("fan@example.test");
+      await page.getByRole("button", { name: "Notify me" }).first().click();
+      await see(page, "You’re already on the list.");
       // padelloop.ie's front page is the landing page; the app's own front page isn't.
       const viaDomain = await new Promise((resolve, reject) => {
         const url = new URL(app);
@@ -651,9 +670,9 @@ export const TESTS = [
           req.end();
         });
       });
-      expect(viaDomain.includes("Coming soon to the App Store"), "padelloop.ie's front page isn't the landing page");
+      expect(viaDomain.includes("COMING SOON TO IPHONE"), "padelloop.ie's front page isn't the landing page");
       const appHome = await (await fetch(`${app}/`)).text();
-      expect(!appHome.includes("Coming soon to the App Store"), "the app's own front page changed");
+      expect(!appHome.includes("COMING SOON TO IPHONE"), "the app's own front page changed");
     },
   },
   {
@@ -970,6 +989,109 @@ export const TESTS = [
       await see(page, "COMPANY NUMBER");
       await page.goto(`${app}/privacy`);
       await see(page, "Data Protection Commission");
+    },
+  },
+  {
+    name: "level-playtomic",
+    about: "A player without a level sets it from their profile with a Playtomic level",
+    async run({ page, fake, app }) {
+      const me = person("Ola", { level: null, level_source: null });
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/players/${me.id}`);
+      await see(page, "Level not set");
+      await page.getByRole("button", { name: "Set Your Level" }).click();
+      await page.getByRole("button", { name: "I Have a Playtomic Level" }).click();
+      const box = page.getByPlaceholder("For example 3.5");
+      await box.fill("9");
+      await box.blur();
+      await see(page, "number from 0 to 7");
+      await box.fill("4,25");
+      await see(page, "Your starting level");
+      await page.getByRole("button", { name: "Save My Level" }).click();
+      await see(page, "Level Reliability");
+      const p = (await fake("/__dump?table=profiles")).find((x) => x.id === me.id);
+      expect(p.level === 4.25 && p.level_source === "playtomic", `Playtomic level not saved: ${p.level}`);
+    },
+  },
+  {
+    name: "level-friendly",
+    about: "A friendly records the result but moves nobody's level; reliability still counts it",
+    async run({ page, fake, app }) {
+      const me = person("Pia"), a = person("Ron"), b = person("Sue"), c = person("Tom");
+      await seed(fake, {
+        people: [me, a, b, c],
+        games: [game(540, me, { is_competitive: false, game_time: new Date(Date.now() - 20 * 60 * 1000).toISOString() })],
+        game_players: players(540, me, a, b, c),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/540`);
+      await see(page, "Friendly: levels don’t change");
+      await page.getByRole("button", { name: "Start Match" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+      await see(page, "Enter Scores");
+      const sets = [{ team1_games: 6, team2_games: 2 }];
+      for (const who of [me, a, b, c]) {
+        await fake("/rest/v1/rpc/submit_result_entry", { p_game_id: 540, p_sets: sets, p_absent: [] }, await tokenFor(fake, who));
+      }
+      const profiles = await fake("/__dump?table=profiles");
+      for (const who of [me, a, b, c]) {
+        const p = profiles.find((x) => x.id === who.id);
+        expect(p.level === 3.5 && p.level_matches === 1, `friendly changed a level or missed reliability: ${p.level}, ${p.level_matches}`);
+      }
+      await page.goto(`${app}/players/${me.id}`);
+      await see(page, "Friendly");
+      await see(page, "From 1 confirmed match");
+    },
+  },
+  {
+    name: "discover-my-level",
+    about: "Discover starts on Around My Level and shows each game's 0–7 range",
+    async run({ page, fake, app }) {
+      const me = person("Una", { level: 2.0 }), org = person("Vic");
+      await seed(fake, {
+        people: [me, org],
+        games: [
+          game(550, org, { venue: "Easy Courts", level_min: 1.0, level_max: 2.5 }),
+          game(551, org, { venue: "Hard Courts", level_min: 4.5, level_max: 6.0 }),
+        ],
+        game_players: [...players(550, org), ...players(551, org)],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await see(page, "Easy Courts");
+      await see(page, "Level 1.0–2.5");
+      expect(!(await page.getByText("Hard Courts").isVisible().catch(() => false)), "a game far above my level was shown on Around My Level");
+      await page.getByRole("button", { name: /Around My Level/ }).click();
+      await page.getByRole("menuitemradio", { name: "All Levels" }).click();
+      await see(page, "Hard Courts");
+      await see(page, "Level 4.5–6.0");
+    },
+  },
+  {
+    name: "create-friendly-range",
+    about: "Creating a game sets a 0–7 range around your level and can be Friendly",
+    async run({ page, fake, app }) {
+      const me = person("Wes", { level: 3.2 });
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/create`);
+      await page.getByRole("button", { name: "Post" }).click();
+      await see(page, "Add the club");
+      await page.getByPlaceholder("Required").first().fill("Padel Club Dublin");
+      await page.getByPlaceholder("Required").nth(1).fill("Sandyford");
+      await page.getByRole("button", { name: "Done" }).click();
+      await page.getByLabel("Date").fill(new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10));
+      await page.getByLabel("Time").fill("19:30");
+      await page.getByLabel("Lowest level").selectOption("2.5");
+      await page.getByLabel("Highest level").selectOption("3.5");
+      await page.getByRole("button", { name: "Friendly" }).click();
+      await see(page, "nobody’s level changes");
+      await page.getByRole("button", { name: "Post" }).click();
+      await page.waitForURL(/\/games\/\d+/);
+      await see(page, "Level 2.5–3.5");
+      const g = (await fake("/__dump?table=games")).at(-1);
+      expect(g.level_min === 2.5 && g.level_max === 3.5 && g.is_competitive === false, `range or type not saved: ${JSON.stringify(g)}`);
     },
   },
 ];

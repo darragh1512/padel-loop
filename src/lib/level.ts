@@ -231,3 +231,16 @@ export function skillWordForLevel(level: number): string {
   if (level < 5) return "Advanced";
   return "Pro";
 }
+
+/** A level from the database (numeric columns can arrive as strings). */
+export function readLevel(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n >= LEVEL_MIN && n <= LEVEL_MAX ? n : null;
+}
+
+/** "Level 3.5" for lists, or null when there's no level to show. */
+export function levelLabel(value: unknown): string | null {
+  const n = readLevel(value);
+  return n == null ? null : `Level ${formatLevel(n)}`;
+}

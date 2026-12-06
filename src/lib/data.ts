@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { chunk, fetchAllRows } from "@/lib/fetchAll";
 import { isCancelled, readDuration, readGuests, readPrice, type Game, type Player } from "./types";
+import { oldGameBand, oldSkillToLevel, readLevel } from "./level";
 
 /* ── Games data for the redesigned UI ───────────────────────────
    Reuses the existing Supabase client (src/lib/supabaseClient.ts), so the
@@ -8,26 +9,24 @@ import { isCancelled, readDuration, readGuests, readPrice, type Game, type Playe
    `rowToGame` maps OUR real `games` columns to the UI `Game` type. Real data
    only: a failed or empty query returns nothing, never example games.                                                              */
 
-// Our `games` table stores skill_level as text (Beginner/Intermediate/
-// Advanced), but the design shows a numeric level range. Map each level to a
-// sensible band so the numbers render as designed.
-function levelRange(skill?: string | null): [number, number] {
-  switch ((skill ?? "").trim().toLowerCase()) {
-    case "beginner":
-      return [1.0, 2.5];
-    case "intermediate":
-      return [2.5, 3.5];
-    case "advanced":
-      return [3.5, 5.0];
-    default:
-      return [2.5, 4.0];
-  }
+// A game's 0–7 range. Games store level_min/level_max once the levels change
+// is applied; before that (or on a row an older app wrote), the old word
+// converts with the same mapping the migration uses.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function levelRange(row: any): [number, number] {
+  const min = readLevel(row.level_min);
+  const max = readLevel(row.level_max);
+  if (min != null && max != null && min <= max) return [min, max];
+  return oldGameBand(row.skill_level);
 }
 
-// A single numeric level for a player, from their text skill (band midpoint).
-function skillToLevel(skill?: string | null): number {
-  const [a, b] = levelRange(skill);
-  return Math.round(((a + b) / 2) * 10) / 10;
+// A player's 0–7 level. Before the levels change is applied the column is
+// missing, so the old word converts the way the migration will convert it.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function profileLevel(p: any): number | null {
+  if (!p) return null;
+  if ("level" in p) return readLevel(p.level);
+  return oldSkillToLevel(p.skill_level);
 }
 
 // First letters of a name → up to two initials (e.g. "Jonny K." → "JK").
@@ -53,7 +52,7 @@ async function getPlayersForGame(
   const ids = rows.map((r) => r.user_id as string);
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, name, skill_level, avatar_url")
+    .select("*") // every column, so the 0–7 level is read once it exists
     .in("id", ids);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,7 +65,7 @@ async function getPlayersForGame(
       id,
       name: p?.name ?? "Player",
       initials: initialsFrom(p?.name),
-      level: skillToLevel(p?.skill_level),
+      level: profileLevel(p),
       skill: p?.skill_level ?? null,
       isOrganiser: createdBy != null && id === createdBy,
       avatarUrl: p?.avatar_url ?? null,
@@ -86,7 +85,7 @@ export async function withNames<P extends { id: string }, Q extends { userId: st
 ): Promise<{ players: (P & Partial<Player>)[]; queue: Q[] } | null> {
   const ids = [...new Set([...players.map((p) => p.id), ...queue.map((q) => q.userId)])];
   if (ids.length === 0) return null;
-  const { data, error } = await supabase.from("profiles").select("id, name, skill_level, avatar_url").in("id", ids);
+  const { data, error } = await supabase.from("profiles").select("*").in("id", ids);
   if (error || !data) return null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const byId = new Map<string, any>(data.map((p) => [p.id as string, p]));
@@ -98,7 +97,7 @@ export async function withNames<P extends { id: string }, Q extends { userId: st
         ...p,
         name: prof.name ?? "Player",
         initials: initialsFrom(prof.name),
-        level: skillToLevel(prof.skill_level),
+        level: profileLevel(prof),
         skill: prof.skill_level ?? null,
         avatarUrl: prof.avatar_url ?? null,
         isOrganiser: createdBy != null && p.id === createdBy,
@@ -148,7 +147,7 @@ async function getPlayersForGames(
   for (let i = 0; i < userIds.length; i += 100) batches.push(userIds.slice(i, i + 100));
   const profiles = (
     await Promise.all(
-      batches.map((ids) => supabase.from("profiles").select("id, name, skill_level, avatar_url").in("id", ids)),
+      batches.map((ids) => supabase.from("profiles").select("*").in("id", ids)),
     )
   ).flatMap((r) => r.data ?? []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -169,7 +168,7 @@ async function getPlayersForGames(
       id: userId,
       name: profile?.name ?? "Player",
       initials: initialsFrom(profile?.name),
-      level: skillToLevel(profile?.skill_level),
+      level: profileLevel(profile),
       skill: profile?.skill_level ?? null,
       isOrganiser: createdBy != null && userId === createdBy,
       avatarUrl: profile?.avatar_url ?? null,
@@ -187,7 +186,7 @@ async function getPlayersForGames(
 // court fee, joined players) use sensible defaults — noted inline.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function rowToGame(row: any, players: Player[] = []): Game {
-  const [levelMin, levelMax] = levelRange(row.skill_level);
+  const [levelMin, levelMax] = levelRange(row);
   return {
     id: String(row.id),
     venue: row.venue ?? "Unknown venue",
@@ -199,6 +198,7 @@ function rowToGame(row: any, players: Player[] = []): Game {
     courtNumber: row.court_number ?? null, // null = not set (older games)
     levelMin,
     levelMax,
+    isCompetitive: row.is_competitive !== false, // missing column (older database) = competitive, as before
     format: "doubles", // not stored yet — default
     maxPlayers: row.max_players ?? 4,
     players, // real joined players (from game_players); empty list = open slots

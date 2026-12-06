@@ -127,6 +127,7 @@ export type ResultDetailParticipant = {
   hasSubmitted: boolean;
   name: string;
   avatarUrl: string | null;
+  levelChange: number | null; // 0–7 change once the result is applied; null before, or on older data
 };
 
 // One player's submitted scoresheet, in set order.
@@ -199,7 +200,7 @@ export async function getResultDetail(
   // 2. Participants for this result.
   const { data: partRows, error: partError } = await supabase
     .from("match_result_participants")
-    .select("user_id, team")
+    .select("*") // includes level_change once that column exists
     .eq("result_id", resultId);
   if (partError) {
     console.error("Could not load result participants:", partError.message);
@@ -253,6 +254,7 @@ export async function getResultDetail(
       hasSubmitted: setsByUser.has(uid),
       name: p?.name ?? "Player",
       avatarUrl: p?.avatar_url ?? null,
+      levelChange: r.level_change != null ? Number(r.level_change) : null,
     };
   });
 
@@ -475,8 +477,9 @@ export type RecentResult = {
   when: string; // "Tue 3 Nov"
   venue: string | null;
   partner: { id: string; name: string } | null;
-  ratingChange: number | null; // +14 or -9; null on results from before it was saved
+  levelChange: number | null; // +0.15 or -0.09 on the 0–7 scale; null when unknown
   rated: boolean; // false for games with guests and 2-player games
+  friendly: boolean; // a friendly: recorded, but no level moved
 };
 
 // A player's latest confirmed results, newest first. Read failures return
@@ -484,14 +487,22 @@ export type RecentResult = {
 export async function getRecentResults(userId: string, limit: number): Promise<RecentResult[]> {
   const { data: mine, error } = await supabase
     .from("match_result_participants")
-    .select("*") // includes rating_change once that column exists, and still works before
+    .select("*") // includes level_change once that column exists, and still works before
     .eq("user_id", userId);
   if (error || !mine || mine.length === 0) {
     if (error) console.error("Could not load match participation:", error.message);
     return [];
   }
   const myTeam = new Map(mine.map((r) => [String(r.result_id), r.team as number]));
-  const myChange = new Map(mine.map((r) => [String(r.result_id), (r.rating_change ?? null) as number | null]));
+  // The 0–7 change once the levels change is applied; before that, the old
+  // Elo change converts the way the migration converts it (100 points = 1 level).
+  const myChange = new Map(
+    mine.map((r) => {
+      const level = r.level_change != null ? Number(r.level_change) : null;
+      const old = r.rating_change != null ? Math.round(Number(r.rating_change)) / 100 : null;
+      return [String(r.result_id), level ?? old] as const;
+    }),
+  );
 
   const { data: rows, error: rowsError } = await supabase
     .from("match_results")
@@ -509,7 +520,7 @@ export async function getRecentResults(userId: string, limit: number): Promise<R
   const [{ data: sets }, { data: people }, { data: games }] = await Promise.all([
     supabase.from("match_result_sets").select("result_id, set_number, team1_games, team2_games").in("result_id", ids).order("set_number"),
     supabase.from("match_result_participants").select("result_id, user_id, team").in("result_id", ids),
-    supabase.from("games").select("id, venue, game_time").in("id", rows.map((r) => r.game_id)),
+    supabase.from("games").select("*").in("id", rows.map((r) => r.game_id)), // * so is_competitive is read once it exists
   ]);
 
   const partnerByResult = new Map<string, string>();
@@ -542,8 +553,9 @@ export async function getRecentResults(userId: string, limit: number): Promise<R
       when: stamp ? shortDate(dublinDateKey(stamp)) : "",
       venue: (game?.venue as string | undefined) ?? null,
       partner: partnerId && partnerName ? { id: partnerId, name: partnerName } : null,
-      ratingChange: myChange.get(id) ?? null,
+      levelChange: myChange.get(id) ?? null,
       rated: row.counts_for_rating !== false,
+      friendly: game?.is_competitive === false,
     };
   });
 }

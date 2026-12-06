@@ -17,6 +17,7 @@
 //   GET  /__dump?table=x   read a table
 //   POST /__login          { email } get a session for an existing user
 
+import { applyMatch, oldGameBand, skillWordForLevel } from "../../src/lib/level.ts";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -53,8 +54,8 @@ const NUMERIC_ID = new Set([
   "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
 ]);
 const DEFAULTS = {
-  games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false }),
-  profiles: () => ({ is_admin: false, rating: null, avatar_url: null, bio: null, home_club: null, home_area: null }),
+  games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false, is_competitive: true }),
+  profiles: () => ({ is_admin: false, rating: null, avatar_url: null, bio: null, home_club: null, home_area: null, level: null, level_matches: 0, level_source: null }),
   notifications: () => ({ read: false }),
   match_results: () => ({ status: "pending", winning_team: null, confirmed_at: null, rating_applied: false, counts_for_rating: true }),
   reports: () => ({ status: "open" }),
@@ -276,6 +277,7 @@ const KNOWN_COLUMNS = new Set([
   "series_id", "is_manually_closed", "onboarded_at", "requester_id", "addressee_id", "blocker_id",
   "blocked_id", "reporter_id", "reported_id", "context", "message_id", "message_text", "reason",
   "details", "role", "archived_at", "pinned_at", "accepted_at", "terms_version", "privacy_version",
+  "level", "level_matches", "level_source", "level_min", "level_max", "is_competitive", "level_change",
 ]);
 function keyOf(tableName, row) {
   const k = KEYS[tableName] ?? ["id"];
@@ -293,6 +295,13 @@ function beforeInsert(name, row, uid) {
   }
   if (name === "profiles" && row.rating == null) {
     row.rating = BASE_RATING[(row.skill_level ?? "").toLowerCase()] ?? 1000;
+  }
+  // As the levels migration's protect trigger does: a player's own new profile
+  // never arrives with a level. (Test set-up, with no uid, can give one.)
+  if (name === "profiles" && uid) Object.assign(row, { level: null, level_matches: 0, level_source: null });
+  // As games_level_fields() does: a range from the word when none is sent.
+  if (name === "games" && (row.level_min == null || row.level_max == null)) {
+    [row.level_min, row.level_max] = oldGameBand(row.skill_level);
   }
   if (name === "game_players") {
     if (row.joined_at == null) row.joined_at = now();
@@ -403,17 +412,50 @@ const RPC = {
     db.match_result_sets = table("match_result_sets").filter((s) => !same(s.result_id, result.id));
     p_sets.forEach((s, i) => table("match_result_sets").push({ result_id: result.id, set_number: i + 1, team1_games: s.team1_games, team2_games: s.team2_games }));
     Object.assign(result, { status: "confirmed", winning_team: t1 > t2 ? 1 : 2, confirmed_at: now() });
+    // Levels, with the same maths as the migration (src/lib/level.ts).
+    const game = table("games").find((g) => same(g.id, result.game_id));
+    const competitive = game?.is_competitive !== false;
+    const levelOf = (uidOf) => Number(table("profiles").find((x) => x.id === uidOf)?.level ?? 3.5);
+    const avg = (team) => {
+      const ids = parts.filter((x) => x.team === team).map((x) => x.user_id);
+      return ids.reduce((sum, id) => sum + levelOf(id), 0) / ids.length;
+    };
+    const avgs = { 1: avg(1), 2: avg(2) };
     for (const p of parts) {
       p.attended = !(p_absent ?? []).includes(p.user_id);
       if (result.counts_for_rating) {
-        const change = p.team === result.winning_team ? 16 : -16;
-        p.rating_change = change;
         const prof = table("profiles").find((x) => x.id === p.user_id);
-        if (prof) prof.rating = (prof.rating ?? 1000) + change;
+        if (prof) {
+          const next = applyMatch({
+            level: levelOf(p.user_id),
+            matches: prof.level_matches ?? 0,
+            teamAvg: avgs[p.team],
+            oppAvg: avgs[p.team === 1 ? 2 : 1],
+            won: p.team === result.winning_team,
+            competitive,
+          });
+          p.level_change = next.change;
+          prof.level_matches = next.matches;
+          if (competitive || prof.level != null) prof.level = competitive ? next.level : prof.level;
+          if (prof.level != null && prof.level_source == null) prof.level_source = "results";
+        }
       }
       insertRows("notifications", [{ user_id: p.user_id, game_id: result.game_id, type: "result_confirmed", message: "Your match result is confirmed." }], null);
     }
     return { status: "confirmed", submitted: sheets.size, total: parts.length, winning_team: result.winning_team };
+  },
+  set_starting_level({ p_level, p_source }, uid) {
+    need(uid);
+    if (!["questionnaire", "playtomic"].includes(p_source)) throw new DbError("P0001", "Choose the questionnaire or a Playtomic level.");
+    const level = Number(p_level);
+    if (!Number.isFinite(level) || level < 0 || level > 7) throw new DbError("P0001", "A level is a number from 0 to 7.");
+    const prof = table("profiles").find((p) => p.id === uid);
+    if (!prof) throw new DbError("P0001", "We couldn't find your profile.");
+    if ((prof.level_matches ?? 0) > 0) throw new DbError("P0001", "Your level now comes from your match results, so it can't be set by hand.");
+    prof.level = Math.round(level * 100) / 100;
+    prof.level_source = p_source;
+    prof.skill_level = skillWordForLevel(prof.level);
+    return prof.level;
   },
   remove_player_from_game({ p_game_id, p_user_id }, uid) {
     need(uid);

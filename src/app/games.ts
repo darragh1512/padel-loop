@@ -532,7 +532,10 @@ export type NewGame = {
   venue: string;
   location: string;
   game_time: string; // an ISO timestamp, e.g. "2026-06-10T17:30:00+00:00"
-  skill_level: string;
+  skill_level: string; // the old word, kept in step with the range for older readers
+  level_min?: number; // 0–7 range the game is for
+  level_max?: number;
+  is_competitive?: boolean; // only competitive results move levels
   max_players: number;
   group_id?: string; // set when this game is a group proposal (phase 2 of group chats)
   recurs_weekly?: boolean; // repeat this game weekly (the database rolls it forward)
@@ -573,6 +576,12 @@ export async function createGame(
   if (game.duration_mins != null) row.duration_mins = game.duration_mins;
   if (game.court_number) row.court_number = game.court_number;
   if (game.guest_count) row.guest_count = game.guest_count;
+  // Dropped by the retry below if the levels change isn't on the database yet.
+  if (game.level_min != null && game.level_max != null) {
+    row.level_min = game.level_min;
+    row.level_max = game.level_max;
+  }
+  if (game.is_competitive != null) row.is_competitive = game.is_competitive;
 
   const insertGame = () =>
     supabase
@@ -624,6 +633,9 @@ export type GameEdits = {
   location: string;
   game_time: string; // an ISO timestamp, e.g. "2026-06-10T17:30:00+00:00"
   skill_level: string;
+  level_min?: number;
+  level_max?: number;
+  is_competitive?: boolean;
   max_players: number;
   price_per_player?: number | null; // euro PER PLAYER; null = clear the price
   duration_mins?: number | null; // game length; null = clear it
@@ -652,6 +664,11 @@ export async function updateGame(
     court_number: edits.court_number ?? null,
     guest_count: edits.guest_count ?? 0,
   };
+  if (edits.level_min != null && edits.level_max != null) {
+    row.level_min = edits.level_min;
+    row.level_max = edits.level_max;
+  }
+  if (edits.is_competitive != null) row.is_competitive = edits.is_competitive;
 
   const saveGame = () => supabase.from("games").update(row).eq("id", gameId);
 

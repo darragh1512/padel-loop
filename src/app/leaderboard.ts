@@ -6,6 +6,7 @@
 // Only CONFIRMED results count (same rule as profile stats and ratings);
 // pending and disputed results don't exist as far as this board is concerned.
 
+import { oldRatingToLevel, readLevel } from "@/lib/level";
 import { fetchAllRows } from "@/lib/fetchAll";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -19,7 +20,7 @@ export type LeaderboardRow = {
   name: string | null;
   avatar_url: string | null;
   home_club: string | null;
-  rating: number | null; // null until the ratings migration has run
+  level: number | null; // 0–7; null when the player has no level yet
   played: number; // confirmed matches only
   won: number;
 };
@@ -41,11 +42,21 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
       supabase.from("profiles").select(columns).order("id").range(from, to),
     );
 
+  // The 0–7 level once the levels change is applied; before that the old Elo
+  // rating, converted the way the migration converts it; failing both, none.
   let profiles: Record<string, unknown>[];
+  let levelOf: (pr: Record<string, unknown>) => number | null;
   try {
-    profiles = await readProfiles(`${BASE_COLUMNS}, rating`);
+    profiles = await readProfiles(`${BASE_COLUMNS}, level`);
+    levelOf = (pr) => readLevel(pr.level);
   } catch {
-    profiles = await readProfiles(BASE_COLUMNS);
+    try {
+      profiles = await readProfiles(`${BASE_COLUMNS}, rating`);
+      levelOf = (pr) => (pr.rating == null ? null : oldRatingToLevel(Number(pr.rating)));
+    } catch {
+      profiles = await readProfiles(BASE_COLUMNS);
+      levelOf = () => null;
+    }
   }
 
   if (profiles.length === 0) return [];
@@ -99,7 +110,7 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     name: (pr.name as string | null) ?? null,
     avatar_url: (pr.avatar_url as string | null) ?? null,
     home_club: (pr.home_club as string | null) ?? null,
-    rating: (pr.rating as number | null) ?? null,
+    level: levelOf(pr),
     played: played.get(pr.id as string) ?? 0,
     won: won.get(pr.id as string) ?? 0,
   }));

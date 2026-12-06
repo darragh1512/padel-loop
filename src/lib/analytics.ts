@@ -39,6 +39,7 @@ export type AnalyticsEvent =
   // ── the funnel ──
   | "signed_up"
   | "onboarding_completed"
+  | "level_set" // a starting level was saved; props: source (questionnaire / playtomic) only
   | "game_viewed"
   | "game_created"
   | "game_joined"

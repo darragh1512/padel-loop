@@ -9,7 +9,6 @@ import CreateGameSheet, { type GameToEdit } from "@/components/CreateGameSheet";
 import { getGame } from "@/lib/data";
 import { getSignedInUser } from "@/lib/session";
 import { utcToDublinInput } from "@/lib/time";
-import { skillTierOf } from "@/lib/types";
 
 export default function EditGamePage() {
   const router = useRouter();
@@ -35,7 +34,9 @@ export default function EditGamePage() {
         area: game.area ?? "",
         date,
         time,
-        level: skillTierOf(game),
+        levelMin: game.levelMin,
+        levelMax: game.levelMax,
+        competitive: game.isCompetitive,
         maxPlayers: game.maxPlayers,
         price: game.pricePerPlayer == null ? "" : String(game.pricePerPlayer),
         minutes: game.durationMins,

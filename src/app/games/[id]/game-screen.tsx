@@ -24,12 +24,13 @@ import {
   formatTimeRange,
   isCancelled,
   isFull,
-  skillTierOf,
-  tierOfPlayer,
+  gameBand,
   type Game,
   type Player,
 } from "@/lib/types";
 import { gameWhen, spotsOpenText } from "@/lib/when";
+import { formatLevelRange, gameFitsLevel, LEVEL_MAX, LEVEL_MIN } from "@/lib/level";
+import { profileLevel } from "@/lib/data";
 import type { WaitlistPlayer } from "../../games";
 import { useCreatorActions, type MenuItem } from "./creator-actions";
 import GameRoster from "./game-roster";
@@ -170,7 +171,7 @@ export default function GameScreen({
       const name = profile?.name ?? "You";
       return [
         ...basePlayers,
-        { id: userId, name, initials: initialsFrom(profile?.name), level: 0, skill: profile?.skill_level ?? null, avatarUrl: profile?.avatar_url ?? null },
+        { id: userId, name, initials: initialsFrom(profile?.name), level: profileLevel(profile), skill: profile?.skill_level ?? null, avatarUrl: profile?.avatar_url ?? null },
       ];
     }
     if (!joined && listed) return basePlayers.filter((p) => p.id !== userId);
@@ -240,8 +241,15 @@ export default function GameScreen({
     }
   }
 
-  const tier = skillTierOf(game);
-  const viewerTier = tierOfPlayer(profile?.skill_level);
+  const myLevel = profileLevel(profile);
+  const allLevels = game.levelMin <= LEVEL_MIN && game.levelMax >= LEVEL_MAX;
+  const levelTitle = allLevels ? "All Levels" : `Level ${formatLevelRange(game.levelMin, game.levelMax)} · ${gameBand(game)}`;
+  const levelSub = [
+    game.isCompetitive ? "Competitive: the result moves levels" : "Friendly: levels don’t change",
+    myLevel != null && !allLevels ? (gameFitsLevel(game, myLevel) ? "Suits your level" : "Outside your level") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const explanation = joinExplanation(control, { full, manuallyClosed: closed });
   const timeSub = [
     game.durationMins != null ? `${game.durationMins} minutes` : null,
@@ -317,7 +325,7 @@ export default function GameScreen({
             Directions
           </button>
         </Fact>
-        <Fact icon="level" title={tier} sub={viewerTier === tier ? "Matches your level" : undefined} />
+        <Fact icon="level" title={levelTitle} sub={levelSub} />
         {/* Shown ONLY when the organiser set a price. It's what one player pays,
             so no total is worked out from it. */}
         {price && <Fact icon="euro" title={`${price} per player`} sub="Split between the group" />}

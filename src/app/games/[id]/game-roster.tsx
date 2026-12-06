@@ -26,6 +26,7 @@
 // Hiding it is only the courtesy — the remove_player_from_game database
 // function is what actually refuses anyone who isn't the organiser.
 
+import { levelLabel } from "@/lib/level";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -177,7 +178,7 @@ export default function GameRoster({
                 <div className="ios-grow">
                   <div className="ios-bd">{p.name}</div>
                   <div className="ios-fn ios-sec">
-                    {[p.isOrganiser ? "Organiser" : null, p.skill].filter(Boolean).join(" · ")}
+                    {[p.isOrganiser ? "Organiser" : null, levelLabel(p.level)].filter(Boolean).join(" · ")}
                   </div>
                 </div>
               </Link>

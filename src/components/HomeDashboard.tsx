@@ -16,7 +16,9 @@ import NotificationBell from "@/components/NotificationBell";
 import { openDirections } from "@/lib/directions";
 import { getSignedInUser } from "@/lib/session";
 import { getGame, initialsFrom, loadGames } from "@/lib/data";
-import { isFull, slotsLeft, skillTierOf, tierOfPlayer, type Game } from "@/lib/types";
+import { isFull, slotsLeft, type Game } from "@/lib/types";
+import { gameFitsLevel } from "@/lib/level";
+import { profileLevel } from "@/lib/data";
 import { gameWhen, longDate, spotsOpenText } from "@/lib/when";
 import { getJoinedOrCreatedGameIds, getUpcomingGamesFor } from "@/app/games";
 import { getProfile, type Profile } from "@/app/profiles";
@@ -25,11 +27,10 @@ const NEARBY_ROWS = 3;
 
 /* Games the player can really take a spot in: not theirs already, not full and
    not closed. Their own level comes first, and each group is soonest first. */
-function pickNearby(games: Game[], excluded: Set<string>, skill?: string | null): Game[] {
-  const tier = tierOfPlayer(skill);
+function pickNearby(games: Game[], excluded: Set<string>, level: number | null): Game[] {
   return games
     .filter((g) => !excluded.has(g.id) && !isFull(g) && !g.isManuallyClosed)
-    .map((game, order) => ({ game, order, rank: tier && skillTierOf(game) === tier ? 0 : 1 }))
+    .map((game, order) => ({ game, order, rank: level != null && gameFitsLevel(game, level) ? 0 : 1 }))
     .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .slice(0, NEARBY_ROWS)
     .map((x) => x.game);
@@ -264,7 +265,7 @@ export default function HomeDashboard() {
         setUserId(uid);
         setProfile(me);
         setNextGame(next);
-        const near = pickNearby(games, new Set(own), me?.skill_level);
+        const near = pickNearby(games, new Set(own), profileLevel(me));
         setNearby(near);
         lastHome = { userId: uid, profile: me, nextGame: next, nearby: near, today: longDate() };
         setFailed(false);

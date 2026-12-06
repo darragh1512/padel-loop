@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AuthHeader, { useAuthSearch } from "@/components/AuthHeader";
 import Icon from "@/components/ios/Icon";
-import SkillLevelPicker from "@/components/SkillLevelPicker";
 import { capture, identify } from "@/lib/analytics";
 import { authErrorText, checkEmail, MIN_PASSWORD } from "@/lib/formChecks";
 import { connectWithInviter } from "@/lib/invite";
@@ -42,7 +41,6 @@ export default function SignupPage() {
   const search = useAuthSearch();
 
   const [name, setName] = useState("");
-  const [skillLevel, setSkillLevel] = useState("Beginner");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -58,11 +56,10 @@ export default function SignupPage() {
       const saved = sessionStorage.getItem(DRAFT_KEY);
       if (!saved) return;
       sessionStorage.removeItem(DRAFT_KEY);
-      const draft = JSON.parse(saved) as { name?: string; skillLevel?: string; email?: string };
+      const draft = JSON.parse(saved) as { name?: string; email?: string };
       // Read after loading, because storage only exists in the browser.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (draft.name) setName(draft.name);
-      if (draft.skillLevel) setSkillLevel(draft.skillLevel);
       if (draft.email) setEmail(draft.email);
     } catch {
       // Storage can be unavailable, for example in private browsing. The form just starts empty.
@@ -71,7 +68,7 @@ export default function SignupPage() {
 
   function saveDraft() {
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, skillLevel, email }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, email }));
     } catch {
       // As above: they'd retype it, which is no worse than without this.
     }
@@ -123,7 +120,8 @@ export default function SignupPage() {
     }
 
     if (userId) {
-      await createProfile(userId, { name: name.trim(), skill_level: skillLevel });
+      // No level here: the welcome screen's questions set it.
+      await createProfile(userId, { name: name.trim() });
       // They can only get here with the box ticked — record it as evidence.
       await recordTermsAcceptance();
       // The welcome email. Not awaited: it must never hold up sign-up, and it
@@ -191,11 +189,6 @@ export default function SignupPage() {
             />
           </label>
         </div>
-
-        <div className="ios-sect" style={{ marginTop: 18 }}>
-          <h2 className="ios-t3">Your Level</h2>
-        </div>
-        <SkillLevelPicker value={skillLevel} onChange={setSkillLevel} />
 
         {/* Directly above the button, so agreeing is a deliberate act at the
             moment of signing up — the button stays disabled until it's ticked. */}

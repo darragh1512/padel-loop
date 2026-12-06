@@ -1,17 +1,19 @@
 "use client";
 
-// Editing your own profile: photo, name, level, home club, home area and bio.
+// Editing your own profile: photo, name, home club, home area and bio. The
+// level shows here but isn't edited: the level questions set it, then results.
 //
 // A new photo uploads as soon as it's picked but only reaches your profile when
 // you save. Removing a photo is immediate, so it asks first.
 
 import { useCallback, useRef, useState } from "react";
 import Alert from "@/components/ios/Alert";
-import Icon from "@/components/ios/Icon";
 import Monogram from "@/components/ios/Monogram";
 import Sheet, { useSheetClosing } from "@/components/ios/Sheet";
 import { publishAvatarChange } from "@/lib/avatarBus";
-import { removeAvatar, savePlayerProfile, SKILL_LEVELS, uploadAvatar, type Profile } from "@/app/profiles";
+import { removeAvatar, savePlayerProfile, uploadAvatar, type Profile } from "@/app/profiles";
+import { formatLevel } from "@/lib/level";
+import { profileLevel } from "@/lib/data";
 
 // Phone photos are usually 2 to 5 MB; anything far bigger is likely a mistake.
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -27,7 +29,6 @@ export default function EditProfileSheet({
 }) {
   const playerId = profile.id;
   const [name, setName] = useState(profile.name ?? "");
-  const [skill, setSkill] = useState<string>(profile.skill_level || SKILL_LEVELS[0]);
   const [club, setClub] = useState(profile.home_club ?? "");
   const [area, setArea] = useState(profile.home_area ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -112,14 +113,13 @@ export default function EditProfileSheet({
     setError(null);
     const result = await savePlayerProfile(playerId, {
       name: name.trim(),
-      skill_level: skill,
       home_club: club,
       home_area: area,
       bio,
       avatar_url: photo,
     });
     if ("ok" in result) {
-      onChanged({ name: name.trim(), skill_level: skill, home_club: club, home_area: area, bio, avatar_url: photo });
+      onChanged({ name: name.trim(), home_club: club, home_area: area, bio, avatar_url: photo });
       // A newly uploaded photo only reaches the database here.
       publishAvatarChange({ userId: playerId, avatarUrl: photo });
       close();
@@ -211,23 +211,10 @@ export default function EditProfileSheet({
             onChange={(e) => edited(setName)(e.target.value)}
           />
         </label>
-        <label className="ios-row ios-sheet-row" style={{ "--ios-inset": "16px" } as React.CSSProperties}>
+        <div className="ios-row ios-sheet-row" style={{ "--ios-inset": "16px" } as React.CSSProperties}>
           <span className="ios-bd ios-grow">Level</span>
-          <span className="ios-bd ios-sec">{skill}</span>
-          <span className="ios-chev">
-            <Icon name="updown" size={15} />
-          </span>
-          <select
-            className="ios-native-over"
-            aria-label="Level"
-            value={skill}
-            onChange={(e) => edited(setSkill)(e.target.value)}
-          >
-            {SKILL_LEVELS.map((level) => (
-              <option key={level}>{level}</option>
-            ))}
-          </select>
-        </label>
+          <span className="ios-bd ios-sec">{formatLevel(profileLevel(profile))}</span>
+        </div>
         <label className="ios-row ios-sheet-row" style={{ "--ios-inset": "16px" } as React.CSSProperties}>
           <span className="ios-bd" style={{ whiteSpace: "nowrap" }}>Home Club</span>
           <input

@@ -22,7 +22,9 @@ import Monogram from "@/components/ios/Monogram";
 import PlayerQRCode from "@/components/PlayerQRCode";
 import QRScanner from "@/components/QRScanner";
 import ReportDialog from "@/components/ReportDialog";
-import { withPlayers } from "@/lib/data";
+import { profileLevel, withPlayers } from "@/lib/data";
+import LevelSetup, { type LevelChoice } from "@/components/LevelSetup";
+import { formatLevel, reliabilityFrom } from "@/lib/level";
 import { previousPath } from "@/lib/navMemory";
 import { getSignedInUser } from "@/lib/session";
 import type { Game as GameCardData } from "@/lib/types";
@@ -37,7 +39,7 @@ import {
   type PlayerMatchStats,
   type RecentResult,
 } from "../../match-results";
-import { getProfile, type Profile } from "../../profiles";
+import { getProfile, setStartingLevel, type Profile } from "../../profiles";
 import { shareInvite } from "@/lib/invite";
 
 const UPCOMING_ROWS = 2;
@@ -56,9 +58,9 @@ function extractPlayerId(scanned: string): string | null {
   }
 }
 
-/* The rating the player last saw, so a change only rolls once. */
+/* The level the player last saw, so a change only rolls once. */
 function seenRatingKey(id: string) {
-  return `rating-seen:${id}`;
+  return `level-seen:${id}`;
 }
 function readSeenRating(id: string): number | null {
   try {
@@ -77,11 +79,19 @@ function writeSeenRating(id: string, rating: number) {
 }
 
 /* Digits roll from the old number to the new one: 300 ms, easing out. */
-function RollingNumber({ from, to }: { from: number | null; to: number }) {
-  const format = (n: number) => n.toLocaleString("en-IE");
+function RollingNumber({
+  from,
+  to,
+  format = (n: number) => n.toLocaleString("en-IE"),
+}: {
+  from: number | null;
+  to: number;
+  format?: (n: number) => string;
+}) {
   const next = format(to);
   if (from == null || from === to) return <>{next}</>;
   const old = format(from).padStart(next.length, " ");
+  if (old === next) return <>{next}</>;
   return (
     <span className="ios-roll" aria-label={next}>
       {[...next].map((char, i) =>
@@ -193,6 +203,47 @@ function SubPage({ title, onBack, children }: { title: string; onBack: () => voi
       </h1>
       {children}
     </PageShell>
+  );
+}
+
+function LevelPage({
+  onBack,
+  onSaved,
+}: {
+  onBack: () => void;
+  onSaved: (level: number, source: LevelChoice["source"]) => void;
+}) {
+  const [choice, setChoice] = useState<LevelChoice | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    if (!choice || saving) return;
+    setSaving(true);
+    setError(null);
+    const result = await setStartingLevel(choice.level, choice.source);
+    setSaving(false);
+    if ("error" in result) setError(result.error);
+    else onSaved(result.level, choice.source);
+  }
+
+  return (
+    <SubPage title="Your Level" onBack={onBack}>
+      <p className="ios-sh ios-sec" style={{ margin: "4px 32px 14px" }}>
+        Levels go from 0 to 7, like Playtomic. This sets where you start; after your first counted match, only results move it.
+      </p>
+      <LevelSetup onChange={setChoice} />
+      {error && (
+        <div className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 32px 0" }}>
+          {error}
+        </div>
+      )}
+      <div style={{ display: "flex", margin: "16px 16px 24px" }}>
+        <button type="button" className="ios-wide-btn" data-tone="fill" disabled={!choice || saving} aria-busy={saving || undefined} onClick={save}>
+          {saving ? "Saving…" : "Save My Level"}
+        </button>
+      </div>
+    </SubPage>
   );
 }
 
@@ -360,7 +411,7 @@ export default function PlayerProfilePage() {
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [page, setPage] = useState<"profile" | "badges" | "code">("profile");
+  const [page, setPage] = useState<"profile" | "badges" | "code" | "level">("profile");
   const [ratingFrom, setRatingFrom] = useState<number | null>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const profileScroll = useRef(0);
@@ -415,9 +466,10 @@ export default function PlayerProfilePage() {
       setActivity(hist);
       setConnected(isConn);
       setBlocked(viewerBlocked);
-      if (viewerId === playerId && loaded?.rating != null) {
+      const loadedLevel = profileLevel(loaded);
+      if (viewerId === playerId && loadedLevel != null) {
         const seen = readSeenRating(playerId);
-        if (seen != null && seen !== loaded.rating) setRatingFrom(seen);
+        if (seen != null && seen !== loadedLevel) setRatingFrom(seen);
       }
       setLoading(false);
     })();
@@ -444,20 +496,20 @@ export default function PlayerProfilePage() {
     });
   }, [loading, failed, playerId, currentUserId, profile, upcoming, results, blockedIds, matchStats, activity, connCount, connected, blocked]);
 
-  // Remember the rating once it has been shown, so the same change never rolls twice.
+  // Remember the level once it has been shown, so the same change never rolls twice.
+  const shownLevel = profileLevel(profile);
   useEffect(() => {
-    if (!isOwner || profile?.rating == null) return;
-    const rating = profile.rating;
-    const timer = setTimeout(() => writeSeenRating(playerId, rating), 1000);
+    if (!isOwner || shownLevel == null) return;
+    const timer = setTimeout(() => writeSeenRating(playerId, shownLevel), 1000);
     return () => clearTimeout(timer);
-  }, [isOwner, playerId, profile?.rating]);
+  }, [isOwner, playerId, shownLevel]);
 
   // Badges and My Code start at their top; coming back returns to the same place.
   useLayoutEffect(() => {
     window.scrollTo(0, page === "profile" ? profileScroll.current : 0);
   }, [page]);
 
-  function openPage(next: "badges" | "code") {
+  function openPage(next: "badges" | "code" | "level") {
     profileScroll.current = window.scrollY;
     setPage(next);
   }
@@ -598,10 +650,25 @@ export default function PlayerProfilePage() {
 
   if (page === "badges") return <BadgesPage badges={badges} onBack={() => setPage("profile")} />;
   if (page === "code" && isOwner) return <CodePage playerId={playerId} name={name} onBack={() => setPage("profile")} />;
+  if (page === "level" && isOwner)
+    return (
+      <LevelPage
+        onBack={() => setPage("profile")}
+        onSaved={(level, source) => {
+          setProfile((p) => (p ? { ...p, level, level_source: source } : p));
+          setPage("profile");
+        }}
+      />
+    );
 
   const club = [profile.home_club, profile.home_area].filter(Boolean).join(", ");
-  const subtitle = [profile.skill_level || "Unrated", club].filter(Boolean).join(" · ");
-  const change = ratingFrom != null && profile.rating != null ? profile.rating - ratingFrom : 0;
+  const level = shownLevel;
+  const levelMatches = profile.level_matches ?? 0;
+  const levelReliability = reliabilityFrom(levelMatches);
+  // The level can be set by hand only until the first counted match.
+  const canSetLevel = isOwner && levelMatches === 0;
+  const subtitle = [level != null ? `Level ${formatLevel(level)}` : "Level not set", club].filter(Boolean).join(" · ");
+  const change = ratingFrom != null && level != null ? Math.round((level - ratingFrom) * 100) / 100 : 0;
 
   // Spelled out whenever there is no number, so a blank never reads as a bad
   // score: attendance is only recorded on results confirmed since it was added.
@@ -712,13 +779,13 @@ export default function PlayerProfilePage() {
 
       <div className="ios-card" style={{ marginTop: 14, padding: "12px 0", display: "flex" }}>
         <Stat
-          value={profile.rating != null ? <RollingNumber from={ratingFrom} to={profile.rating} /> : "—"}
-          label="Rating"
+          value={level != null ? <RollingNumber from={ratingFrom} to={level} format={formatLevel} /> : "—"}
+          label="Level"
           extra={
             change !== 0 && (
               <span className={change > 0 ? "ios-rating-change ios-acc ios-sb" : "ios-rating-change ios-sb"}>
                 {" "}
-                {change > 0 ? `+${change}` : `−${Math.abs(change)}`}
+                {change > 0 ? `+${change.toFixed(2)}` : `−${Math.abs(change).toFixed(2)}`}
               </span>
             )
           }
@@ -728,6 +795,48 @@ export default function PlayerProfilePage() {
         <div style={{ width: 0.5, background: "var(--ios-sep)", margin: "6px 0" }} />
         <Stat value={matchStats.won.toLocaleString("en-IE")} label="Won" />
       </div>
+
+      {level != null ? (
+        <div className="ios-card" style={{ marginTop: 10, padding: "12px 16px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+            <span className="ios-sh">Level Reliability</span>
+            <span className="ios-sh ios-sb">{levelReliability}%</span>
+          </div>
+          <div
+            className="ios-level-meter"
+            role="progressbar"
+            aria-label="Level reliability"
+            aria-valuenow={levelReliability}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            style={{ marginTop: 6 }}
+          >
+            <i style={{ width: `${levelReliability}%` }} />
+          </div>
+          <div className="ios-fn ios-sec" style={{ marginTop: 6 }}>
+            {levelMatches === 0
+              ? "Rises with every confirmed match. New levels move quickly, then settle."
+              : `From ${levelMatches} confirmed ${levelMatches === 1 ? "match" : "matches"}. The higher it is, the less one result moves the level.`}
+          </div>
+          {canSetLevel && (
+            <button type="button" className="ios-text-btn ios-cl ios-acc ios-md" style={{ marginTop: 6, padding: 0 }} onClick={() => openPage("level")}>
+              Redo the Level Questions
+            </button>
+          )}
+        </div>
+      ) : canSetLevel ? (
+        <div className="ios-card" style={{ marginTop: 10, padding: "14px 16px" }}>
+          <div className="ios-hl">Set Your Level</div>
+          <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>
+            Six quick questions, or your Playtomic level, so you see games that suit you.
+          </div>
+          <div style={{ display: "flex", marginTop: 12 }}>
+            <button type="button" className="ios-wide-btn" data-tone="fill" onClick={() => openPage("level")}>
+              Set Your Level
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {!isOwner && (
         <div style={{ display: "flex", margin: "12px 16px 0" }}>
@@ -785,11 +894,17 @@ export default function PlayerProfilePage() {
                       {[result.when, result.venue, partner && `with ${partner}`].filter(Boolean).join(" · ")}
                     </div>
                   </div>
-                  {!result.rated && <div className="ios-fn ios-sec">Not rated</div>}
-                  {result.rated && result.ratingChange != null && result.ratingChange !== 0 && (
-                    <div className={result.won ? "ios-sh ios-md" : "ios-sh ios-md ios-sec"}>
-                      {result.ratingChange > 0 ? `+${result.ratingChange}` : `−${Math.abs(result.ratingChange)}`}
-                    </div>
+                  {!result.rated ? (
+                    <div className="ios-fn ios-sec">Not rated</div>
+                  ) : result.friendly ? (
+                    <div className="ios-fn ios-sec">Friendly</div>
+                  ) : (
+                    result.levelChange != null &&
+                    result.levelChange !== 0 && (
+                      <div className={result.won ? "ios-sh ios-md" : "ios-sh ios-md ios-sec"}>
+                        {result.levelChange > 0 ? `+${result.levelChange.toFixed(2)}` : `−${Math.abs(result.levelChange).toFixed(2)}`}
+                      </div>
+                    )
                   )}
                 </div>
               );

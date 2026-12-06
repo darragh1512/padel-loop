@@ -1,5 +1,5 @@
 "use client";
-// Leaderboard (/leaderboard): players ranked by earned rating or by wins, on
+// Leaderboard (/leaderboard): players ranked by level (0–7) or by wins, on
 // confirmed matches only. Anyone under RANKED_MIN_MATCHES isn't ranked yet and
 // sits in their own list below rather than being hidden.
 
@@ -12,9 +12,10 @@ import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import Monogram from "@/components/ios/Monogram";
 import PageTitle from "@/components/ios/PageTitle";
 import { getSignedInUser } from "@/lib/session";
+import { formatLevel } from "@/lib/level";
 import { getLeaderboard, RANKED_MIN_MATCHES, type LeaderboardRow } from "../leaderboard";
 
-type View = "rating" | "wins";
+type View = "level" | "wins";
 
 // One line on the board. Rank is null for players who aren't ranked yet.
 function BoardRow({
@@ -45,7 +46,7 @@ function BoardRow({
       </div>
       {rank != null && (
         <span className="ios-hl" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {view === "rating" ? (row.rating ?? "–") : row.won}
+          {view === "level" ? (row.level != null ? formatLevel(row.level) : "–") : row.won}
         </span>
       )}
       <span className="ios-chev">
@@ -62,7 +63,7 @@ export default function LeaderboardPage() {
   const [attempt, setAttempt] = useState(0);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
-  const [view, setView] = useState<View>("rating");
+  const [view, setView] = useState<View>("level");
   const [club, setClub] = useState<string | null>(null); // null = all clubs
 
   useEffect(() => {
@@ -101,18 +102,18 @@ export default function LeaderboardPage() {
 
   const filtered = club ? rows.filter((r) => r.home_club === club) : rows;
 
-  // Rating ties break on wins and vice versa. The unranked list sorts by how
+  // Level ties break on wins and vice versa. The unranked list sorts by how
   // close each player is to being ranked.
   const ranked = filtered
     .filter((r) => r.played >= RANKED_MIN_MATCHES)
     .sort((a, b) =>
-      view === "rating"
-        ? (b.rating ?? 0) - (a.rating ?? 0) || b.won - a.won
-        : b.won - a.won || (b.rating ?? 0) - (a.rating ?? 0),
+      view === "level"
+        ? (b.level ?? -1) - (a.level ?? -1) || b.won - a.won
+        : b.won - a.won || (b.level ?? -1) - (a.level ?? -1),
     );
   const unranked = filtered
     .filter((r) => r.played < RANKED_MIN_MATCHES)
-    .sort((a, b) => b.played - a.played || (b.rating ?? 0) - (a.rating ?? 0));
+    .sort((a, b) => b.played - a.played || (b.level ?? -1) - (a.level ?? -1));
 
   return (
     <main className="ios">
@@ -140,8 +141,8 @@ export default function LeaderboardPage() {
       ) : (
         <>
           <div className="ios-seg" role="group" aria-label="Rank by" style={{ margin: "10px 16px 0" }}>
-            <button type="button" aria-pressed={view === "rating"} onClick={() => setView("rating")}>
-              Rating
+            <button type="button" aria-pressed={view === "level"} onClick={() => setView("level")}>
+              Level
             </button>
             <button type="button" aria-pressed={view === "wins"} onClick={() => setView("wins")}>
               Wins

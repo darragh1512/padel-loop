@@ -23,11 +23,15 @@ import { markJustPosted } from "@/lib/justPosted";
 import { previousPath } from "@/lib/navMemory";
 import { getSignedInUser } from "@/lib/session";
 import { dublinDateKey, dublinToUtc } from "@/lib/time";
-import { parsePriceInput, tierOfPlayer } from "@/lib/types";
+import { parsePriceInput } from "@/lib/types";
+import { formatLevel, levelBand, LEVEL_MAX, LEVEL_MIN } from "@/lib/level";
+import { profileLevel } from "@/lib/data";
 import { shortDate } from "@/lib/when";
 import { capture } from "@/lib/analytics";
 
-const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+// Level choices in half steps, 0.0 to 7.0.
+const LEVEL_STEPS = Array.from({ length: 15 }, (_, i) => i / 2);
+const half = (n: number) => Math.min(LEVEL_MAX, Math.max(LEVEL_MIN, Math.round(n * 2) / 2));
 const LENGTHS = [60, 90, 120];
 const DAY_MS = 86_400_000;
 
@@ -37,7 +41,9 @@ export type GameToEdit = {
   area: string;
   date: string; // YYYY-MM-DD on the Dublin clock
   time: string; // HH:mm on the Dublin clock
-  level: string;
+  levelMin: number;
+  levelMax: number;
+  competitive: boolean;
   maxPlayers: number;
   price: string;
   minutes: number | null;
@@ -55,7 +61,9 @@ type Form = {
   guests: number;
   minutes: number | null;
   court: string;
-  level: string;
+  levelMin: number;
+  levelMax: number;
+  competitive: boolean;
   price: string;
   weekly: boolean;
 };
@@ -106,7 +114,9 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
     guests: editing?.guests ?? 0,
     minutes: editing ? editing.minutes : 90,
     court: editing?.court ?? "",
-    level: editing?.level ?? "Intermediate",
+    levelMin: editing?.levelMin ?? 2.5,
+    levelMax: editing?.levelMax ?? 4,
+    competitive: editing?.competitive ?? true,
     price: editing?.price ?? "",
     weekly: false,
   }));
@@ -155,7 +165,11 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
       setForm((f) => ({
         ...f,
         date: f.date || tomorrow,
-        level: tierOfPlayer(me?.skill_level) ?? f.level,
+        // Around the organiser's own level, a level wide.
+        ...(() => {
+          const mine = profileLevel(me);
+          return mine == null ? {} : { levelMin: half(mine - 0.5), levelMax: half(mine + 0.5) };
+        })(),
         venue: f.venue || club,
         area: f.area || seen.get(club)?.area || "",
       }));
@@ -204,7 +218,10 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
       venue: form.venue.trim(),
       location: form.area.trim(),
       game_time,
-      skill_level: form.level,
+      skill_level: levelBand((form.levelMin + form.levelMax) / 2),
+      level_min: form.levelMin,
+      level_max: form.levelMax,
+      is_competitive: form.competitive,
       max_players: form.size,
       price_per_player: price.value,
       duration_mins: form.minutes,
@@ -447,22 +464,54 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
                   />
                 </label>
 
-                <label className="ios-row ios-sheet-row">
+                <div className="ios-row ios-sheet-row">
                   <span className="ios-rico"><Icon name="level" size={22} /></span>
                   <span className="ios-bd ios-grow">Level</span>
-                  <span className="ios-bd ios-sec">{form.level}</span>
-                  <span className="ios-chev"><Icon name="updown" size={15} /></span>
-                  <select
-                    className="ios-native-over"
-                    aria-label="Level"
-                    value={form.level}
-                    onChange={(e) => change({ level: e.target.value })}
-                  >
-                    {LEVELS.map((level) => (
-                      <option key={level}>{level}</option>
-                    ))}
-                  </select>
-                </label>
+                  <label className="ios-dpill">
+                    {formatLevel(form.levelMin)}
+                    <select
+                      aria-label="Lowest level"
+                      value={form.levelMin}
+                      onChange={(e) => {
+                        const levelMin = Number(e.target.value);
+                        change({ levelMin, levelMax: Math.max(levelMin, form.levelMax) });
+                      }}
+                    >
+                      {LEVEL_STEPS.map((n) => (
+                        <option key={n} value={n}>{formatLevel(n)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="ios-bd ios-sec" aria-hidden>to</span>
+                  <label className="ios-dpill">
+                    {formatLevel(form.levelMax)}
+                    <select
+                      aria-label="Highest level"
+                      value={form.levelMax}
+                      onChange={(e) => {
+                        const levelMax = Number(e.target.value);
+                        change({ levelMax, levelMin: Math.min(levelMax, form.levelMin) });
+                      }}
+                    >
+                      {LEVEL_STEPS.map((n) => (
+                        <option key={n} value={n}>{formatLevel(n)}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="ios-row ios-sheet-row">
+                  <span className="ios-rico"><Icon name="trophy" size={22} /></span>
+                  <span className="ios-bd ios-grow">Type</span>
+                  <div className="ios-seg" role="group" aria-label="Game type" style={{ width: 196 }}>
+                    <button type="button" aria-pressed={!form.competitive} onClick={() => change({ competitive: false })}>
+                      Friendly
+                    </button>
+                    <button type="button" aria-pressed={form.competitive} onClick={() => change({ competitive: true })}>
+                      Competitive
+                    </button>
+                  </div>
+                </div>
 
                 <label className="ios-row ios-sheet-row">
                   <span className="ios-rico"><Icon name="euro" size={22} /></span>
@@ -494,9 +543,11 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
                     ? "Guests hold a spot but aren’t on the app. If one joins, lower the number so nobody is counted twice."
                     : editing
                     ? "Players see your changes straight away."
-                    : groupId
-                      ? "Only your group will see this."
-                      : "Nearby players at this level will see it right away."}
+                    : !form.competitive
+                      ? "Friendly: the result is recorded, but nobody’s level changes."
+                      : groupId
+                        ? "Only your group will see this. The result will move players’ levels."
+                        : "Nearby players at this level will see it. The result will move players’ levels."}
                 </div>
               )}
             </div>

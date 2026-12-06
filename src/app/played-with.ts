@@ -64,7 +64,7 @@ export async function getPlayedWithSuggestions(userId: string, limit = 8): Promi
   // 5. Their names and pictures. Anyone whose profile has gone is skipped.
   const { data: profiles, error: profileError } = await supabase
     .from("profiles")
-    .select("id, name, skill_level, home_club, avatar_url")
+    .select("*") // every column, so the level shows once that change is applied
     .in("id", candidates.map(([id]) => id));
   if (profileError) throw new Error(profileError.message);
   const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
@@ -75,6 +75,7 @@ export async function getPlayedWithSuggestions(userId: string, limit = 8): Promi
       id,
       name: (p.name as string | null) ?? null,
       skill_level: (p.skill_level as string | null) ?? null,
+      level: (p.level as number | string | null | undefined) ?? null,
       home_club: (p.home_club as string | null) ?? null,
       avatar_url: (p.avatar_url as string | null) ?? null,
       gamesTogether,

@@ -1,7 +1,6 @@
 // Checks 20261206100000_levels_0_to_7.sql in an in-memory Postgres (PGlite).
 // Never touches the live database. Run: node tests/sql/levels-check.mjs
 import { PGlite } from "@electric-sql/pglite";
-import fs from "node:fs";
 import assert from "node:assert/strict";
 import { applyMatch } from "../../src/lib/level.ts";
 import { baseSchema, readMigration, withoutFingerprintCheck } from "./base-schema.mjs";

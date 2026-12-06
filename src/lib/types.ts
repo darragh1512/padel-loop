@@ -1,11 +1,12 @@
 import { APP_TIME_ZONE, dublinDateKey } from "@/lib/time";
+import { levelBand, type LevelBand } from "@/lib/level";
 
 export type Player = {
   id: string;
   name: string;
   initials: string;
-  level: number;
-  skill?: string | null; // their own level in words, e.g. "Intermediate"
+  level: number | null;      // 0–7 level; null = not set yet
+  skill?: string | null; // the old level word, kept only for older data
   gamesPlayed?: number;
   isOrganiser?: boolean;
   avatarUrl?: string | null; // uploaded photo URL, if they've set one
@@ -20,8 +21,9 @@ export type Game = {
   startsAt: string;          // ISO timestamp
   durationMins: number | null; // how long it runs; null = not set (older games)
   courtNumber: string | null; // e.g. "3"; null = not set (older games)
-  levelMin: number;
+  levelMin: number;          // 0–7, the range the game is for
   levelMax: number;
+  isCompetitive: boolean;    // competitive results move levels; friendlies don't
   format: "doubles" | "singles" | "open";
   maxPlayers: number;
   players: Player[];
@@ -123,36 +125,15 @@ export function formatPrice(value: number | null | undefined): string | null {
 }
 
 
-// Which skill tier a game belongs to, worked out from its level band
-// (Beginner 1.0–2.5, Intermediate 2.5–3.5, Advanced 3.5–5.0). Used by the
-// Level filter chip.
-export const skillTierOf = (g: Game): "Beginner" | "Intermediate" | "Advanced" => {
-  if (g.levelMax <= 2.5) return "Beginner";
-  if (g.levelMin >= 3.5) return "Advanced";
-  return "Intermediate";
-};
+// Which band a game sits in, from the middle of its 0–7 range. Used for the
+// short "Beginner" / "Intermediate" / "Advanced" word next to a range.
+export const gameBand = (g: Game): LevelBand => levelBand((g.levelMin + g.levelMax) / 2);
 
 // Guests from the database. A missing column (before the migration runs) or an
 // unreadable value means none.
 export function readGuests(value: unknown): number {
   const n = Number(value ?? 0);
   return Number.isInteger(n) && n > 0 ? n : 0;
-}
-
-// A player's own level, in the three bands games are listed under.
-export function tierOfPlayer(skill?: string | null): "Beginner" | "Intermediate" | "Advanced" | null {
-  switch ((skill ?? "").trim().toLowerCase()) {
-    case "beginner":
-    case "improver":
-      return "Beginner";
-    case "intermediate":
-      return "Intermediate";
-    case "advanced":
-    case "pro":
-      return "Advanced";
-    default:
-      return null;
-  }
 }
 
 // Game length from the database. A missing column (before the migration runs)

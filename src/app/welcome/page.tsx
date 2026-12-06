@@ -1,7 +1,8 @@
 "use client";
 
 // First run: three short steps, then straight into playing.
-//   1. Your game: level (pre-filled from sign-up) and where you play.
+//   1. Your game: a starting level (six questions, or a Playtomic level) and
+//      where you play.
 //   2. Your photo: optional, so other players recognise you at the club.
 //   3. Ready to play: find a game, or create one.
 //
@@ -20,13 +21,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Icon from "@/components/ios/Icon";
 import Monogram from "@/components/ios/Monogram";
-import SkillLevelPicker from "@/components/SkillLevelPicker";
+import LevelSetup, { type LevelChoice } from "@/components/LevelSetup";
 import { capture } from "@/lib/analytics";
 import { publishAvatarChange } from "@/lib/avatarBus";
 import { loadGames } from "@/lib/data";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
-import { getProfile, markOnboarded, updateProfile, uploadAvatar, SKILL_LEVELS } from "../profiles";
+import { getProfile, markOnboarded, setStartingLevel, updateProfile, uploadAvatar } from "../profiles";
 
 type Step = 1 | 2 | 3;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -38,7 +39,7 @@ export default function WelcomePage() {
   const [step, setStep] = useState<Step>(1);
   const [userId, setUserId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [skill, setSkill] = useState<string>(SKILL_LEVELS[0]);
+  const [levelChoice, setLevelChoice] = useState<LevelChoice | null>(null);
   const [club, setClub] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -72,7 +73,6 @@ export default function WelcomePage() {
 
       setUserId(uid);
       setName(profile?.name ?? "");
-      if (profile?.skill_level) setSkill(profile.skill_level);
       setClub(profile?.home_club ?? "");
       setPhoto(profile?.avatar_url ?? null);
       setLoading(false);
@@ -85,9 +85,20 @@ export default function WelcomePage() {
   // Step 1 → 2: save level and club.
   async function saveGame() {
     if (!userId || saving) return;
+    if (!levelChoice) {
+      setError("Answer all six questions, or type your Playtomic level. Or skip this for now.");
+      return;
+    }
     setSaving(true);
     setError(null);
-    const result = await updateProfile(userId, { name, skill_level: skill, home_area: club.trim() });
+    const set = await setStartingLevel(levelChoice.level, levelChoice.source);
+    if ("error" in set) {
+      setError(set.error);
+      setSaving(false);
+      return;
+    }
+    capture("level_set", { source: levelChoice.source });
+    const result = await updateProfile(userId, { name, home_area: club.trim() });
     if ("error" in result) {
       setError("Couldn’t save that. Check your connection and try again.");
       setSaving(false);
@@ -183,10 +194,10 @@ export default function WelcomePage() {
         <div className="ios-sect" style={{ marginTop: 18 }}>
           <h2 className="ios-t3">Your Level</h2>
         </div>
-        <SkillLevelPicker value={skill} onChange={setSkill} />
-        <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
-          From your sign-up. Change it if it’s not right.
+        <div className="ios-fn ios-sec" style={{ padding: "0 32px 10px" }}>
+          Levels go from 0 to 7, like Playtomic. Yours starts here, then moves with your results.
         </div>
+        <LevelSetup onChange={setLevelChoice} />
 
         <div className="ios-sect" style={{ marginTop: 18 }}>
           <h2 className="ios-t3">Where You Play</h2>

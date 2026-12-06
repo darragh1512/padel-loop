@@ -66,7 +66,7 @@ function GuestRows({ count, size }: { count: number; size: number }) {
 function UnratedNote() {
   return (
     <p className="ios-fn ios-sec" style={{ padding: "8px 16px 0" }}>
-      Not rated. Games with guests and 2-player games show in everyone’s history but don’t change ratings or the Leaderboard.
+      Not rated. Games with guests and 2-player games show in everyone’s history but don’t change levels or the Leaderboard.
     </p>
   );
 }
@@ -149,6 +149,11 @@ function Scoreboard({ detail, userId, perTeam }: { detail: ResultDetail; userId:
                     <div key={p.userId} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
                       <Monogram name={p.name} photoUrl={p.avatarUrl} size={28} />
                       <span className="ios-sh ios-clip">{p.name}</span>
+                      {detail.status === "confirmed" && p.levelChange != null && p.levelChange !== 0 && (
+                        <span className="ios-fn ios-sec" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                          {p.levelChange > 0 ? `+${p.levelChange.toFixed(2)}` : `−${Math.abs(p.levelChange).toFixed(2)}`}
+                        </span>
+                      )}
                     </div>
                   ))}
                 <GuestRows count={guestsOn(detail, team, perTeam)} size={28} />
@@ -384,7 +389,7 @@ export default function LogResult({
         <div className="ios-card" style={{ padding: 16 }}>
           <div className="ios-sh ios-sec">
             Set the teams, then each player enters the score. The result is confirmed once they all match.
-            {unrated && " This match won’t change ratings or the Leaderboard because it has guests or only 2 players."}
+            {unrated && " This match won’t change levels or the Leaderboard because it has guests or only 2 players."}
           </div>
           <div style={{ display: "flex", marginTop: 12 }}>
             <button type="button" className="ios-wide-btn" onClick={() => setSheet("start")}>
