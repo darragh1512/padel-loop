@@ -917,3 +917,12 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
 .ios-results-podium li[data-rank="1"] .ios-results-name { font-size: 20px; }
 .ios-results-pts { font-family: var(--font-display, inherit); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ios-results-podium li[data-rank="1"] .ios-results-pts { font-size: 28px; }
+
+/* ── Ladders: the place number, a disc like a court spot; the top one solid ── */
+.ios-ladder-pos {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--ios-court); color: var(--ios-court);
+  font-family: var(--font-display, inherit); font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums;
+}
+.ios-ladder-pos[data-top="true"] { background: var(--ios-court); color: #fff; }
