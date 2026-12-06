@@ -192,7 +192,8 @@ function rowToGame(row: any, players: Player[] = []): Game {
     venue: row.venue ?? "Unknown venue",
     courtLabel: row.location ?? undefined, // our "location" → the court label line
     area: row.location ?? undefined, // same location, kept separate for the Area filter
-    distanceKm: undefined, // no distance/location coordinates in our schema yet
+    distanceKm: undefined, // worked out on the phone, once the player shares their location
+    venueId: row.venue_id != null ? String(row.venue_id) : undefined, // missing column (before the venues migration) = none
     startsAt: row.game_time, // our timestamp column
     durationMins: readDuration(row.duration_mins), // null = not set (older games)
     courtNumber: row.court_number ?? null, // null = not set (older games)
@@ -266,6 +267,22 @@ export async function loadGames(): Promise<Game[]> {
   return games
     .filter((g) => isUpcoming(g) && !isCancelled(g))
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+}
+
+// A venue's upcoming open games (not group games, not cancelled), soonest
+// first, with their players. A failed read throws.
+export async function getUpcomingGamesAtVenue(venueId: string, limit = 20): Promise<Game[]> {
+  const { data, error } = await supabase
+    .from("games")
+    .select("*")
+    .eq("venue_id", venueId)
+    .gte("game_time", new Date().toISOString())
+    .is("group_id", null)
+    .order("game_time", { ascending: true })
+    .limit(limit);
+  if (error) throw error;
+  const games = await withPlayers(data ?? []);
+  return games.filter((g) => isUpcoming(g) && !isCancelled(g));
 }
 
 // Particular games with their players, in one batch. Unlike the browse lists this

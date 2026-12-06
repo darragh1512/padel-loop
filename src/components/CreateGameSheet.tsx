@@ -28,6 +28,7 @@ import { formatLevel, levelBand, LEVEL_MAX, LEVEL_MIN } from "@/lib/level";
 import { profileLevel } from "@/lib/data";
 import { shortDate } from "@/lib/when";
 import { capture } from "@/lib/analytics";
+import { courtsText, getVenues, type Venue } from "@/app/venues";
 
 // Level choices in half steps, 0.0 to 7.0.
 const LEVEL_STEPS = Array.from({ length: 15 }, (_, i) => i / 2);
@@ -38,6 +39,7 @@ const DAY_MS = 86_400_000;
 export type GameToEdit = {
   gameId: string;
   venue: string;
+  venueId: string | null;
   area: string;
   date: string; // YYYY-MM-DD on the Dublin clock
   time: string; // HH:mm on the Dublin clock
@@ -54,6 +56,7 @@ export type GameToEdit = {
 
 type Form = {
   venue: string;
+  venueId: string | null; // a listed venue, or null for a club typed in
   area: string;
   date: string;
   time: string;
@@ -105,8 +108,10 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
   const [userId, setUserId] = useState<string | null>(null);
   const [initials, setInitials] = useState("");
   const [recent, setRecent] = useState<{ venue: string; area: string }[]>([]);
+  const [venues, setVenues] = useState<Venue[]>([]);
   const [form, setForm] = useState<Form>(() => ({
     venue: editing?.venue ?? "",
+    venueId: editing?.venueId ?? null,
     area: editing?.area ?? "",
     date: editing?.date ?? "",
     time: editing?.time ?? "19:00",
@@ -150,11 +155,13 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
         return;
       }
       setUserId(data.user.id);
-      const [me, games] = await Promise.all([
+      const [me, games, listed] = await Promise.all([
         getProfile(data.user.id),
         loadGames().catch(() => []),
+        getVenues(),
       ]);
       if (!active) return;
+      setVenues(listed);
       const seen = new Map<string, { venue: string; area: string }>();
       for (const g of games) if (g.area && !seen.has(g.venue)) seen.set(g.venue, { venue: g.venue, area: g.area });
       setRecent([...seen.values()].slice(0, 6));
@@ -172,12 +179,20 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
         })(),
         venue: f.venue || club,
         area: f.area || seen.get(club)?.area || "",
+        venueId: f.venue ? f.venueId : (listed.find((v) => v.name.toLowerCase() === club.toLowerCase())?.id ?? null),
       }));
     })();
     return () => {
       active = false;
     };
   }, [router, editing]);
+
+  // Listed venues matching what's typed (all of them when nothing is), by
+  // name or area. Empty before the venues change is applied.
+  const typedClub = form.venue.trim().toLowerCase();
+  const venueMatches = venues.filter(
+    (v) => typedClub === "" || form.venueId === v.id || v.name.toLowerCase().includes(typedClub) || v.area.toLowerCase().includes(typedClub),
+  );
 
   function requestClose() {
     if (touched) setConfirmDiscard(true);
@@ -215,6 +230,7 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
       return;
     }
     const details = {
+      venue_id: form.venueId,
       venue: form.venue.trim(),
       location: form.area.trim(),
       game_time,
@@ -311,7 +327,13 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
                     autoFocus={!form.venue}
                     value={form.venue}
                     placeholder="Required"
-                    onChange={(e) => change({ venue: e.target.value })}
+                    onChange={(e) => {
+                      // Typing a different name unlinks the listed venue,
+                      // unless it is exactly a listed venue's name.
+                      const typed = e.target.value;
+                      const exact = venues.find((v) => v.name.toLowerCase() === typed.trim().toLowerCase());
+                      change(exact ? { venue: typed, venueId: exact.id, area: exact.area } : { venue: typed, venueId: null });
+                    }}
                   />
                 </label>
                 <label className="ios-row ios-sheet-row">
@@ -329,7 +351,44 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
                   {problem}
                 </div>
               )}
-              {recent.length > 0 && (
+              {venueMatches.length > 0 && (
+                <>
+                  <div className="ios-sect" style={{ marginTop: 18 }}>
+                    <h2 className="ios-t3">Padel Clubs</h2>
+                    <div className="ios-fn ios-sec">{form.venue.trim() ? `${venueMatches.length} found` : "Dublin"}</div>
+                  </div>
+                  <div className="ios-list ios-venue-list">
+                    {venueMatches.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        className="ios-row ios-toggle-row"
+                        onClick={() => {
+                          change({ venue: v.name, venueId: v.id, area: v.area });
+                          setView("form");
+                        }}
+                      >
+                        <span className="ios-grow" style={{ textAlign: "left" }}>
+                          <span className="ios-bd" style={{ display: "block" }}>{v.name}</span>
+                          <span className="ios-fn ios-sec" style={{ display: "block" }}>
+                            {v.area} · {courtsText(v)}
+                            {v.membersOnly ? " · Members" : ""}
+                          </span>
+                        </span>
+                        {form.venueId === v.id && (
+                          <span className="ios-acc">
+                            <Icon name="check" size={16} />
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
+                    Not listed? Type the club and area above.
+                  </div>
+                </>
+              )}
+              {recent.length > 0 && venueMatches.length === 0 && (
                 <>
                   <div className="ios-sect" style={{ marginTop: 18 }}>
                     <h2 className="ios-t3">Recent Clubs</h2>
@@ -341,7 +400,7 @@ export default function CreateGameSheet({ groupId, editing }: { groupId?: string
                         type="button"
                         className="ios-row ios-toggle-row"
                         onClick={() => {
-                          change({ venue: club.venue, area: club.area });
+                          change({ venue: club.venue, area: club.area, venueId: null });
                           setView("form");
                         }}
                       >

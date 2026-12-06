@@ -6,6 +6,7 @@
 // means they can still disagree about the NUMBER (that is unavoidable), but
 // never about the wording or the rules for choosing it.
 
+import { levelRangeLabel } from "@/lib/level";
 import { formatDay, formatTimeRange, isCancelled, isFull, slotsLeft, type Game } from "@/lib/types";
 
 /* The state a card is describing. Order matters: cancelled outranks
@@ -45,7 +46,7 @@ export function spotsPhrase(game: Game): string {
 /* Date · time · level · spots — the description line under the title. */
 export function shareDescription(game: Game): string {
   const when = `${formatDay(game)} · ${formatTimeRange(game)}`;
-  const level = `Level ${game.levelMin.toFixed(1)}–${game.levelMax.toFixed(1)}`;
+  const level = levelRangeLabel(game.levelMin, game.levelMax);
 
   if (shareStateOf(game) === "cancelled") {
     // Lead with the bad news; a scraper that reads only the first clause still

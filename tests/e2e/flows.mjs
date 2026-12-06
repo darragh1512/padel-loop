@@ -69,6 +69,13 @@ async function answerLevelQuestions(page, option) {
   for (let i = 0; i < n; i++) await groups.nth(i).getByRole("radio").nth(option).click();
 }
 
+// Two listed venues: one in south Dublin, one by the airport (about 18 km apart).
+const VENUES = [
+  { id: 901, slug: "house-of-padel", name: "House of Padel", address: "5 Old Belgard Road, Dublin 24", area: "Tallaght", latitude: 53.2965, longitude: -6.3745, courts: 4, setting: "indoor", members_only: false, website: "https://www.houseofpadel.co/", location_checked: false, source_url: "https://playtomic.com/clubs/house-of-padel" },
+  { id: 902, slug: "halpenny-padel", name: "Halpenny Padel", address: "Cloghran Road, Co. Dublin, K67 W611", area: "Dublin Airport", latitude: 53.438, longitude: -6.228, courts: 4, setting: "outdoor", members_only: false, website: null, location_checked: false, source_url: "https://openplay.ie/pages/padel-dublin" },
+];
+const NEAR_TALLAGHT = { latitude: 53.29, longitude: -6.36 };
+
 export const TESTS = [
   {
     name: "signup",
@@ -1092,6 +1099,106 @@ export const TESTS = [
       await see(page, "Level 2.5–3.5");
       const g = (await fake("/__dump?table=games")).at(-1);
       expect(g.level_min === 2.5 && g.level_max === 3.5 && g.is_competitive === false, `range or type not saved: ${JSON.stringify(g)}`);
+    },
+  },
+  {
+    name: "near-me",
+    about: "Discover asks for location only on a tap, then shows distance and Within 10 km",
+    async run({ page, context, fake, app, out }) {
+      const me = person("Xena"), org = person("Yuri");
+      await seed(fake, {
+        people: [me, org],
+        venues: VENUES,
+        games: [
+          game(560, org, { venue_id: 901, venue: "House of Padel", location: "Tallaght", level_min: 0, level_max: 7 }),
+          game(561, org, { venue_id: 902, venue: "Halpenny Padel", location: "Dublin Airport", level_min: 0, level_max: 7 }),
+        ],
+        game_players: [...players(560, org), ...players(561, org)],
+      });
+      await context.grantPermissions(["geolocation"]);
+      await context.setGeolocation(NEAR_TALLAGHT);
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await see(page, "See How Far Each Game Is");
+      expect(!(await page.getByText(/km · About/).first().isVisible().catch(() => false)), "distance shown before the player agreed");
+      await page.getByRole("button", { name: "Use My Location" }).click();
+      await see(page, "About 5 min drive"); // about 1 km from House of Padel
+      await see(page, "About 50 min drive"); // about 18.6 km from Halpenny
+      await page.getByRole("button", { name: "Within 10 km" }).click();
+      await see(page, "House of Padel");
+      await page.waitForTimeout(300);
+      expect(!(await page.getByText("Halpenny Padel").isVisible().catch(() => false)), "a game 18 km away passed Within 10 km");
+      await page.getByRole("button", { name: "Within 10 km" }).click();
+      await page.getByRole("button", { name: "Nearest First" }).click();
+      const names = await page.locator("article .ios-hl").allInnerTexts();
+      expect(names[0] === "House of Padel" && names[1] === "Halpenny Padel", `not nearest first: ${names.join(", ")}`);
+      await page.screenshot({ path: `${out}/near-me.png` });
+    },
+  },
+  {
+    name: "near-me-not-now",
+    about: "Saying Not Now hides the location card for good and keeps the Area filter",
+    async run({ page, fake, app }) {
+      const me = person("Zak"), org = person("Abi");
+      await seed(fake, { people: [me, org], venues: VENUES, games: [game(565, org, { venue_id: 901, venue: "House of Padel", location: "Tallaght", level_min: 0, level_max: 7 })], game_players: players(565, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await page.getByRole("button", { name: "Not Now" }).click();
+      await see(page, "House of Padel");
+      expect(!(await page.getByText("See How Far Each Game Is").isVisible()), "the card stayed after Not Now");
+      await page.getByRole("button", { name: /^Area/ }).click();
+      await page.getByRole("menuitemradio", { name: "Tallaght" }).click();
+      await see(page, "House of Padel");
+      await page.reload();
+      await see(page, "House of Padel");
+      expect(!(await page.getByText("See How Far Each Game Is").isVisible()), "the card came back after Not Now");
+    },
+  },
+  {
+    name: "venue-page",
+    about: "A venue's page opens signed out with its details, open games and a preview card",
+    async run({ page, fake, app }) {
+      const org = person("Bea");
+      await seed(fake, { people: [org], venues: VENUES, games: [game(570, org, { venue_id: 901, venue: "House of Padel", location: "Tallaght" })], game_players: players(570, org) });
+      await page.goto(`${app}/venues/house-of-padel`);
+      await see(page, "5 Old Belgard Road, Dublin 24");
+      await see(page, "4 indoor courts");
+      await see(page, "Open Games Here");
+      await see(page, "3 open");
+      const directions = await page.getByRole("link", { name: "Directions" }).getAttribute("href");
+      expect(directions.startsWith("https://www.google.com/maps/dir/") && directions.includes("House%20of%20Padel"), `bad directions link: ${directions}`);
+      const html = await (await fetch(`${app}/venues/house-of-padel`)).text();
+      expect(/property="og:image"/.test(html) && /Padel at House of Padel/.test(html), "no preview card on the venue page");
+      const img = await fetch(`${app}/venues/house-of-padel/opengraph-image`);
+      expect(img.ok && img.headers.get("content-type") === "image/png", `preview image failed: ${img.status}`);
+      await page.goto(`${app}/venues/no-such-place`);
+      await see(page, "404", 10000).catch(async () => see(page, "Not Found"));
+      // The game page links to its venue.
+      await page.goto(`${app}/games/570`);
+      await page.getByRole("link", { name: "About House of Padel" }).click();
+      await page.waitForURL(/\/venues\/901/);
+      await see(page, "Open Games Here");
+    },
+  },
+  {
+    name: "create-at-venue",
+    about: "Creating a game can pick a listed club, which links the game to the venue",
+    async run({ page, fake, app }) {
+      const me = person("Cal");
+      await seed(fake, { people: [me], venues: VENUES });
+      await logIn(page, app, me);
+      await page.goto(`${app}/create`);
+      await page.getByRole("button", { name: /^Club/ }).click();
+      // The player's home club starts typed in; a search replaces it.
+      await page.getByPlaceholder("Required").first().fill("halp");
+      await see(page, "Padel Clubs");
+      await page.getByRole("button", { name: /Halpenny Padel/ }).click();
+      await page.getByLabel("Date").fill(new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10));
+      await page.getByLabel("Time").fill("19:30");
+      await page.getByRole("button", { name: "Post" }).click();
+      await page.waitForURL(/\/games\/\d+/);
+      const g = (await fake("/__dump?table=games")).at(-1);
+      expect(String(g.venue_id) === "902" && g.location === "Dublin Airport", `venue not linked: ${JSON.stringify(g)}`);
     },
   },
 ];

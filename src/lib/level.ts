@@ -45,6 +45,12 @@ export function formatLevelRange(min: number, max: number): string {
   return `${formatLevel(min)}–${formatLevel(max)}`;
 }
 
+/** A game's range as a label: "Level 2.5–4.0", or "All Levels" for 0–7. */
+export function levelRangeLabel(min: number, max: number): string {
+  const range = formatLevelRange(min, max);
+  return range === "All levels" ? "All Levels" : `Level ${range}`;
+}
+
 /** How settled a level is, 0–100, from the number of confirmed matches. */
 export function reliabilityFrom(matches: number): number {
   if (!(matches > 0)) return 0;

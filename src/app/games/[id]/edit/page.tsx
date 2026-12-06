@@ -31,6 +31,7 @@ export default function EditGamePage() {
       setEditing({
         gameId,
         venue: game.venue,
+        venueId: game.venueId ?? null,
         area: game.area ?? "",
         date,
         time,

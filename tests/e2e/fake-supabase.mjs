@@ -278,6 +278,8 @@ const KNOWN_COLUMNS = new Set([
   "blocked_id", "reporter_id", "reported_id", "context", "message_id", "message_text", "reason",
   "details", "role", "archived_at", "pinned_at", "accepted_at", "terms_version", "privacy_version",
   "level", "level_matches", "level_source", "level_min", "level_max", "is_competitive", "level_change",
+  "venue_id", "slug", "address", "area", "latitude", "longitude", "courts", "setting", "members_only",
+  "website", "location_checked", "source_url",
 ]);
 function keyOf(tableName, row) {
   const k = KEYS[tableName] ?? ["id"];
@@ -299,6 +301,11 @@ function beforeInsert(name, row, uid) {
   // As the levels migration's protect trigger does: a player's own new profile
   // never arrives with a level. (Test set-up, with no uid, can give one.)
   if (name === "profiles" && uid) Object.assign(row, { level: null, level_matches: 0, level_source: null });
+  // As games_venue_fields() does: a game at a listed venue shows its name and area.
+  if (name === "games" && row.venue_id != null) {
+    const v = table("venues").find((x) => same(x.id, row.venue_id));
+    if (v) Object.assign(row, { venue: v.name, location: v.area });
+  }
   // As games_level_fields() does: a range from the word when none is sent.
   if (name === "games" && (row.level_min == null || row.level_max == null)) {
     [row.level_min, row.level_max] = oldGameBand(row.skill_level);

@@ -794,3 +794,47 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
 .ios-level-big { font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.5px; color: var(--ios-accent); font-variant-numeric: tabular-nums; }
 .ios-level-meter { height: 6px; border-radius: 3px; background: var(--ios-fill); overflow: hidden; }
 .ios-level-meter > i { display: block; height: 100%; border-radius: 3px; background: var(--ios-accent-fill); }
+
+/* ── Distance and location (Discover) ── */
+.ios-distance {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.ios-location-card {
+  margin: 14px 16px 0;
+  padding: 14px 16px;
+}
+.ios-location-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--ios-accent);
+  background: color-mix(in srgb, var(--ios-accent) 14%, transparent);
+}
+
+/* ── Venue page ── */
+.ios-venue-hero {
+  position: relative;
+  margin: 14px 16px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0b4a82;
+  padding: 18px 22px;
+}
+.ios-venue-hero svg { display: block; width: 100%; height: auto; }
+.ios-venue-court { fill: #1262a8; }
+.ios-venue-hero-note {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.28);
+}

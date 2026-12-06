@@ -159,3 +159,10 @@ test("a game fits a level inside its range, with half a level either side", () =
   assert.equal(gameFitsLevel({ levelMin: 3, levelMax: 4 }, 4.6), false);
   assert.equal(gameFitsLevel({ levelMin: 3, levelMax: 4 }, null), true);
 });
+
+test("a game's range reads as a label, with the full scale as All Levels", async () => {
+  const { levelRangeLabel } = await import("../../src/lib/level.ts");
+  assert.equal(levelRangeLabel(2.5, 4), "Level 2.5–4.0");
+  assert.equal(levelRangeLabel(0, 7), "All Levels");
+  assert.equal(levelRangeLabel(0, 6.5), "Level 0.0–6.5");
+});

@@ -47,7 +47,7 @@ function Fact({
 }: {
   icon: IconName;
   title: string;
-  sub?: string;
+  sub?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -320,7 +320,17 @@ export default function GameScreen({
 
       <div className="ios-list">
         <Fact icon="clock" title={formatTimeRange(game)} sub={timeSub || undefined} />
-        <Fact icon="pin" title={game.area ?? game.venue}>
+        <Fact
+          icon="pin"
+          title={game.area ?? game.venue}
+          sub={
+            game.venueId ? (
+              <Link href={`/venues/${game.venueId}`} className="ios-acc ios-link">
+                About {game.venue}
+              </Link>
+            ) : undefined
+          }
+        >
           <button type="button" className="ios-pill-tint ios-press" onClick={() => openDirections(place)}>
             Directions
           </button>

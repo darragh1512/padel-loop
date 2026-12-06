@@ -17,7 +17,8 @@ export type Game = {
   venue: string;
   courtLabel?: string;       // e.g. "Court 2 · Outdoor panoramic"
   area?: string;             // the location/neighbourhood, e.g. "Malahide" (used for filtering)
-  distanceKm?: number;       // computed client/server side from user location
+  distanceKm?: number;       // worked out on the phone from the player's location and the venue's
+  venueId?: string;          // the listed venue it's at (games.venue_id); none for unlisted clubs
   startsAt: string;          // ISO timestamp
   durationMins: number | null; // how long it runs; null = not set (older games)
   courtNumber: string | null; // e.g. "3"; null = not set (older games)

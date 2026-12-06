@@ -543,6 +543,7 @@ export type NewGame = {
   duration_mins?: number | null; // game length; null = not set
   court_number?: string | null; // which court; null = not set
   guest_count?: number; // friends playing who aren't on the app
+  venue_id?: string | null; // the listed venue chosen, if any
 };
 
 // Saves a brand-new game, recording who created it (created_by), then adds
@@ -576,6 +577,8 @@ export async function createGame(
   if (game.duration_mins != null) row.duration_mins = game.duration_mins;
   if (game.court_number) row.court_number = game.court_number;
   if (game.guest_count) row.guest_count = game.guest_count;
+  // Only when a listed venue was chosen, which needs the venues change.
+  if (game.venue_id) row.venue_id = Number(game.venue_id);
   // Dropped by the retry below if the levels change isn't on the database yet.
   if (game.level_min != null && game.level_max != null) {
     row.level_min = game.level_min;
@@ -641,6 +644,7 @@ export type GameEdits = {
   duration_mins?: number | null; // game length; null = clear it
   court_number?: string | null; // which court; null = clear it
   guest_count?: number; // friends playing who aren't on the app
+  venue_id?: string | null; // the listed venue; null = not a listed venue
 };
 
 // Save changes to an existing game's row in the "games" table. Only the
@@ -669,6 +673,8 @@ export async function updateGame(
     row.level_max = edits.level_max;
   }
   if (edits.is_competitive != null) row.is_competitive = edits.is_competitive;
+  // Dropped by the retry below if the venues change isn't on the database yet.
+  if (edits.venue_id !== undefined) row.venue_id = edits.venue_id == null ? null : Number(edits.venue_id);
 
   const saveGame = () => supabase.from("games").update(row).eq("id", gameId);
 

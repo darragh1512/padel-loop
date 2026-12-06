@@ -79,3 +79,36 @@ says what was decided and why, so you can overrule it in the morning.
 - **The landing-page test was already failing before tonight**: the 30 November
   landing redesign changed its wording ("Never be short a fourth.", "Notify me").
   The test now checks the new wording; it tests the same things as before.
+
+### Venues and "near you"
+- **24 venues, all open in County Dublin in late November 2026**, from two public
+  listings (openplay.ie's Dublin list, updated 30 Nov 2026, and the Padel Federation
+  Ireland Dublin page), plus Playtomic pages for addresses. Each row names its source.
+  Where the two disagree, the newer openplay.ie figure is used and the difference is
+  noted in the file (Dublin Sports Dome 9 vs 6 courts; Coolmine 4 vs 3; Star Padel
+  "indoor" vs "covered", stored as covered). Venues "coming soon" or in planning are
+  left out; add them when they open.
+- **The map positions are approximate** (placed from the address or area, within
+  about 1 km), because neither source gives coordinates. Fine for "within 10 km" and
+  rough drive times, but please check them on a map before launch.
+  `location_checked` stays false on every venue until someone does. Directions
+  links search by name and address, so they don't depend on the pin.
+- **Members-only clubs are listed but labelled** ("Members only: check with the club
+  before you book"), because members do organise games there.
+- **Drive time is a rough guide:** straight-line distance × 1.3 for roads, at 28 km/h
+  for Dublin traffic, rounded to 5 minutes, never under 5. No maps service is called.
+- **Location is asked for only when the player taps "Use My Location"** on Discover,
+  never on arrival. "Not Now" is remembered on that phone. The position is rounded to
+  about 100 m, kept in memory only, and never saved or sent anywhere.
+- **The Area filter stays** for everyone, located or not. Games at unlisted clubs
+  never get a distance; "Within 10 km" hides them, and "Nearest First" puts them last.
+- **"Nearest First" is one list**, not split by day, with a short date on each card.
+- **Linking old games:** a game is linked to a venue only when its typed club name
+  matches exactly one venue's pattern (e.g. "Westwood Leopardstown" → West Wood Club).
+  A plain "Leopardstown" matches two venues, so it stays unlinked. Linking never
+  rewrites what was typed; new games picked from the list take the venue's own name.
+- **Typing a club by hand still works.** The create sheet lists matching clubs as you
+  type; choosing one links it. Not listed? Type it, as before.
+- **Venue pages live at `/venues/<name>`** (e.g. `/venues/house-of-padel`), open to
+  anyone with the link, with a preview picture like a game's. No photos yet: a court
+  drawing marked "Photo coming soon" stands in.

@@ -4,9 +4,10 @@
 // the area and the time of day. Your own games are listed too, as others see
 // them, with "Your Game" or "Joined" where the Join button would be.
 //
-// Real data only. The mockup also shows distance and a "Within 10 km" filter,
-// which need club locations the app doesn't store yet, so the Area filter takes
-// that place for now.
+// Real data only. Distance, "Within 10 km" and "Nearest First" appear once the
+// player shares their location (asked only when they tap, never on arrival)
+// and the game is at a listed venue. Without either, the Area filter does the
+// job, as it did before venues existed.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -17,14 +18,17 @@ import { getSignedInUser } from "@/lib/session";
 import { initialsFrom, loadGames } from "@/lib/data";
 import { dublinDateKey } from "@/lib/time";
 import { formatPrice, isFull, type Game } from "@/lib/types";
-import { BAND_RANGES, formatLevelRange, gameFitsLevel, type LevelBand } from "@/lib/level";
+import { BAND_RANGES, gameFitsLevel, levelRangeLabel, type LevelBand } from "@/lib/level";
 import { profileLevel } from "@/lib/data";
 import PlayerRow from "@/components/ios/PlayerRow";
 import { usePlayerSearch } from "@/lib/usePlayerSearch";
-import { clockTime, dayHeading, dublinHour, spotsOpenText } from "@/lib/when";
+import { clockTime, dayHeading, dublinHour, shortDate, spotsOpenText } from "@/lib/when";
 import { getConnections } from "@/app/connections";
 import { getMyGameIds } from "@/app/games";
 import { getProfile, type ProfileSearchResult } from "@/app/profiles";
+import { getVenues, type Venue } from "@/app/venues";
+import { distanceKm, driveMinutes, formatDistance, formatDrive, isNear, NEAR_KM } from "@/lib/distance";
+import { useLocation, type LocationState } from "@/lib/useLocation";
 
 const DAY_MS = 86_400_000;
 const MY_LEVEL = "Around My Level";
@@ -50,9 +54,11 @@ type View = {
   area: string | null;
   time: string | null;
   connectionsOnly: boolean;
+  near?: boolean; // Within 10 km (only once the location is known)
+  nearest?: boolean; // Nearest First instead of by day
 };
 
-const CLEAR: View = { query: "", level: null, dates: "All Dates", area: null, time: null, connectionsOnly: false };
+const CLEAR: View = { query: "", level: null, dates: "All Dates", area: null, time: null, connectionsOnly: false, near: false, nearest: false };
 const STORE_KEY = "discover-view";
 
 // The filters and scroll position are kept for this visit, so backing out of a
@@ -247,12 +253,16 @@ function GameCard({
   viewerInitials,
   now,
   mine,
+  km,
+  showDay = false,
 }: {
   game: Game;
   userId: string | null;
   viewerInitials: string;
   now: Date;
   mine: Mine;
+  km?: number | null; // from the player, once their location is known
+  showDay?: boolean; // in the Nearest First list, which isn't split by day
 }) {
   const [joined, setJoined] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -277,6 +287,7 @@ function GameCard({
       >
         <div className="ios-grow">
           <div className="ios-t3">
+            {showDay && <span>{shortDate(dublinDateKey(game.startsAt))}, </span>}
             {time}
             {game.durationMins != null && (
               <span className="ios-sh ios-sec" style={{ fontWeight: 400, marginLeft: 6 }}>
@@ -288,6 +299,12 @@ function GameCard({
             {game.venue}
           </div>
           {game.area && <div className="ios-sh ios-sec">{game.area}</div>}
+          {km != null && (
+            <div className="ios-fn ios-sec ios-distance">
+              <Icon name="pin" size={12} />
+              {formatDistance(km)} · {formatDrive(driveMinutes(km))}
+            </div>
+          )}
         </div>
         <div style={{ width: 112, flex: "none" }}>
           <Court
@@ -302,7 +319,7 @@ function GameCard({
           <span className={statusIsOpen ? "ios-sb ios-acc" : "ios-sb ios-sec"}>{status}</span>
           <span className="ios-sec">
             {" · "}
-            {`Level ${formatLevelRange(game.levelMin, game.levelMax)}`}
+            {levelRangeLabel(game.levelMin, game.levelMax)}
             {!game.isCompetitive && " · Friendly"}
             {price && ` · ${price}`}
           </span>
@@ -327,6 +344,64 @@ function GameCard({
         )}
       </div>
     </article>
+  );
+}
+
+// Asks for the location politely, once, and explains why. Only shown when
+// there are listed venues to measure to.
+function LocationCard({ state, onAsk, onDecline }: { state: LocationState; onAsk: () => void; onDecline: () => void }) {
+  if (state.status === "blocked" || state.status === "unavailable") {
+    return (
+      <div className="ios-card ios-location-card" role="status">
+        <div className="ios-hl">{state.status === "blocked" ? "Location Is Off" : "Couldn’t Find Your Location"}</div>
+        <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>
+          {state.status === "blocked"
+            ? "Padel Loop isn’t allowed to see your location. You can turn it on in your phone’s settings, or use the Area filter instead."
+            : "Your phone couldn’t say where you are just now. Use the Area filter instead, or try again."}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          {state.status === "unavailable" && (
+            <button type="button" className="ios-pill ios-press" style={{ border: 0, cursor: "pointer" }} onClick={onAsk}>
+              Try Again
+            </button>
+          )}
+          <button type="button" className="ios-text-btn ios-sh ios-acc" onClick={onDecline}>
+            OK
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const asking = state.status === "asking";
+  return (
+    <div className="ios-card ios-location-card">
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+        <span className="ios-location-badge" aria-hidden>
+          <Icon name="pin" size={18} />
+        </span>
+        <div className="ios-grow">
+          <div className="ios-hl">See How Far Each Game Is</div>
+          <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>
+            Share your location to see distances, drive times and games within {NEAR_KM} km. It stays on your phone.
+          </div>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}>
+        <button
+          type="button"
+          className="ios-pill ios-press"
+          style={{ border: 0, cursor: "pointer" }}
+          disabled={asking}
+          aria-busy={asking || undefined}
+          onClick={onAsk}
+        >
+          {asking ? "Finding You…" : "Use My Location"}
+        </button>
+        <button type="button" className="ios-text-btn ios-sh ios-acc" disabled={asking} onClick={onDecline}>
+          Not Now
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -398,6 +473,9 @@ export default function DiscoverScreen() {
   const [viewerInitials, setViewerInitials] = useState(cached?.viewerInitials ?? "");
   const [now, setNow] = useState(cached?.now ?? 0);
   const [myLevel, setMyLevel] = useState<number | null>(cached?.myLevel ?? null);
+  const [venues, setVenues] = useState<Venue[]>([]);
+  const location = useLocation();
+  const here = location.state.status === "on" ? location.state.point : null;
   const [view, setView] = useState<View>(() => {
     if (!cached) return { ...CLEAR, dates: DEFAULT_DATES };
     if (!stored) return { ...CLEAR, dates: DEFAULT_DATES, level: cached.level };
@@ -476,6 +554,32 @@ export default function DiscoverScreen() {
     };
   }, [attempt, stored, cached]);
 
+  // Venues come separately: before the venues migration there are none, and
+  // a failure here must never cost the list.
+  useEffect(() => {
+    let active = true;
+    getVenues().then((list) => {
+      if (active) setVenues(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  // How far each game at a listed venue is, once the location is known.
+  const distances = useMemo(() => {
+    const out = new Map<string, number>();
+    if (!here) return out;
+    const byId = new Map(venues.map((v) => [v.id, v]));
+    for (const g of games) {
+      const v = g.venueId ? byId.get(g.venueId) : undefined;
+      if (v) out.set(g.id, distanceKm(here, v));
+    }
+    return out;
+  }, [here, venues, games]);
+  const nearOn = here != null && view.near === true;
+  const nearestOn = here != null && view.nearest === true;
+
   // Return to the same place in the list once it has drawn.
   useLayoutEffect(() => {
     if (loading || restoreY.current === 0) return;
@@ -505,16 +609,23 @@ export default function DiscoverScreen() {
         matchesLevel(g, view.level, myLevel) &&
         (view.area == null || g.area === view.area) &&
         matchesTime(g, view.time) &&
+        (!nearOn || isNear(distances.get(g.id))) &&
         (!view.connectionsOnly || (g.createdBy != null && connected.has(g.createdBy))) &&
         (q === "" || g.venue.toLowerCase().includes(q) || (g.area ?? "").toLowerCase().includes(q)),
     );
-  }, [games, removed, connected, myLevel, view.query, view.level, view.area, view.time, view.connectionsOnly]);
+  }, [games, removed, connected, myLevel, distances, nearOn, view.query, view.level, view.area, view.time, view.connectionsOnly]);
 
   const shown = useMemo(() => candidates.filter((g) => matchesDates(g, view.dates, now)), [candidates, view.dates, now]);
   const later = view.dates === DEFAULT_DATES ? candidates.length - shown.length : 0;
 
   const days = useMemo(() => {
     const groups: { heading: string; games: Game[] }[] = [];
+    if (nearestOn) {
+      // One list, nearest first; games with no known distance go last, by time.
+      const far = Number.POSITIVE_INFINITY;
+      const sorted = [...shown].sort((a, b) => (distances.get(a.id) ?? far) - (distances.get(b.id) ?? far));
+      return sorted.length ? [{ heading: "Nearest First", games: sorted }] : groups;
+    }
     for (const game of shown) {
       const heading = dayHeading(game.startsAt, new Date(now));
       const last = groups[groups.length - 1];
@@ -522,7 +633,7 @@ export default function DiscoverScreen() {
       else groups.push({ heading, games: [game] });
     }
     return groups;
-  }, [shown, now]);
+  }, [shown, now, nearestOn, distances]);
 
   const anyGames = games.some((g) => !removed.has(g.id));
 
@@ -538,6 +649,28 @@ export default function DiscoverScreen() {
       <SearchField value={view.query} onChange={(query) => change({ query })} />
 
       <div className="ios-chips">
+        {here && (
+          <>
+            <button
+              type="button"
+              className="ios-chip ios-press"
+              data-on={nearOn}
+              aria-pressed={nearOn}
+              onClick={() => change({ near: !nearOn })}
+            >
+              Within {NEAR_KM} km
+            </button>
+            <button
+              type="button"
+              className="ios-chip ios-press"
+              data-on={nearestOn}
+              aria-pressed={nearestOn}
+              onClick={() => change({ nearest: !nearestOn })}
+            >
+              Nearest First
+            </button>
+          </>
+        )}
         <FilterChip
           label="Level"
           allLabel="All Levels"
@@ -579,6 +712,10 @@ export default function DiscoverScreen() {
           Connections Only
         </button>
       </div>
+
+      {venues.length > 0 && !loading && !failed && (location.state.status === "idle" || location.state.status === "asking" || location.state.status === "blocked" || location.state.status === "unavailable") && (
+        <LocationCard state={location.state} onAsk={location.ask} onDecline={location.decline} />
+      )}
 
       {view.query.trim() !== "" && <PlayerResults results={players.results} failed={players.failed} retry={players.retry} />}
 
@@ -626,6 +763,8 @@ export default function DiscoverScreen() {
                   viewerInitials={viewerInitials}
                   now={new Date(now)}
                   mine={created.has(game.id) ? "created" : joinedIds.has(game.id) ? "joined" : null}
+                  km={distances.get(game.id) ?? null}
+                  showDay={nearestOn}
                 />
               ))}
             </section>
@@ -648,7 +787,11 @@ export default function DiscoverScreen() {
             <div className="ios-card" style={{ marginTop: 16, padding: 20 }}>
               <div className="ios-t3">{anyGames ? "No Games Match" : "No Open Games Right Now"}</div>
               <div className="ios-sh ios-sec" style={{ marginTop: 4 }}>
-                {anyGames ? "Try another level, date or area." : "New games appear here as soon as they’re posted."}
+                {anyGames
+                  ? nearOn
+                    ? `Nothing within ${NEAR_KM} km. Try a wider search or another date.`
+                    : "Try another level, date or area."
+                  : "New games appear here as soon as they’re posted."}
               </div>
               <div style={{ display: "flex", marginTop: 14 }}>
                 {anyGames ? (
