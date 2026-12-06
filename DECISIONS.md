@@ -163,3 +163,7 @@ says what was decided and why, so you can overrule it in the morning.
   That keeps any future inbox on padelloop.ie (like hello@padelloop.ie)
   separate from bulk sending. Click and open tracking off, so reset links
   aren't rewritten.
+- **Lint now checks only the app.** It was also reading AI tool skill folders
+  (`.agents/`, `.claude/`), the screen tests' build copy (`.e2e/`) and the
+  phone app folders, which added 71 warnings that aren't ours. They're now
+  excluded in `eslint.config.mjs`; nothing was deleted.

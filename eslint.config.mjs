@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Not the app: AI tool skills, the screen tests' build copy, the phone apps.
+    ".agents/**",
+    ".claude/**",
+    ".e2e/**",
+    "ios/**",
+    "android/**",
   ]),
 ]);
 
