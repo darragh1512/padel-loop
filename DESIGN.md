@@ -9,6 +9,7 @@ Padel Loop looks and behaves like a native iPhone app, because that's what its u
 ## Foundations
 
 - **Type:** the device's own system font (San Francisco on iPhone), at Apple's Dynamic Type "Large" sizes and tracking: `.ios-lt` (large title), `.ios-t1` to `.ios-t3`, `.ios-hl`, `.ios-bd`, `.ios-sh`, `.ios-fn`. Titles and buttons use Title Case. Never ship SF Pro or SF Symbols; icons are our own SVGs in `ios/Icon.tsx`.
+  Large page titles (`.ios-lt`) and big level numbers use **Space Grotesk**, the landing page's display face, so the app and padelloop.ie read as one brand (added 6 December 2026; `--font-display`, loaded in `src/app/layout.tsx`). Everything else stays the system font.
 - **Colour:** one accent, padel-court blue (`--ios-accent`). Use only the `--ios-*` tokens. Light, dark and increased-contrast values are all defined in `ios.css`, and dark mode follows the phone's setting. There's no in-app appearance switch.
 - **Shape:** inset grouped lists and cards with 26px corners (`.ios-list`, `.ios-card`), and full pills for controls.
 - **Glass:** only on the floating layer: tab bar, top controls and the join bar. Never on content.

@@ -124,6 +124,9 @@ for (const size of SIZES) {
     users: people.map((p) => ({ id: p.id, email: p.email, password: PASSWORD })),
     profiles: people.map((p, i) => ({
       id: p.id, name: p.name, skill_level: p.skill, rating: [1086, 1172, 1041, 1012, 905, 1160, 812, 1030, 1144, 931, 1005, 796][i],
+      // 0–7 levels, converted from those ratings the way the levels migration does.
+      level: Math.round((3.5 + ([1086, 1172, 1041, 1012, 905, 1160, 812, 1030, 1144, 931, 1005, 796][i] - 1000) / 100) * 100) / 100,
+      level_matches: [14, 30, 9, 12, 4, 25, 2, 18, 22, 6, 11, 3][i], level_source: "results",
       home_club: clubs[i % 5][0], home_area: clubs[i % 5][1], onboarded_at: new Date().toISOString(),
       bio: i === 0 ? "Left side, big on lobs. Usually free weeknights after 7." : null,
     })),

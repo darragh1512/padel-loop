@@ -33,8 +33,13 @@ companies' apps or websites for advertising).
 
 ## Leave these unticked
 
-- **Location** (precise or coarse): the app never reads the phone's location. Home
-  club and area are typed in, so they go under Other Data.
+- **Location** (precise or coarse): since 6 December 2026, Discover can read the
+  phone's location, but only after the player taps "Use My Location", and it's
+  used on the phone only (to work out distances) and never sent anywhere. Apple
+  counts data as collected only when it leaves the device, so this stays
+  unticked. If location is ever sent to the server (say, to sort games there),
+  tick **Coarse Location** under App Functionality. Home club and area are
+  typed in, so they go under Other Data.
 - **Contacts:** connections are with other Padel Loop players, never the phone's
   address book.
 - **Health, Fitness, Financial Info, Sensitive Info, Browsing History, Search
@@ -48,8 +53,8 @@ companies' apps or websites for advertising).
   under Identifiers → **Device ID** if it's stored with the account. Add it then.
 - **Email service** (planned): no change to the answers, because the email
   address is already declared.
-- **Distance or drive time** (later): reading the phone's location would add
-  **Location**.
+- **Distance or drive time** (built 6 December 2026, on the phone only): no
+  change, as above. Sending the location to the server would add **Location**.
 
 ## Links Apple asks for
 

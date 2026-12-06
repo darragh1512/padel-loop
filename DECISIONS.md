@@ -135,3 +135,31 @@ says what was decided and why, so you can overrule it in the morning.
   already uses the same blue and the same court.
 - **Before and after screenshots** are in `docs/screenshots/2026-12-06/` (made-up
   players and games; the venues are real public listings).
+
+## Hand-over and safety (end of the night)
+
+- **Undo files for both database changes,** in `supabase/undo/` rather than
+  `supabase/migrations/`, so no tool ever runs them by accident. They put back
+  the old behaviour but keep the new columns, so undoing never loses data.
+  Removing the columns is written out but commented. Both are tested in the
+  in-memory Postgres.
+- **The welcome screen carries on if levels aren't switched on yet.** If the
+  app is published before the levels change reaches the database, a new player
+  would otherwise be stuck on step 1 ("Levels aren't switched on yet"). Now
+  their club is saved and they move on; they can set a level from their profile
+  later. Once the database change is applied, this path never happens.
+- **Location declared in the iPhone and Android apps.** Without these lines,
+  "Use My Location" silently fails inside the phone apps. The wording says the
+  location stays on the phone, which is true: it's never sent to the server.
+- **App Store privacy answers: Location stays unticked,** because Apple counts
+  data as collected only when it leaves the phone. Noted in
+  `docs/app-privacy-answers.md`, with when to change it.
+- **I didn't change the Privacy Policy's wording.** Legal text is yours. PROGRESS.md
+  suggests one sentence about location.
+- **Old CLAUDE.md and README copied to `docs/history/`** rather than deleted.
+  The new CLAUDE.md is short and matches the code; the long progress log was
+  history, not instructions.
+- **Email guide uses `send.padelloop.ie`** for sending, as Resend recommends.
+  That keeps any future inbox on padelloop.ie (like hello@padelloop.ie)
+  separate from bulk sending. Click and open tracking off, so reset links
+  aren't rewritten.

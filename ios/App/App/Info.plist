@@ -49,6 +49,8 @@
 	<string>Padel Loop lets you choose a profile photo from your photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Padel Loop uses the microphone when you search by voice.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Padel Loop shows how far each game is when you tap Use My Location on Discover. Your location stays on your phone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Padel Loop turns what you say into a search when you search by voice.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

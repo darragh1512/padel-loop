@@ -25,7 +25,24 @@ from the top.
 
 ## Pending
 
-Nothing pending.
+Written 6 December 2026 on branch `overnight/2026-12-06`. Step-by-step
+instructions, including the backup and how to check each one worked, are in
+`PROGRESS.md` under "Applying the two database changes". Run them in this
+order, in one sitting, then publish the new app version straight after.
+
+1. `20261206100000_levels_0_to_7.sql`: one level scale, 0 to 7 (like Playtomic),
+   replacing the Elo rating. Converts every player's rating or word to a level,
+   every game's word to a range, and past results' changes; confirmed results
+   now move levels (Friendly games don't); players can set a starting level
+   until their first counted match. Removes nothing. Needs every file up to
+   `20261129160000` (all applied). No pre-flight. Undo:
+   `supabase/undo/20261206100000_levels_0_to_7.undo.sql`. Tested in an
+   in-memory Postgres (`npm run test:sql`).
+2. `20261206110000_venues.sql`: a venues table with 24 Dublin padel venues,
+   and `games.venue_id`; existing games linked where their club name is
+   obvious. Run after the levels file (it checks, and stops if not). No
+   pre-flight. Undo: `supabase/undo/20261206110000_venues.undo.sql`. Tested the
+   same way.
 
 ## Applied
 

@@ -1,0 +1,487 @@
+# Progress
+
+Last updated: the overnight build, 6 December 2026. Everything below is on the
+branch **`overnight/2026-12-06`**, on this computer only: **not pushed, not
+live, and no database change has been applied.** The live app and the live
+database are exactly as you left them.
+
+---
+
+## Your to-do list (start here)
+
+In this order:
+
+1. **Look at what was built.** Open the pictures in
+   `docs/screenshots/2026-12-06/`: `before/` and `after/`, same screens, phone
+   size, made-up players. Then read **DECISIONS.md**, the choices I made
+   without you. Overrule anything you don't like.
+2. **Try it, if you'd like to** (optional): see "Trying the branch" below.
+3. **When you're happy, go live in one sitting** (about 30 minutes): take a
+   backup, apply the two database changes, check them, then merge and publish.
+   Steps: "Applying the two database changes" and "Merging and publishing".
+4. **Check the 24 venue map pins** before launch (NEXT-STEPS.md, item 1).
+   They're approximate, to within about 1 km.
+5. **Launch jobs that need you** (guides further down): email with Resend,
+   pointing padelloop.ie at the app, and the blanks in the legal pages and
+   emails.
+6. **Decide about the leftovers** listed under "Things for you to decide". I
+   haven't deleted anything.
+
+---
+
+## What was built tonight
+
+1. **Tidy-up and safety.** The Supabase link folder (`supabase/.temp/`) is kept
+   out of git. The mockups, the design lab and the 30 November checklist
+   decisions are committed. CLAUDE.md now opens with a warning never to run
+   `supabase db push`, and why. CLAUDE.md and README.md were rewritten to match
+   the code (the old versions are kept in `docs/history/`). New: this file,
+   NEXT-STEPS.md and DECISIONS.md.
+2. **Levels from 0 to 7, like Playtomic.**
+   - **One scale everywhere**, shown with one decimal (3.5).
+   - **Starting level:** new players answer six quick questions, or type their
+     Playtomic level, on the welcome screen. Anyone without a level can set it
+     from their profile.
+   - **Reliability:** a percentage that rises with every confirmed match. New
+     players' levels move quickly, then settle.
+   - **Friendly or Competitive,** chosen by the organiser. Only competitive
+     results move levels; friendlies still count for stats and reliability.
+   - **Unchanged:** the score confirmation and dispute flow, and the rule that
+     guest and 2-player games don't change levels.
+   - **Screens updated:** profile, game cards, the game page, Discover's filters
+     ("Around My Level"), the leaderboard and results.
+   - **The database change** converts everyone's old rating or level word,
+     every game's level, and past results' changes. Nothing old is deleted.
+3. **Real "near you".**
+   - **Venues:** 24 padel venues open in County Dublin, each with its source
+     noted.
+   - **Linked games:** games link to a venue, and old games are matched where
+     the club name is obvious.
+   - **Location:** Discover asks for it politely, and only when the player
+     taps. It then shows distance and a rough drive time on every card, plus
+     "Within 10 km" and "Nearest First".
+   - **Fallback:** without location, the Area filter works as before.
+   - **Creating a game:** you pick from the venue list as you type. Typing any
+     other club still works.
+4. **Venue pages** at `/venues/<name>`, for example `/venues/house-of-padel`.
+   - **On the page:** a court drawing where a photo will go, the address with
+     Directions, the courts, the website, and the open games there.
+   - **Sharing:** a share button and a preview picture for WhatsApp.
+   - **Links:** the game page links to its venue.
+   - **Club organiser role:** planned, not built. The plan is in NEXT-STEPS.md.
+5. **Brand character.**
+   - **Empty states:** an empty list of games shows an empty court, every spot
+     open.
+   - **Home:** your level and reliability under the title, and a "Padel Clubs"
+     row.
+   - **Fonts:** large titles and level numbers use the landing page's font
+     (Space Grotesk), so the app and padelloop.ie look like one brand.
+6. **This guide**, with the click-by-click steps below.
+
+Also:
+- **Undo files** for both database changes (`supabase/undo/`).
+- **Phone apps:** the iPhone and Android apps now declare location, which the
+  distance feature needs.
+- **Privacy notes:** `docs/app-privacy-answers.md` is updated for the App Store.
+- **New test tools:**
+  - `tests/e2e/phone-shots.mjs` takes phone-size pictures of every main screen.
+  - The App Store screenshot script now shows 0–7 levels.
+
+## What's tested
+
+All of these passed on the final run:
+
+- **Type check and lint:** no errors. Three small warnings were there before
+  tonight.
+- **Maths:** 24 tests (`npm run test:unit`). They cover:
+  - every part of the level maths: reliability, friendlies, upsets, the
+    questionnaire, typed Playtomic levels, and conversion from the old scale;
+  - distances and drive times.
+- **Database changes:** both files and both undo files, in an in-memory
+  Postgres built to the live tables' shape with no real data
+  (`npm run test:sql`). Each file is run twice to prove that's safe.
+  - **Levels:** 21 checks. Conversion is right, results move levels by exactly
+    the app's maths, friendlies don't move levels, players can't edit their own
+    level, the type locks once a match starts, and the undo brings the Elo
+    rating back.
+  - **Venues:** 9 checks. All 24 venues are present, old games are matched only
+    when obvious, weekly copies keep their venue, nobody can change venues from
+    the app, and the undo works.
+- **Screens:** all 47 flows (`npm run test:screens`), with Chrome at phone size
+  against the stand-in database. Eight are new tonight:
+  - setting a level with Playtomic;
+  - a friendly that doesn't move levels;
+  - Around My Level;
+  - creating a friendly with a range;
+  - location asked only on a tap, with distances and Within 10 km;
+  - "Not Now";
+  - the venue page and its preview;
+  - creating a game at a venue.
+
+  The landing-page test was already failing before tonight, because the
+  30 November redesign changed its wording. It now checks the new wording.
+- **By eye:** every main screen at phone size, before and after
+  (`docs/screenshots/2026-12-06/`).
+
+**Not tested:**
+- Location inside the real iPhone and Android apps. The permission lines are
+  added, but these need a real phone.
+- The welcome screen's "carry on if levels aren't switched on yet" path. It's
+  a small change; it doesn't matter once the database change is applied.
+
+## What's waiting
+
+- **Not done:**
+  - the two database changes (yours to apply);
+  - merging to main and publishing;
+  - checking the venue pins.
+- **Planned, not built:** the club organiser role (NEXT-STEPS.md).
+- **Context7 and Playwright** were added to Claude Code last night. They load
+  on the next restart, so this session used the project's own Next.js guides and
+  Chrome test tools instead (DECISIONS.md).
+
+## Things for you to decide (nothing was deleted)
+
+- **`src/components/SkillLevelPicker.tsx`:** no longer used, since sign-up stopped
+  asking for a level. `SKILL_LEVELS` and `SKILL_LEVEL_DESCRIPTIONS` in
+  `src/app/profiles.ts` are only used by it. Safe to delete once levels are live.
+- **`profiles.rating`, `match_result_participants.rating_change` and the
+  `skill_level` words** in the database still exist and are kept in step for
+  older app versions. Once everyone has the new app (and the iPhone app has
+  shipped with levels), they could go. The undo file has the commands,
+  commented out.
+- **`docs/history/`:** the old CLAUDE.md progress log and README. Keep them, or
+  delete them if you never look back at them.
+- **`store/screenshots/`:** the App Store pictures still show the old ratings.
+  Retake them after publishing (`node tests/e2e/build.mjs`, then
+  `node tests/e2e/screenshots.mjs`).
+
+---
+
+## Trying the branch
+
+On your computer, ask Claude to run these, or type each one after a `!` in
+Claude Code:
+
+1. `git switch overnight/2026-12-06`
+2. `npm run dev`, then open http://localhost:3000 on your computer.
+
+**Careful:** your computer's copy uses the **live database** (from
+`.env.local`). Looking around is safe, and the new screens cope with the
+database not having the changes yet. Don't create games or record results while
+testing, because they'd be real.
+
+To try everything against the stand-in database instead, with no risk:
+`npm run test:screens`. It runs all 47 flows by itself.
+
+To go back to the live version's code: `git switch main`.
+
+---
+
+## Applying the two database changes
+
+The two files:
+- `supabase/migrations/20261206100000_levels_0_to_7.sql`
+- `supabase/migrations/20261206110000_venues.sql`
+
+Apply them in that order, then publish the new app straight after (next
+section). Between the two steps the live app still works: levels just don't
+show in the old app.
+
+### 1. Back up first (10 minutes)
+
+Do it the same way as on 29 November, into a new dated folder next to the last
+one, for example `Desktop\padel-loop-backups\2026-12-07_2000`. Ask Claude to
+"take a backup of the live database like the 29 November one". It reads only.
+
+**Check:** the folder holds three files, `roles.sql`, `schema.sql` and
+`data.sql`, and `data.sql` isn't tiny. Don't continue without a backup.
+
+If your Supabase plan includes daily backups (Dashboard → Database → Backups),
+check the latest one is from today too.
+
+### 2. Apply the levels change
+
+1. Supabase dashboard → your project → **SQL Editor** → **New query**.
+2. In this project, open `supabase/migrations/20261206100000_levels_0_to_7.sql`.
+   Select everything and copy it.
+3. Paste it into the query box. Press **Run**.
+4. Expect "Success. No rows returned". If you see **STOPPED, nothing
+   changed: …**, nothing was changed; send the message to Claude.
+
+**Check it worked.** Run this as a new query:
+```sql
+select count(*) filter (where level is not null) as players_with_level,
+       count(*) as players
+from profiles;
+select count(*) as games_with_range from games where level_min is not null;
+select value from app_meta where key = 'levels-0-to-7-conversion';
+```
+Expect:
+- almost every player has a level (only people who never picked a level word
+  and never played have none, and they'll be asked);
+- every game has a range;
+- the last line shows a date (the conversion's marker).
+
+### 3. Apply the venues change
+
+The same steps, with `supabase/migrations/20261206110000_venues.sql`.
+
+**Check it worked:**
+```sql
+select count(*) from venues;                          -- 24
+select count(*) from games where venue_id is not null; -- games linked to a venue
+```
+
+### 4. Then publish (next section) in the same sitting.
+
+### If something goes wrong: how to undo
+
+- **The app is broken after publishing.** Undo the publish first (next
+  section, "Undoing a publish"). The new database is fine with the old app.
+- **You want the old ratings back.** Run
+  `supabase/undo/20261206110000_venues.undo.sql`, then
+  `supabase/undo/20261206100000_levels_0_to_7.undo.sql`, the same way as above.
+  They put back the old behaviour. They keep the new columns, so nothing is
+  lost (removing those is commented out at the bottom of each file).
+- **Something is badly wrong with the data.** The backup from step 1 has
+  everything. Ask Claude to help restore it. Don't try it alone.
+
+Afterwards, move both entries in `MIGRATIONS_PENDING.md` from Pending to
+Applied, with the date.
+
+---
+
+## Merging and publishing
+
+Every push to `main` goes live within about a minute. Ask Claude to do it,
+or run these after a `!`:
+
+1. `git switch main`
+2. `git merge overnight/2026-12-06`
+3. `git push`
+
+**Check:**
+- Open https://padel-loop-one.vercel.app on your phone.
+- Your profile should show a level and a reliability bar.
+- Discover should offer "Use My Location".
+- `/venues/house-of-padel` should open.
+
+**Undoing a publish:** Vercel → the padel-loop project → **Deployments** → find
+the previous one (before today) → **⋯** → **Promote** (on some plans it's
+**Instant Rollback**). That puts the old version back in seconds; the database
+changes can stay.
+
+**The iPhone and Android apps** get the new screens the next time you build
+them (`npm run ios:sync` / `npm run android:sync`, then build as in
+`docs/iphone-app-mac-guide.md` and `docs/android-app-guide.md`). The location
+permission lines are already added.
+
+---
+
+## Email: Resend with padelloop.ie
+
+This lets password resets and sign-up emails come from padelloop.ie instead of
+Supabase's test sender. Supabase's test sender is limited to 2 emails an hour,
+and only to your own team.
+
+### A. Set up Resend (20 minutes, plus waiting for DNS)
+
+1. Go to resend.com → **Sign up** (use the email you'll keep for the
+   business).
+2. **Domains** → **Add Domain**. Resend recommends a subdomain for sending, so
+   type `send.padelloop.ie`. Region: **Ireland (eu-west-1)** if offered.
+3. Resend shows a table of **DNS records**: usually an **MX** and a **TXT
+   (SPF)** record on `send`, and a **TXT (DKIM)** record named
+   `resend._domainkey`. Some new accounts show CNAME records instead; use
+   exactly what your table shows. Leave the page open.
+4. In another tab, sign in where you bought padelloop.ie → its **DNS
+   settings** for padelloop.ie. For **each** row in Resend's table, add a
+   record:
+   - **Type, Name and Value** exactly as Resend shows. Use the copy buttons,
+     because one wrong character breaks it.
+   - If your DNS page adds `.padelloop.ie` to names automatically, type only
+     the first part (for example `send`).
+   - MX priority: **10**, or 20 if 10 is already used.
+5. Back in Resend → **Verify DNS Records**. It's often green within 15
+   minutes, but it can take up to 72 hours.
+6. Resend → your domain → **Configuration**: turn **off** Click Tracking and
+   Open Tracking. Tracking rewrites links, and password-reset links must stay
+   exactly as Supabase made them.
+7. **API Keys** → **Create API Key**:
+   - name `supabase-smtp`;
+   - permission **Sending access**;
+   - domain `send.padelloop.ie`.
+
+   Copy the key (it starts `re_`). You only see it once, so paste it straight
+   into the next step, and never into a chat or a file.
+
+### B. Supabase custom SMTP (5 minutes)
+
+Supabase dashboard → **Authentication** → **Emails** → **SMTP Settings**
+(older dashboards: Project Settings → Authentication → SMTP). Turn on
+**Enable Custom SMTP** and fill in:
+
+| Field | Value |
+|---|---|
+| Sender email | `hello@send.padelloop.ie` (any name `@send.padelloop.ie`) |
+| Sender name | `Padel Loop` |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | the `re_…` key from step A7 |
+
+Then **Save**.
+
+Instead of typing it in, Resend can also do this for you: Resend →
+**Integrations** → **Supabase**.
+
+### C. Raise the email rate limit (2 minutes)
+
+With custom SMTP on, Supabase starts at **30 emails an hour**. To change it:
+
+1. Go to Supabase → **Authentication** → **Rate Limits**.
+2. Set **Rate limit for sending emails** to **100** an hour for launch week.
+3. Press **Save**.
+
+Raise it later if sign-ups need it, keeping it within your Resend plan (the
+free plan allows 100 emails a day).
+
+### D. The email templates (5 minutes)
+
+Supabase → **Authentication** → **Email Templates**. Paste them in as described
+in `emails/README.md`:
+- **Reset Password:** `reset-password.html`, subject `Reset your Padel Loop
+  password`.
+- **Confirm signup:** `confirm-signup.html`.
+
+Fill the blanks at the bottom of each file first (see the list below).
+
+### E. Add the reset page to the allowed addresses (2 minutes)
+
+Supabase → **Authentication** → **URL Configuration** → **Redirect URLs** →
+**Add URL**. Add each of these:
+- `https://padel-loop-one.vercel.app/reset-password`
+- `https://padelloop.ie/reset-password` (once the domain is pointed, below)
+- `https://www.padelloop.ie/reset-password`
+
+Without these, the reset email's link lands on the home page instead of the
+"choose a new password" page.
+
+### F. The welcome email (2 minutes)
+
+Vercel → padel-loop project → **Settings** → **Environment Variables**:
+- `RESEND_API_KEY`: a **second** Resend key (Sending access), so the two can
+  be replaced separately.
+- `EMAIL_FROM`: `Padel Loop <hello@send.padelloop.ie>`.
+
+Then **Deployments** → latest → **⋯** → **Redeploy** so it picks them up.
+
+### G. Check it end to end
+
+On your phone, use **Forgot Password** with a Gmail address, then with an
+iCloud address.
+- **Check the email:** it arrives within a minute, shows "Padel Loop", and the
+  link opens the "choose a new password" page.
+- **Check the welcome email:** sign up a new test account and see that it
+  arrives.
+- **If an email doesn't arrive:** look at Resend → **Emails** for the reason.
+
+---
+
+## Pointing padelloop.ie at the app
+
+After this, padelloop.ie's front page shows the landing page. Every other
+address (padelloop.ie/discover and so on) is the app, which is already built
+in (`next.config.ts`). The current address keeps working.
+
+### A. In Vercel (5 minutes)
+
+1. Vercel → padel-loop project → **Settings** → **Domains** → **Add Domain**.
+2. Type `padelloop.ie` → **Add**. When Vercel offers to add
+   `www.padelloop.ie` and redirect it, say yes.
+3. Vercel shows the records it wants. Typically these are:
+   - **A** record, name `@`, value an IP address. Often `76.76.21.21`, but it
+     can be specific to your project, so **use the one Vercel shows**.
+   - **CNAME** record, name `www`, value something like
+     `xxxxxxxx.vercel-dns-017.com` (again, **use Vercel's**).
+
+### B. At your domain's DNS settings (5 minutes)
+
+1. **Delete** any existing **A** or **AAAA** records on `@` (often a "parked
+   page" from the registrar). They block Vercel.
+2. **Delete** any existing record on `www`.
+3. Add the **A** record and the **CNAME** record exactly as Vercel shows.
+4. Don't touch the Resend records from the email section.
+
+### C. Wait, then check
+
+- **In Vercel:** the domains page turns to **Valid Configuration**. This takes
+  minutes to a few hours, and Vercel adds the padlock (HTTPS) itself.
+- **In your browser:** `https://padelloop.ie` should show the landing page,
+  and `https://padelloop.ie/discover` the app.
+
+### D. Tell the app and Supabase its new address (5 minutes)
+
+1. In Vercel → **Settings** → **Environment Variables**, add
+   `NEXT_PUBLIC_SITE_URL` = `https://padelloop.ie`. It's used for share
+   previews and links in the welcome email. Then **Redeploy**.
+2. In Supabase → **Authentication** → **URL Configuration**:
+   - **Site URL:** `https://padelloop.ie`. This is where sign-up and email links
+     return to.
+   - **Redirect URLs:** keep the `padel-loop-one.vercel.app` ones, and add the
+     padelloop.ie ones from the email section (step E) if you haven't yet.
+3. **Check:** a password reset from padelloop.ie works end to end.
+
+**Before the App Store:** the iPhone app's universal links and the Android app
+links point at the address set when they were built. See LAUNCH_CHECKLIST.md
+before switching them to padelloop.ie.
+
+---
+
+## Every blank in the legal pages and emails
+
+Search for `[` in each file. Your company details are in your CRO documents.
+
+| File | Line | Blank |
+|---|---|---|
+| `content/privacy.md` | 10 | `[COMPANY NAME — TO ADD]` |
+| `content/privacy.md` | 11 | `[COMPANY NUMBER — TO ADD]` |
+| `content/privacy.md` | 11–12 | `[REGISTERED ADDRESS — TO ADD]` |
+| `content/privacy.md` | 14 | `[CONTACT EMAIL — TO ADD]` |
+| `content/privacy.md` | 69–70 | `[SUPABASE REGION — CHECK in the Supabase dashboard under Project Settings]` (Project Settings → General) |
+| `content/privacy.md` | 91 | `[EMAIL SERVICE — TO ADD]` (Resend, once set up) |
+| `content/privacy.md` | 99 | `[SENTRY RETENTION — CHECK in Sentry settings]` |
+| `content/privacy.md` | 100 | `[POSTHOG RETENTION — CHECK in PostHog settings]` |
+| `content/privacy.md` | 129 | `[CONTACT EMAIL — TO ADD]` |
+| `content/terms.md` | 10 | `[COMPANY NAME — TO ADD]` |
+| `content/terms.md` | 11 | `[COMPANY NUMBER — TO ADD]` |
+| `content/terms.md` | 12 | `[REGISTERED ADDRESS — TO ADD]` |
+| `content/terms.md` | 110 | `[CONTACT EMAIL — TO ADD]` |
+| `content/support.md` | 8 | `[CONTACT EMAIL — TO ADD]` |
+| `emails/confirm-signup.html` | 39 | `[COMPANY NAME — TO ADD] · [REGISTERED ADDRESS — TO ADD]` |
+| `emails/reset-password.html` | 39 | `[COMPANY NAME — TO ADD] · [REGISTERED ADDRESS — TO ADD]` |
+| `emails/welcome.html` | 51 | `[COMPANY NAME — TO ADD] · [REGISTERED ADDRESS — TO ADD]` |
+| `docs/app-store-listing.md` | 141 | App Review contact: name, phone and email `[TO ADD]` |
+
+**New since tonight, a sentence I'd add to the Privacy Policy** (I didn't
+change the legal text myself):
+
+- **Where:** line 37 says "We don't collect your location…". That's still
+  true, because the location never leaves the phone, but it now needs a
+  clarification.
+- **Suggested wording:** "If you tap Use My Location on Discover, your phone
+  works out how far each game is. Your location stays on your phone: we never
+  receive or store it."
+
+**When you change the Terms or Privacy Policy:**
+- Update their "Last updated" date.
+- Bump `TERMS_VERSION` / `PRIVACY_VERSION` in `src/app/terms-acceptance.ts`, so
+  new agreements are recorded against the new version.
+
+---
+
+## Earlier progress
+
+The old, detailed progress log (everything up to 30 November 2026) is in
+`docs/history/CLAUDE-until-2026-12-06.md`, and `docs/work-log.md` has more.

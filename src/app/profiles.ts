@@ -114,12 +114,12 @@ export async function updateProfile(
 export async function setStartingLevel(
   level: number,
   source: "questionnaire" | "playtomic",
-): Promise<{ ok: true; level: number } | { error: string }> {
+): Promise<{ ok: true; level: number } | { error: string; notReady?: true }> {
   const { data, error } = await supabase.rpc("set_starting_level", { p_level: level, p_source: source });
   if (error) {
     console.error("Could not set level:", error.message);
     if (error.code === "PGRST202" || /function .* does not exist/i.test(error.message)) {
-      return { error: "Levels aren’t switched on yet. Try again after the next update." };
+      return { error: "Levels aren’t switched on yet. Try again after the next update.", notReady: true };
     }
     if (error.code === "P0001") return { error: error.message };
     return { error: "Couldn’t save your level. Check your connection and try again." };

@@ -92,12 +92,15 @@ export default function WelcomePage() {
     setSaving(true);
     setError(null);
     const set = await setStartingLevel(levelChoice.level, levelChoice.source);
-    if ("error" in set) {
+    // Before the levels change reaches the database there's nowhere to save a
+    // level: carry on with the club rather than stop a new player here. They
+    // can set it later from their profile.
+    if ("error" in set && !set.notReady) {
       setError(set.error);
       setSaving(false);
       return;
     }
-    capture("level_set", { source: levelChoice.source });
+    if (!("error" in set)) capture("level_set", { source: levelChoice.source });
     const result = await updateProfile(userId, { name, home_area: club.trim() });
     if ("error" in result) {
       setError("Couldn’t save that. Check your connection and try again.");
