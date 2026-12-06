@@ -5,7 +5,8 @@
 // How a level moves (only COMPETITIVE games with 4 players and no guests):
 //   expected = 1 / (1 + 10 ^ ((their pair's average − our pair's average) / 1.2))
 //   change   = k × (1 if we won, 0 if we lost − expected)
-//   k        = 0.30 for a brand-new player, sliding down to 0.06 once settled
+//   k        = 0.30 for a brand-new player, sliding down to 0.06 once settled,
+//              times 0.25 for a short social-night match (formats/competitive.ts)
 // So a new player moves fast, a settled one slowly, and beating a stronger
 // pair earns more than beating a weaker one. Your partner's level counts
 // through your pair's average.
@@ -75,13 +76,17 @@ export function levelChange(input: {
   oppAvg: number;
   won: boolean;
   competitive: boolean;
+  /** 1 for a normal match; less for short ones (Americano, Mexicano: 0.25). */
+  weight?: number;
 }): number {
   if (!input.competitive) return 0;
-  const k = kFactor(input.reliability);
+  const k = kFactor(input.reliability) * (input.weight ?? 1);
   return round2(k * ((input.won ? 1 : 0) - expectedScore(input.teamAvg, input.oppAvg)));
 }
 
-/** A player's level and match count after one confirmed match. */
+/** A player's level and match count after one confirmed match. A short
+ *  match (weight under 1) doesn't add a whole match: the database counts
+ *  short ones separately and adds a match for every 4 of them. */
 export function applyMatch(input: {
   level: number;
   matches: number;
@@ -89,10 +94,12 @@ export function applyMatch(input: {
   oppAvg: number;
   won: boolean;
   competitive: boolean;
+  weight?: number;
 }): { level: number; change: number; matches: number } {
   const raw = levelChange({ ...input, reliability: reliabilityFrom(input.matches) });
   const level = round2(clampLevel(input.level + raw));
-  return { level, change: round2(level - input.level), matches: input.matches + 1 };
+  const whole = (input.weight ?? 1) >= 1;
+  return { level, change: round2(level - input.level), matches: input.matches + (whole ? 1 : 0) };
 }
 
 // ── Starting level: the questionnaire ───────────────────────────────────────
