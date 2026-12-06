@@ -80,7 +80,7 @@ The go-live was paused as you asked.
    - **The draw:** seeded by level.
    - **On the day:** a bracket that reads round by round on a phone, score
      entry, and winners moving on automatically. The final shows the
-     champions.
+     champions, and the shared link shows them in its preview picture.
 4. **Founders' area**, at `/founders`. Private: it needs the admin flag *and* a
    place on the new approved list, checked by the database.
    - **What it shows:** sign-ups per day, active players per week, games
@@ -114,8 +114,6 @@ The go-live was paused as you asked.
 - **Not built yet:**
   - removing someone from a league or ladder once it has started;
   - swapping league partners;
-  - a results picture for tournaments (the page shows the champions, but there
-    is no WhatsApp preview picture yet; social nights have one);
   - the company's name on a corporate results card (for now, name the night
     after the company, e.g. "Acme Americano").
 - **Founders' subdomain** (founders.padelloop.ie): not set up, on purpose. It

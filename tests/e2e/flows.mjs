@@ -1487,6 +1487,8 @@ export const TESTS = [
       const t = (await fake("/__dump?table=tournaments")).find((x) => x.id === 90);
       expect(t.status === "finished", `tournament not finished: ${t.status}`);
       expect((await page.locator(".ios-results-title").textContent()) === "Cal & Pal", "wrong champions");
+      const img = await fetch(`${app}/tournaments/90/opengraph-image`);
+      expect(img.ok && img.headers.get("content-type") === "image/png", `tournament preview image failed: ${img.status}`);
     },
   },
   // ── Teams page and the founders' area ───────────────────────────────────
