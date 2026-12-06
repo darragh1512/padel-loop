@@ -50,3 +50,7 @@ next-env.d.ts
 
 # screen-test screenshots and results
 /tests/e2e/output/
+
+# Supabase command-line link to the LIVE project. Never commit it, and never
+# run `supabase db push` here (see CLAUDE.md).
+/supabase/.temp/

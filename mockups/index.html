@@ -1,0 +1,80 @@
+<title>Padel Loop iPhone Mockups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a plain row of phone screens, each with its motion note directly beneath. The images are the page. */
+:root {
+  --bg: #F2F2F7; --fg: #1C1C1E; --muted: #5F5F64; --line: rgba(60,60,67,.2); --accent: #1262A8;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161618; --fg: #F5F5F7; --muted: #A5A5AB; --line: rgba(235,235,245,.2); --accent: #64B0F5; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161618; --fg: #F5F5F7; --muted: #A5A5AB; --line: rgba(235,235,245,.2); --accent: #64B0F5; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.45; padding-block: 32px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+main { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px }
+h1 { font-size: 28px; line-height: 1.2; font-weight: 700; margin: 0; text-wrap: balance }
+header p { margin: 6px 0 0; color: var(--muted); max-width: 62ch }
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 32px 24px }
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+figure img { display: block; width: 100%; height: auto; border-radius: 28px; outline: 1px solid var(--line) }
+figcaption { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+figcaption b { font-size: 17px; font-weight: 600 }
+figcaption .motion { color: var(--accent); font-weight: 600 }
+figcaption .spec { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; max-width: 75ch }
+</style>
+<main>
+  <header>
+    <h1>Padel Loop as a built-in iPhone app</h1>
+    <p>Five screens at iPhone size, with fake games at Dublin clubs. The accent is padel-court blue, used for courts, buttons, links, toggles, selected tabs and open spots.</p>
+  </header>
+  <section class="screens">
+    <figure>
+      <img src="1-home.png" alt="Home screen. Your next game is tomorrow at 19:00 at Bushy Park Padel Club, with one spot open. Below it, three nearby games each show a small court, the time, the club, open spots and a Join button." width="1206" height="2622">
+      <figcaption>
+        <b>Home</b>
+        <span><span class="motion">Next game opens in place.</span> Tap the card and its court grows into the game page header, so you never lose your place. Swipe back at any point and it reverses from where it is.</span>
+        <span class="spec">Spring, 0.4 s, no bounce. The list itself doesn't animate on launch, because Home opens many times a day.</span>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="2-discover.png" alt="Discover screen. A search field and filter buttons sit above games grouped by Today and Tomorrow. Each card shows the time, club, distance, a small court, open spots, level, price and a Join button." width="1206" height="2622">
+      <figcaption>
+        <b>Discover</b>
+        <span><span class="motion">Join fills the spot.</span> The button dips under your thumb, then "Join" turns into "Joined" with a tick. In the same moment, an open ring on that card's court fills in and the count drops by one.</span>
+        <span class="spec">Press to 97% in 120 ms, label crossfade with a 2 px blur in 200 ms, ease-out.</span>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="3-game-detail.png" alt="Game page for today at 20:00 at Druid Padel, Kimmage. A large court shows two players and two open spots. Time, place, level and price are listed below, and a glass bar holds a Join Game button above the tab bar." width="1206" height="2622">
+      <figcaption>
+        <b>Game Page</b>
+        <span><span class="motion">Your initials land on the court.</span> Tap Join Game and your initials settle into the first open spot on the big court. The button changes to "You're In", with a success haptic.</span>
+        <span class="spec">Disc from 90% and transparent to full size. Spring, 0.35 s, bounce 0.15. This is the one moment with any bounce.</span>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="4-create-game-sheet.png" alt="New Game sheet over a dimmed Home screen. It has Cancel and Post at the top, a court showing you and three open spots, a Players Already In stepper, and rows for club, start time, minutes, level, price, repeat weekly and connections only." width="1206" height="2622">
+      <figcaption>
+        <b>Create Game</b>
+        <span><span class="motion">Sheet rises, Home steps back.</span> The sheet slides up while Home shrinks slightly behind it. A quick flick down dismisses it, however short the drag. The stepper fills or empties a spot on the court as you tap.</span>
+        <span class="spec">iOS sheet curve, cubic-bezier(.32,.72,0,1), 400 ms. Home scales to 95%. Spot change 180 ms.</span>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="5-profile.png" alt="Profile screen for Aoife Brennan, with rating 1,146, 38 played and 22 won. Below are two upcoming games with small courts, two recent results, and a Connections row." width="1206" height="2622">
+      <figcaption>
+        <b>Profile</b>
+        <span><span class="motion">Rating rolls once.</span> The first time you open Profile after a confirmed result, the rating digits roll from old to new and the +14 fades in beside the result. After that it stays still.</span>
+        <span class="spec">Digit roll 300 ms, ease-out, one time per result.</span>
+      </figcaption>
+    </figure>
+    <figure>
+      <img src="dark-mode-check.png" alt="Dark mode test of the Discover screen. Brighter blue courts sit on dark grey cards, with light blue open-spot text, Join buttons and selected tab." width="1206" height="2622">
+      <figcaption>
+        <b>Dark Mode Check</b>
+        <span>A test of how the blue holds up in dark mode, using Discover. The courts and text use a slightly brighter blue so they stay clear on dark backgrounds.</span>
+        <span class="spec">Not a full dark design. The other four screens haven't been drawn in dark mode.</span>
+      </figcaption>
+    </figure>
+  </section>
+  <footer>With Reduce Motion on, every movement above becomes a short fade and nothing scales or slides. Meaning never depends on the animation: the court, the count and the button label all change either way. Clubs are real Dublin venues, but the games, players, prices and distances are invented.</footer>
+</main>

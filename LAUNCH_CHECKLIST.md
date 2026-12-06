@@ -1,7 +1,7 @@
 # Launch checklist
 
 What's left before Padel Loop goes into the App Store, in roughly the order to
-do it. Updated 29 November 2026. The company is registered and padelloop.ie is
+do it. Updated 30 November 2026. The company is registered and padelloop.ie is
 bought; items marked **🏢** are only waiting on the **company number**.
 Finished items are listed at the bottom.
 
@@ -16,6 +16,12 @@ Finished items are listed at the bottom.
 - [x] **Run the security fix, photo limits and all five database changes on live.** *Done 29 November, each confirmed on live; see MIGRATIONS_PENDING.md.*
 - [x] **Re-run the security check.** *Done: all three problems closed; photo storage rules correct (own folder only), uploads now images up to 5 MB.*
 - [x] **Publish to the live site.** *Done 29 November: `main` is the combined version; checked live (pages load, log-in works).*
+
+## 1b. Product changes before launch (decided 30 November)
+
+- [ ] **Match the rating system to Playtomic's.** Levels 0 to 7; a short questionnaire sets the starting level, and players who already have a Playtomic level can enter it; a reliability score (low, medium, high) so new players' levels move a lot at first and settle as they play; each match changes your level based on the result, your partner's and opponents' levels, and your reliability; each game is marked Friendly (no rating change) or Competitive. Guest and 2-player games still don't count.
+- [ ] **Founder dashboard as its own website**, separate from the app, for Darragh and Lenny first, other team members later. Only approved people can log in, and the database master key must never reach the browser.
+- [ ] **Remake the landing page**: interactive, and no mention of Playtomic. Point padelloop.ie at it once it's ready.
 
 ## 2. The company and its details (🏢)
 
@@ -42,6 +48,7 @@ Finished items are listed at the bottom.
 
 - [ ] **🏢 Join the Apple Developer Program as an organisation** (€99 a year; needs the D-U-N-S number).
 - [ ] **🏢 Create the app in App Store Connect** with the bundle ID `ie.padelloop.app` (check the domain first: it can't change later).
+- [ ] **🏢 Add Sign in with Apple and Sign in with Google together** (Supabase supports both). Ship both or neither: Apple expects Sign in with Apple when Google sign-in is offered. When someone deletes their account, the app must also cancel their Apple sign-in.
 - [ ] **🏢 Create Apple's push key** and add the push settings in Vercel and the Supabase webhook (`docs/push-notifications-setup.md`).
 - [ ] **🏢 Add `APPLE_TEAM_ID` in Vercel** so game links open the iPhone app.
 - [ ] **Get a Mac** (borrow, buy, or rent one online) and **build the iPhone app** with Xcode: `docs/iphone-app-mac-guide.md`. Add the Push Notifications and Associated Domains capabilities there.
@@ -62,6 +69,11 @@ Finished items are listed at the bottom.
 ## 5. Tracking (once live)
 
 - [ ] **Add the PostHog settings in Vercel** (`NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com`) if they aren't there yet, and build the new-player funnel in PostHog (`docs/launch-tracking.md`).
+
+## Ideas for after launch (keep)
+
+- [ ] **Americano / Mexicano generator**: enter 8 or 12 players, the app sorts out the rotations and scores, and everyone gets the results.
+- [ ] **Friend leagues and ladders**: a running league or ladder for a group, with the table in the group chat.
 
 ## After launch
 

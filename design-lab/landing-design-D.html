@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Padel Loop: Live</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#06101d}
+a{color:#c8f03c}a:hover{color:#e2ff7a}
+.turf{background-image:linear-gradient(180deg,rgba(6,16,29,.55),rgba(6,16,29,.15) 45%,rgba(6,16,29,.9)),url(/_blob/ad05792c43cbae3bf044b6dd4265f32a);background-size:cover;background-position:center}
+@keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(-1deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-60px)}}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.up{animation:up .8s cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:.12s}.d2{animation-delay:.24s}
+.float{animation:float 6s ease-in-out infinite}.ball{animation:bounce 1.6s cubic-bezier(.45,0,.55,1) infinite}
+.track{animation:marquee 22s linear infinite}
+.lift{transition:transform .4s cubic-bezier(.2,.8,.2,1)}.lift:hover{transform:rotate(0) scale(1.03)!important}
+.spot{transition:transform .25s}.spot:hover{transform:scale(1.08)}
+.photo{background-image:linear-gradient(180deg,rgba(6,16,29,.25),rgba(6,16,29,0) 30%,rgba(6,16,29,0) 75%,rgba(6,16,29,.45)),url(/_blob/2496c40c38ee2ee9adbc5e4edbea7736);background-size:cover;background-position:center}
+@media (prefers-reduced-motion:reduce){.float,.ball,.track,.up{animation:none}}
+</style>
+</helmet>
+<div style="font-family: 'Space Grotesk', system-ui, sans-serif; color: #fff; background: #06101d; min-height: 100vh; overflow: hidden">
+
+<section class="turf" style="min-height: 860px; position: relative">
+<header style="max-width: 1240px; margin: 0 auto; padding: 28px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="font-weight: 700; font-size: 24px">PADEL <span style="color: #c8f03c">LOOP</span></div>
+<a href="#join-d" style="text-decoration: none; background: #c8f03c; color: #06101d; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 16px">Get early access</a>
+</header>
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+<div style="flex: 1 1 520px; min-width: 0">
+<p class="up" style="margin: 0 0 18px; font-family: 'Space Mono', monospace; font-size: 14px; letter-spacing: 2px; color: #c8f03c">DUBLIN · COMING SOON TO IPHONE</p>
+<h1 class="up d1" style="margin: 0; font-size: clamp(56px, 7.5vw, 104px); line-height: 0.95; letter-spacing: -0.035em; font-weight: 700; text-shadow: 0 4px 30px rgba(0,0,0,.35)">Never be<br>short a fourth.</h1>
+<p class="up d2" style="margin: 26px 0 0; font-size: 21px; line-height: 1.5; max-width: 500px; color: #e8eef7">Post a game, fill the court in minutes, and keep playing with the people you click with.</p>
+<div class="up d2" style="margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#join-d" style="text-decoration: none; background: #c8f03c; color: #06101d; padding: 18px 28px; border-radius: 999px; font-weight: 700; font-size: 17px">Join the waitlist</a>
+<a href="#app-d" style="text-decoration: none; background: rgba(255,255,255,.14); color: #fff; padding: 18px 28px; border-radius: 999px; font-weight: 500; font-size: 17px; backdrop-filter: blur(10px)">See the app</a>
+</div>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; display: flex; justify-content: center; position: relative">
+<div aria-hidden="true" class="ball" style="position: absolute; top: -40px; right: 20px; width: 44px; height: 44px; border-radius: 50%; background: #d8f23a; box-shadow: inset -6px -6px 0 rgba(0,0,0,.15), 0 10px 20px rgba(0,0,0,.3)"></div>
+<div class="float" style="width: 100%; max-width: 380px; background: #fff; color: #000; border-radius: 30px; padding: 16px; box-shadow: 0 40px 90px rgba(0,0,0,.45); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif">
+<div style="background: #1262a8; border-radius: 20px; height: 260px; position: relative">
+<div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff"></div>
+<div style="position: absolute; left: 14%; right: 14%; top: 50%; height: 3px; background: rgba(255,255,255,.8)"></div>
+<div style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; place-items: center">
+<div class="spot" style="width: 78px; height: 78px; border-radius: 50%; background: #fff; color: #1262a8; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center">NK</div>
+<div class="spot" style="width: 78px; height: 78px; border-radius: 50%; background: #fff; color: #1262a8; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center">DN</div>
+<div class="spot" style="width: 78px; height: 78px; border-radius: 50%; background: #fff; color: #1262a8; font-weight: 700; font-size: 24px; display: flex; align-items: center; justify-content: center">AB</div>
+<sc-if value="{{joined}}" hint-placeholder-val="{{ false }}">
+<button class="spot" onClick="{{toggle}}" aria-label="Leave game" style="width: 78px; height: 78px; border-radius: 50%; background: #c8f03c; color: #06101d; font-weight: 800; font-size: 20px; border: 0; cursor: pointer; font-family: inherit">You</button>
+</sc-if>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<button class="spot" onClick="{{toggle}}" aria-label="Take the open spot" style="width: 78px; height: 78px; border-radius: 50%; background: transparent; border: 5px solid #fff; color: #fff; font-size: 38px; cursor: pointer; line-height: 1">+</button>
+</sc-if>
+</div>
+</div>
+<div style="padding: 16px 6px 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div><div style="font-size: 20px; font-weight: 800">Tomorrow, 19:00</div><div style="font-size: 15px; color: #3c3c43; margin-top: 2px">{{spotsLabel}} · €12 each</div></div>
+<button onClick="{{toggle}}" style="border: 0; cursor: pointer; font-family: inherit; font-size: 16px; font-weight: 600; padding: 13px 20px; border-radius: 999px; background: {{btnBg}}; color: {{btnFg}}">{{btnLabel}}</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<div style="background: #c8f03c; color: #06101d; padding: 18px 0; overflow: hidden; white-space: nowrap">
+<div class="track" style="display: inline-flex; gap: 48px; font-weight: 700; font-size: 26px; padding-left: 48px">
+<span>Find a fourth</span><span>●</span><span>Weekly games</span><span>●</span><span>Group chats</span><span>●</span><span>Your level</span><span>●</span><span>Leaderboards</span><span>●</span>
+<span>Find a fourth</span><span>●</span><span>Weekly games</span><span>●</span><span>Group chats</span><span>●</span><span>Your level</span><span>●</span><span>Leaderboards</span><span>●</span>
+</div>
+</div>
+
+<section id="app-d" style="max-width: 1240px; margin: 0 auto; padding: 112px 32px">
+<h2 style="margin: 0 auto; font-size: 56px; letter-spacing: -1.6px; line-height: 1; text-align: center; max-width: 760px">Built like an iPhone app should be.</h2>
+<div style="margin-top: 64px; display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start">
+<figure style="margin: 0; flex: 0 1 280px; display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 48px">
+<div class="lift" style="width: 100%; border-radius: 46px; padding: 10px; background: #1b2638; box-shadow: 0 40px 80px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.08); transform: rotate(-3deg)"><img src="/_blob/ade2425f801d3389f3ec79999791d574" alt="Discover screen listing open games by day" style="display: block; width: 100%; border-radius: 37px"></div>
+<figcaption style="text-align: center"><div style="font-size: 22px; font-weight: 700">Discover</div><div style="font-size: 16px; color: #b7c4d6; margin-top: 4px">Every open game near you.</div></figcaption>
+</figure>
+<figure style="margin: 0; flex: 0 1 310px; display: flex; flex-direction: column; align-items: center; gap: 20px">
+<div class="lift" style="width: 100%; border-radius: 50px; padding: 11px; background: #1b2638; box-shadow: 0 50px 100px rgba(18,98,168,.4), inset 0 0 0 2px rgba(200,240,60,.35)"><img src="/_blob/94f4ac3f1ef186af2b2b65bf21514ec7" alt="Game screen with the court and players" style="display: block; width: 100%; border-radius: 40px"></div>
+<figcaption style="text-align: center"><div style="font-size: 22px; font-weight: 700">The game</div><div style="font-size: 16px; color: #b7c4d6; margin-top: 4px">See who's in. Join in one tap.</div></figcaption>
+</figure>
+<figure style="margin: 0; flex: 0 1 280px; display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 48px">
+<div class="lift" style="width: 100%; border-radius: 46px; padding: 10px; background: #1b2638; box-shadow: 0 40px 80px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.08); transform: rotate(3deg)"><img src="/_blob/3e332074044a6df58973c093387c989b" alt="Profile screen with level and stats" style="display: block; width: 100%; border-radius: 37px"></div>
+<figcaption style="text-align: center"><div style="font-size: 22px; font-weight: 700">Your profile</div><div style="font-size: 16px; color: #b7c4d6; margin-top: 4px">Level, results and badges.</div></figcaption>
+</figure>
+</div>
+</section>
+
+<section style="background: #0d1b30; padding: 112px 32px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 64px; align-items: center">
+<div style="flex: 1 1 360px; min-width: 0; display: flex; justify-content: center">
+<div class="lift" style="width: 100%; max-width: 380px; aspect-ratio: 3 / 4; border-radius: 28px; position: relative; overflow: hidden; transform: rotate(-4deg); box-shadow: 0 40px 90px rgba(0,0,0,.5); background: #1a4fa8">
+<div class="photo" role="img" aria-label="Padel court at sunset" style="position: absolute; inset: 0"></div>
+<div style="position: absolute; top: 20px; right: 22px; font-weight: 700; font-size: 19px; text-shadow: 0 2px 8px rgba(0,0,0,.3)">PADEL <span style="color: #c8f03c">LOOP</span></div>
+<div style="position: absolute; left: 0; right: 0; top: 26%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 12px">
+<sc-for list="{{rings}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="position: relative; width: 98px; height: 98px">
+<svg width="98" height="98" viewBox="0 0 120 120" aria-hidden="true" style="transform: rotate(-90deg)">
+<circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="9"></circle>
+<circle cx="60" cy="60" r="52" fill="none" stroke="{{r.color}}" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="{{r.offset}}"></circle>
+</svg>
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 26px; text-shadow: 0 2px 8px rgba(0,0,0,.35)">{{r.value}}</div>
+</div>
+<div style="font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-shadow: 0 1px 6px rgba(0,0,0,.4)">{{r.label}}</div>
+</div>
+</sc-for>
+</div>
+<div style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font-family: 'Space Mono', monospace; font-size: 13px; text-shadow: 0 1px 6px rgba(0,0,0,.4)">@darragh · padelloop.ie</div>
+</div>
+</div>
+<div style="flex: 1 1 440px; min-width: 0">
+<p style="margin: 0 0 16px; font-family: 'Space Mono', monospace; font-size: 14px; letter-spacing: 2px; color: #2ec5f0">SHARE YOUR SEASON</p>
+<h2 style="margin: 0; font-size: 56px; letter-spacing: -1.6px; line-height: 1">Your stats,<br>on your story.</h2>
+<p style="margin: 22px 0 0; font-size: 20px; line-height: 1.5; color: #b7c4d6; max-width: 480px">Snap the court after a match and Padel Loop lays your level, win rate and games played over it. One tap to Instagram.</p>
+</div>
+</div>
+</section>
+
+<section id="join-d" style="padding: 140px 32px; text-align: center; background: #06101d; position: relative">
+<div aria-hidden="true" class="ball" style="width: 36px; height: 36px; margin: 0 auto 36px; border-radius: 50%; background: #d8f23a; box-shadow: inset -5px -5px 0 rgba(0,0,0,.15)"></div>
+<h2 style="margin: 0; font-size: clamp(52px, 7vw, 96px); letter-spacing: -0.035em; line-height: 0.95">See you on court.</h2>
+<p style="margin: 18px 0 0; font-size: 19px; color: #b7c4d6">One email on launch day. That's it.</p>
+<form style="margin: 40px auto 0; max-width: 540px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center">
+<label for="email-d" style="position: absolute; left: -9999px">Email address</label>
+<input id="email-d" type="email" placeholder="you@email.com" style="flex: 1 1 260px; min-width: 0; font: inherit; font-size: 17px; padding: 18px 24px; border-radius: 999px; border: 2px solid rgba(255,255,255,.2); background: #0d1b30; color: #fff">
+<button type="button" style="font: inherit; font-size: 17px; font-weight: 700; padding: 18px 30px; border-radius: 999px; border: 0; background: #c8f03c; color: #06101d; cursor: pointer">Notify me</button>
+</form>
+</section>
+
+<footer style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; font-family: 'Space Mono', monospace; font-size: 13px; color: #8494a8">
+<div>© 2026 PADEL LOOP LTD</div>
+<div style="display: flex; gap: 20px"><a href="#" style="color: #8494a8">TERMS</a><a href="#" style="color: #8494a8">PRIVACY</a><a href="#" style="color: #8494a8">SUPPORT</a></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { joined: false }; }
+  renderVals() {
+    const j = this.state.joined, C = 326.7;
+    const off = (f) => String((C * (1 - Math.min(f, 1))).toFixed(1));
+    return {
+      joined: j, open: !j,
+      toggle: () => this.setState({ joined: !j }),
+      spotsLabel: j ? 'Court full' : '1 spot open',
+      btnLabel: j ? "You're In ✓" : 'Join',
+      btnBg: j ? '#e4eef7' : '#1262a8', btnFg: j ? '#1262a8' : '#ffffff',
+      rings: [
+        { label: 'LEVEL', value: '3.8', color: '#ff6a1a', offset: off(3.8 / 7) },
+        { label: 'WIN RATE', value: '68%', color: '#c8f03c', offset: off(0.68) },
+        { label: 'PLAYED', value: '24', color: '#2ec5f0', offset: off(24 / 60) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
