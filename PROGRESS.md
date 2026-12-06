@@ -215,7 +215,25 @@ run something yourself.
 
 ### Final checks
 
-(Filled in at the end of the session, below.)
+Run at the end of the session on 6 December, on this branch:
+- **Type-check** (`npx tsc --noEmit`): no errors.
+- **Lint** (`npm run lint`): no errors. There are 3 warnings, all from
+  before today (unused names in `sentry-shared.ts`, `fake-supabase.mjs` and
+  `screenshots.mjs`).
+- **Maths** (`npm run test:unit`): 144 of 144 passed.
+- **Database** (`npm run test:sql`): all passed. That includes 18 checks for
+  social nights, 13 for leagues and ladders, 11 for enquiries and the founders'
+  area, and 11 for tournaments, each with its undo file.
+- **Screens** (`npm run test:screens`): 59 of 59 passed (12 of them new).
+- **Pictures:** 21 phone-size screenshots in
+  `docs/screenshots/2026-12-06-formats/`, checked by eye. Two small things
+  were fixed from them: the wording "1 round", and the spacing between a
+  group's table and its matches. To take them again:
+  `node tests/e2e/build.mjs`, then
+  `node tests/e2e/phone-shots-formats.mjs docs/screenshots/2026-12-06-formats`.
+- **Nothing pushed, merged or deployed. Live database not touched.** The
+  backup folder is still outside the project. No player data, keys or
+  backups are in git.
 
 ---
 
