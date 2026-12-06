@@ -447,7 +447,12 @@ function notify(userIds, type, message) {
   insertRows("notifications", userIds.filter(Boolean).map((user_id) => ({ user_id, type, message })), null);
 }
 function myRung(ladderId, uid) {
-  return table("ladder_rungs").find((r) => same(r.ladder_id, ladderId) && (r.user_id === uid || r.partner_id === uid));
+  return table("ladder_rungs").find((r) => same(r.ladder_id, ladderId) && !r.removed_at && (r.user_id === uid || r.partner_id === uid));
+}
+function removalReason(p) {
+  const r = (p ?? "").trim();
+  if (r.length < 3 || r.length > 200) throw new DbError("P0001", "Give a reason, from 3 to 200 characters");
+  return r;
 }
 function climb(rung, to) {
   for (const r of table("ladder_rungs")) if (same(r.ladder_id, rung.ladder_id) && r.position >= to && r.position < rung.position) r.position++;
@@ -545,7 +550,7 @@ const RPC = {
   },
   league_results({ p_league_id }) {
     const out = [];
-    for (const f of table("league_fixtures").filter((x) => same(x.league_id, p_league_id))) {
+    for (const f of table("league_fixtures").filter((x) => same(x.league_id, p_league_id) && (x.status ?? "scheduled") === "scheduled")) {
       for (const r of table("match_results").filter((x) => x.status === "confirmed")) {
         const ps = table("match_result_participants").filter((p) => same(p.result_id, r.id));
         const t1 = sortIds(ps.filter((p) => p.team === 1).map((p) => p.user_id)).join();
@@ -558,6 +563,54 @@ const RPC = {
       }
     }
     return out;
+  },
+  // Removing players (20261207110000_league_ladder_removals.sql).
+  league_remove_player({ p_league_id, p_user_id, p_reason, p_outcome }, uid) {
+    need(uid);
+    const l = table("leagues").find((x) => same(x.id, p_league_id));
+    if (!l) throw new DbError("P0002", "League not found");
+    if (l.organiser_id !== uid) throw new DbError("42501", "Only the organiser can remove a player");
+    const reason = removalReason(p_reason);
+    if (!["cancel", "walkover"].includes(p_outcome)) throw new DbError("P0001", "Choose whether their fixtures are cancelled or given as walkovers");
+    const en = table("league_entrants").find((e) => same(e.league_id, p_league_id) && !e.removed_at && (e.user_id === p_user_id || e.partner_id === p_user_id));
+    if (!en) throw new DbError("P0002", "They're not in this league");
+    const members = [en.user_id, en.partner_id].filter(Boolean);
+    const played = new Set(RPC.league_results({ p_league_id }).map((r) => String(r.fixture_id)));
+    let n = 0;
+    for (const f of table("league_fixtures").filter((x) => same(x.league_id, p_league_id) && (x.status ?? "scheduled") === "scheduled" && !played.has(String(x.id)))) {
+      const their = f.team1.some((u) => members.includes(u)) ? 1 : f.team2.some((u) => members.includes(u)) ? 2 : 0;
+      if (!their) continue;
+      Object.assign(f, { status: p_outcome === "walkover" ? "walkover" : "cancelled", walkover_winner: p_outcome === "walkover" ? 3 - their : null, closed_reason: reason });
+      const winners = their === 1 ? f.team2 : f.team1;
+      for (const u of [...f.team1, ...f.team2].filter((u) => !members.includes(u))) {
+        notify([u], "league_fixture_closed", p_outcome === "walkover" && winners.includes(u)
+          ? `Week ${f.week} in ${l.name}: ${en.name} left the league, so you get a walkover (a win).`
+          : `Week ${f.week} in ${l.name}: ${en.name} left the league, so this fixture is cancelled.`);
+      }
+      n++;
+    }
+    Object.assign(en, { removed_at: now(), removed_reason: reason, removed_by: uid });
+    notify(members, "league_removed", `You've been removed from ${l.name}. The organiser said: "${reason}". Your past results stay in the table.`);
+    return n;
+  },
+  ladder_remove_player({ p_ladder_id, p_user_id, p_reason }, uid) {
+    need(uid);
+    const l = table("ladders").find((x) => same(x.id, p_ladder_id));
+    if (!l) throw new DbError("P0002", "Ladder not found");
+    if (l.organiser_id !== uid) throw new DbError("42501", "Only the organiser can remove a player");
+    const reason = removalReason(p_reason);
+    const rg = table("ladder_rungs").find((r) => same(r.ladder_id, p_ladder_id) && !r.removed_at && (r.user_id === p_user_id || r.partner_id === p_user_id));
+    if (!rg) throw new DbError("P0002", "They're not on this ladder");
+    for (const c of table("ladder_challenges").filter((c) => same(c.ladder_id, p_ladder_id) && ["pending", "accepted"].includes(c.status) && (same(c.challenger_id, rg.id) || same(c.defender_id, rg.id)))) {
+      c.status = "cancelled";
+      const other = table("ladder_rungs").find((r) => same(r.id, same(c.challenger_id, rg.id) ? c.defender_id : c.challenger_id));
+      notify([other.user_id, other.partner_id], "ladder_result", `Your challenge with ${rg.name} on ${l.name} is cancelled: they've left the ladder.`);
+    }
+    const old = rg.position;
+    Object.assign(rg, { position: null, removed_at: now(), removed_reason: reason });
+    for (const r of table("ladder_rungs")) if (same(r.ladder_id, p_ladder_id) && !r.removed_at && r.position > old) r.position--;
+    notify([rg.user_id, rg.partner_id], "ladder_removed", `You've been removed from ${l.name}. The organiser said: "${reason}".`);
+    return null;
   },
   // The founders' area (20261206150000_founders_area.sql): an approved admin only.
   is_founder(_args, uid) {

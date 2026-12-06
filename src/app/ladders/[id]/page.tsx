@@ -10,11 +10,12 @@ import BottomNav from "@/components/BottomNav";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
+import RemovePlayerSheet from "@/components/RemovePlayerSheet";
 import ShareLink from "@/components/ShareLink";
 import { CHALLENGE_REACH } from "@/lib/formats/ladder";
 import { getSignedInUser } from "@/lib/session";
 import { gameWhen } from "@/lib/when";
-import { NotSwitchedOn, challenge, getLadder, report, respond, type Challenge, type LadderDetail } from "../../leagues";
+import { NotSwitchedOn, challenge, getLadder, removeFromLadder, report, respond, type Challenge, type LadderDetail } from "../../leagues";
 
 const OPEN = new Set(["pending", "accepted"]);
 
@@ -26,6 +27,7 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [score, setScore] = useState("");
+  const [removing, setRemoving] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -54,8 +56,9 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
   if (detail === undefined) return shell("Ladder", <div className="ios-card ios-skel" style={{ height: 200, marginTop: 16 }} aria-label="Loading" />);
   if (detail === null) return shell("Ladder", <MessageCard title="Ladder Not Found" body="This link may be wrong, or the ladder was removed." />);
 
-  const { ladder, rungs, challenges } = detail;
-  const name = (rungId: string) => rungs.find((r) => r.id === rungId)?.name ?? "Player";
+  const { ladder, rungs, challenges, removed } = detail;
+  const name = (rungId: string) => [...rungs, ...removed].find((r) => r.id === rungId)?.name ?? "Player";
+  const meRemoved = me ? removed.find((r) => r.userId === me || r.partnerId === me) ?? null : null;
   const mine = rungs.find((r) => r.userId === me || r.partnerId === me) ?? null;
   const busyRungs = new Set(challenges.filter((c) => OPEN.has(c.status)).flatMap((c) => [c.challengerId, c.defenderId]));
   const myOpen = mine ? challenges.find((c) => OPEN.has(c.status) && (c.challengerId === mine.id || c.defenderId === mine.id)) ?? null : null;
@@ -128,6 +131,14 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
           {problem}
         </div>
       )}
+      {meRemoved && !mine && (
+        <div className="ios-card" role="status" style={{ marginTop: 14, padding: 16 }}>
+          <div className="ios-hl">You’re No Longer on This Ladder</div>
+          <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>
+            The organiser removed you{meRemoved.removedReason ? `: “${meRemoved.removedReason}”` : ""}. Your past results stay in Recent.
+          </div>
+        </div>
+      )}
       {myOpen && challengeCard(myOpen)}
       {openForOrganiser.map((c) => challengeCard(c, true))}
 
@@ -163,13 +174,23 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
           <div className="ios-list">
             {recent.map((c) => (
               <div key={c.id} className="ios-row" style={{ padding: "9px 16px" }}>
-                <Icon name={c.challengerWon ? "arrow-up" : "check"} size={15} />
+                <Icon name={c.status === "cancelled" ? "clear" : c.challengerWon ? "arrow-up" : "check"} size={15} />
                 <div className="ios-grow" style={{ marginLeft: 10 }}>
                   <div className="ios-bd">
-                    {c.challengerWon ? `${name(c.challengerId)} took ${name(c.defenderId)}’s place` : `${name(c.defenderId)} held off ${name(c.challengerId)}`}
+                    {c.status === "cancelled"
+                      ? `${name(c.challengerId)} v ${name(c.defenderId)}`
+                      : c.challengerWon
+                        ? `${name(c.challengerId)} took ${name(c.defenderId)}’s place`
+                        : `${name(c.defenderId)} held off ${name(c.challengerId)}`}
                   </div>
                   <div className="ios-fn ios-sec">
-                    {c.status === "expired" ? "Not accepted in time" : c.status === "declined" ? "Declined" : c.score ?? "Played"}
+                    {c.status === "cancelled"
+                      ? "Cancelled: a player left the ladder"
+                      : c.status === "expired"
+                        ? "Not accepted in time"
+                        : c.status === "declined"
+                          ? "Declined"
+                          : c.score ?? "Played"}
                   </div>
                 </div>
               </div>
@@ -177,10 +198,29 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
           </div>
         </section>
       )}
-      {!mine && me && (
+      {!mine && !meRemoved && me && (
         <p className="ios-fn ios-sec" style={{ padding: "14px 32px 0" }}>
           You’re not on this ladder. Ask the organiser to add you.
         </p>
+      )}
+      {organiser && rungs.length > 0 && (
+        <button type="button" className="ios-text-btn ios-destructive ios-sh" style={{ display: "block", margin: "18px auto 0" }} onClick={() => setRemoving(true)}>
+          Remove a Player
+        </button>
+      )}
+      {removing && (
+        <RemovePlayerSheet
+          kind="ladder"
+          pairs={ladder.mode === "pairs"}
+          people={rungs.map((r) => ({ userId: r.userId, name: r.name, detail: `Place ${r.position}${busyRungs.has(r.id) ? ", challenge on" : ""}` }))}
+          onClose={() => setRemoving(false)}
+          onRemove={async (userId, reason) => {
+            const r = await removeFromLadder(ladder.id, userId, reason);
+            if ("error" in r) return r.error;
+            await load();
+            return null;
+          }}
+        />
       )}
     </>,
     <ShareLink path={`/ladders/${ladder.id}`} name={ladder.name} text={`${ladder.name} on Padel Loop`} />,

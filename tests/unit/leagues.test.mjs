@@ -87,3 +87,35 @@ test("ladder: inactive players drop one place, top to bottom, the last stays las
   // Two inactive players next to each other both drop: neither jumps the other.
   assert.deepEqual(inactivityDrops(order, new Set(["e2", "e3"])), ["e1", "e4", "e2", "e3", "e5"]);
 });
+
+test("a walkover is a win (3 points) for the other side and a loss for whoever left, with no games", () => {
+  const rows = leagueTable(["a", "b", "c"], [
+    { home: ["a"], away: ["b"], homeGames: 12, awayGames: 7 },
+    { home: ["b"], away: ["c"], homeGames: null, awayGames: null, walkover: "away" },
+  ]);
+  const by = Object.fromEntries(rows.map((r) => [r.id, [r.played, r.won, r.lost, r.points, r.diff]]));
+  assert.deepEqual(by.c, [1, 1, 0, 3, 0]);
+  assert.deepEqual(by.b, [2, 0, 2, 0, -5]);
+  assert.deepEqual(by.a, [1, 1, 0, 3, 5]);
+});
+
+test("individual walkover: only the player who left takes the loss, not their partner that week", () => {
+  const rows = leagueTable(["p1", "p2", "p3", "p4"], [
+    { home: ["p1", "p2"], away: ["p3", "p4"], homeGames: null, awayGames: null, walkover: "away", forfeit: ["p1"] },
+  ]);
+  const by = Object.fromEntries(rows.map((r) => [r.id, [r.played, r.won, r.lost, r.points]]));
+  assert.deepEqual(by.p1, [1, 0, 1, 0]);
+  assert.deepEqual(by.p2, [0, 0, 0, 0]);
+  assert.deepEqual(by.p3, [1, 1, 0, 3]);
+  assert.deepEqual(by.p4, [1, 1, 0, 3]);
+});
+
+test("removed entrants keep their results but go to the bottom of the table", () => {
+  const rows = leagueTable(["a", "b", "c"], [
+    { home: ["a"], away: ["b"], homeGames: 12, awayGames: 2 },
+    { home: ["a"], away: ["c"], homeGames: 12, awayGames: 2 },
+  ], new Set(["a"]));
+  assert.equal(rows.at(-1).id, "a");
+  assert.equal(rows.at(-1).points, 6);
+  assert.equal(rows.at(-1).rank, 3);
+});

@@ -1463,6 +1463,78 @@ export const TESTS = [
     },
   },
   {
+    name: "league-remove-player",
+    about: "The organiser removes a player with a reason: played results stay, the rest become walkovers, they're told",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada A", "Ben B", "Cal C", "Dee D", "Eve E", "Fin F", "Gus G", "Hal H"].map((n) => person(n));
+      const [org] = ppl;
+      const id = (i) => ppl[i].id;
+      const sorted = (a) => [...a].sort();
+      const fx = [
+        [1, [0, 1], [2, 3]], [1, [4, 5], [6, 7]],
+        [2, [0, 2], [4, 6]], [2, [1, 3], [5, 7]],
+        [3, [3, 4], [0, 7]], [3, [1, 2], [5, 6]],
+      ].map(([week, t1, t2], i) => ({ id: 300 + i, league_id: 30, week, team1: sorted(t1.map(id)), team2: sorted(t2.map(id)), status: "scheduled", walkover_winner: null }));
+      await seed(fake, {
+        people: ppl,
+        leagues: [{ id: 30, name: "Tuesday League", organiser_id: org.id, mode: "individual", starts_on: new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), weeks: 3, status: "active" }],
+        league_entrants: ppl.map((p, i) => ({ id: 31 + i, league_id: 30, user_id: p.id, name: p.name, removed_at: null })),
+        league_fixtures: fx,
+        // Week 1, Ada & Ben beat Cal & Dee: already played.
+        match_results: [{ id: 5101, game_id: 4101, submitted_by: org.id, status: "confirmed", confirmed_at: new Date().toISOString() }],
+        match_result_participants: [[0, 1], [1, 1], [2, 2], [3, 2]].map(([i, team]) => ({ result_id: 5101, user_id: id(i), team, confirmation: "confirmed" })),
+        match_result_sets: [{ result_id: 5101, set_number: 1, team1_games: 6, team2_games: 2 }],
+      });
+      await logIn(page, app, org);
+      await page.goto(`${app}/leagues/30`);
+      await see(page, "1 of 6 played");
+      await page.getByRole("button", { name: "Remove a Player" }).click();
+      await page.getByRole("radio", { name: /Dee D/ }).click();
+      await see(page, "2 fixtures to play");
+      await page.getByLabel("Reason for removing them").fill("Moved to Cork");
+      await page.getByRole("radio", { name: /Give Walkovers/ }).click();
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await see(page, "Remove Dee D?");
+      await page.locator(".ios-alert").getByRole("button", { name: "Remove" }).click();
+      await see(page, "W/O");
+      await see(page, "3 of 6 played");
+      const rows = await page.locator("[role=table] [role=row]").allInnerTexts();
+      expect(/Dee D[\s\S]*Removed/.test(rows.at(-1)), `removed player not last and marked: ${rows.at(-1)}`);
+      const fxs = await fake("/__dump?table=league_fixtures");
+      const st = Object.fromEntries(fxs.map((f) => [f.id, f.status]));
+      expect(st[300] === "scheduled" && st[303] === "walkover" && st[304] === "walkover" && st[302] === "scheduled", `fixtures wrong: ${JSON.stringify(st)}`);
+      const notes = await fake("/__dump?table=notifications");
+      expect(notes.some((n) => n.user_id === id(3) && n.type === "league_removed" && /Moved to Cork/.test(n.message)), "the removed player wasn't told why");
+      expect(notes.some((n) => n.user_id === id(5) && /walkover/.test(n.message)), "an opponent wasn't told about the walkover");
+    },
+  },
+  {
+    name: "ladder-remove-player",
+    about: "The organiser removes a player from a ladder: everyone below moves up, their open challenge is cancelled",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee", "Eli"].map((n) => person(n));
+      await seed(fake, {
+        people: ppl,
+        ladders: [{ id: 65, name: "Club Ladder", organiser_id: ppl[0].id, mode: "individual", accept_hours: 72, inactive_days: 21 }],
+        ladder_rungs: ppl.map((p, i) => ({ id: 66 + i, ladder_id: 65, user_id: p.id, name: p.name, position: i + 1, last_active_at: new Date().toISOString() })),
+        ladder_challenges: [{ id: 75, ladder_id: 65, challenger_id: 69, defender_id: 67, status: "pending", respond_by: new Date(Date.now() + 86400e3).toISOString(), challenger_won: null, score: null, created_at: new Date().toISOString() }],
+      });
+      await logIn(page, app, ppl[0]);
+      await page.goto(`${app}/ladders/65`);
+      await page.getByRole("button", { name: "Remove a Player" }).click();
+      await page.getByRole("radio", { name: /Ben/ }).click();
+      await page.getByLabel("Reason for removing them").fill("Left the club");
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      await page.locator(".ios-alert").getByRole("button", { name: "Remove" }).click();
+      await see(page, "Cancelled: a player left the ladder");
+      const order = (await fake("/__dump?table=ladder_rungs")).filter((r) => !r.removed_at).sort((x, y) => x.position - y.position).map((r) => `${r.position}${r.name}`);
+      expect(order.join() === "1Ada,2Cal,3Dee,4Eli", `ladder didn't close up: ${order}`);
+      const notes = await fake("/__dump?table=notifications");
+      expect(notes.some((n) => n.user_id === ppl[1].id && n.type === "ladder_removed"), "the removed player wasn't told");
+      expect(notes.some((n) => n.user_id === ppl[3].id && /cancelled/.test(n.message)), "the challenger wasn't told");
+    },
+  },
+  {
     name: "ladder-challenge",
     about: "On a ladder you can challenge up to 3 places above; the defender is notified",
     async run({ page, fake, app }) {
