@@ -1343,6 +1343,92 @@ export const TESTS = [
       expect(img.ok && img.headers.get("content-type") === "image/png", `preview image failed: ${img.status}`);
     },
   },
+  // ── Leagues and ladders ─────────────────────────────────────────────────
+  {
+    name: "league-pairs",
+    about: "Start a fixed-pairs league, draw fixtures (players notified), table fills from a confirmed match",
+    async run({ page, fake, app }) {
+      const me = person("Liam League");
+      const [a, b, c] = [person("Aine A"), person("Bren B"), person("Cass C")];
+      await seed(fake, {
+        people: [me, a, b, c],
+        connections: [a, b, c].map((p) => ({ requester_id: p.id, addressee_id: me.id, status: "accepted" })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/leagues`);
+      await see(page, "Nothing Yet");
+      await page.getByRole("link", { name: "New League" }).click();
+      await page.getByPlaceholder("Winter League").fill("Tuesday League");
+      for (const n of ["Aine A", "Bren B", "Cass C"]) await page.getByRole("button", { name: n }).click();
+      await see(page, "Liam L & Aine A");
+      await see(page, "Bren B & Cass C");
+      await page.getByRole("button", { name: "Create League" }).click();
+      await page.waitForURL(/\/leagues\/\d+$/, { timeout: 15000 });
+      await see(page, "No Fixtures Yet");
+      await page.getByRole("button", { name: "Draw Fixtures" }).click();
+      await see(page, "Week 1");
+      await see(page, "0 of 1 played");
+      const notes = (await fake("/__dump?table=notifications")).filter((n) => n.type === "league_fixture");
+      expect(notes.length === 4, `expected 4 fixture notifications, got ${notes.length}`);
+      // A confirmed match with exactly those teams fills in the table.
+      await fake("/__seed", {
+        match_results: [{ id: 5001, game_id: 4001, submitted_by: me.id, status: "confirmed", confirmed_at: new Date().toISOString() }],
+        match_result_participants: [[me, 1], [a, 1], [b, 2], [c, 2]].map(([p, team]) => ({ result_id: 5001, user_id: p.id, team, confirmation: "confirmed" })),
+        match_result_sets: [{ result_id: 5001, set_number: 1, team1_games: 6, team2_games: 3 }, { result_id: 5001, set_number: 2, team1_games: 6, team2_games: 4 }],
+      });
+      await page.reload();
+      await see(page, "1 of 1 played");
+      const top = await page.locator("[role=table] [role=row]").nth(1).innerText();
+      expect(/Liam L & Aine A/.test(top) && /\b3\b/.test(top) && /\+5/.test(top), `table top row wrong: ${top}`);
+    },
+  },
+  {
+    name: "ladder-challenge",
+    about: "On a ladder you can challenge up to 3 places above; the defender is notified",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee", "Eli"].map((n) => person(n));
+      const me = ppl[4];
+      await seed(fake, {
+        people: ppl,
+        ladders: [{ id: 60, name: "Club Ladder", organiser_id: ppl[0].id, mode: "individual", accept_hours: 72, inactive_days: 21 }],
+        ladder_rungs: ppl.map((p, i) => ({ id: 61 + i, ladder_id: 60, user_id: p.id, name: p.name, position: i + 1, last_active_at: new Date().toISOString() })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/ladders/60`);
+      await see(page, "Eli (you)");
+      const buttons = await page.getByRole("button", { name: "Challenge" }).count();
+      expect(buttons === 3, `expected 3 people to challenge (up to 3 places above), got ${buttons}`);
+      await page.locator(".ios-row", { hasText: "Ben" }).getByRole("button", { name: "Challenge" }).click();
+      await see(page, "Eli challenged Ben");
+      const notes = (await fake("/__dump?table=notifications")).filter((n) => n.type === "ladder_challenge" && n.user_id === ppl[1].id);
+      expect(notes.length === 1, "the challenged player wasn't notified");
+      expect((await page.getByRole("button", { name: "Challenge" }).count()) === 0, "could open a second challenge");
+    },
+  },
+  {
+    name: "ladder-accept-and-win",
+    about: "The challenged player accepts; the challenger wins and takes the higher place",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee"].map((n) => person(n));
+      const me = ppl[1];
+      await seed(fake, {
+        people: ppl,
+        ladders: [{ id: 70, name: "Club Ladder", organiser_id: ppl[0].id, mode: "individual", accept_hours: 72, inactive_days: 21 }],
+        ladder_rungs: ppl.map((p, i) => ({ id: 71 + i, ladder_id: 70, user_id: p.id, name: p.name, position: i + 1, last_active_at: new Date().toISOString() })),
+        ladder_challenges: [{ id: 79, ladder_id: 70, challenger_id: 74, defender_id: 72, status: "pending", respond_by: new Date(Date.now() + 86400e3).toISOString(), challenger_won: null, score: null, created_at: new Date().toISOString() }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/ladders/70`);
+      await see(page, "Dee challenged Ben");
+      await page.getByRole("button", { name: "Accept" }).click();
+      await see(page, "Play the match");
+      await page.getByPlaceholder("6-4 6-3 (optional)").fill("6-4 7-5");
+      await page.getByRole("button", { name: "Dee Won" }).click();
+      await see(page, "Dee took Ben’s place");
+      const order = (await fake("/__dump?table=ladder_rungs")).sort((x, y) => x.position - y.position).map((r) => r.name);
+      expect(order.join() === "Ada,Dee,Ben,Cal", `ladder order wrong: ${order}`);
+    },
+  },
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).

@@ -53,12 +53,17 @@ const NUMERIC_ID = new Set([
   "games", "messages", "notifications", "match_results", "reports", "groups",
   "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
   "events", "event_players", "event_matches",
+  "leagues", "league_entrants", "league_fixtures", "ladders", "ladder_rungs", "ladder_challenges",
 ]);
 const DEFAULTS = {
   games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false, is_competitive: true }),
   profiles: () => ({ is_admin: false, rating: null, avatar_url: null, bio: null, home_club: null, home_area: null, level: null, level_matches: 0, level_source: null }),
   notifications: () => ({ read: false }),
   events: () => ({ status: "open", current_round: 0, play_type: "friendly", finished_at: null, venue_id: null, mexicano_start: null }),
+  leagues: () => ({ status: "active", group_id: null }),
+  ladders: () => ({ accept_hours: 72, inactive_days: 21, group_id: null }),
+  ladder_rungs: () => ({ partner_id: null }),
+  league_entrants: () => ({ partner_id: null }),
   event_players: () => ({ status: "in", joined_round: 0, left_round: null, user_id: null, level: null }),
   match_results: () => ({ status: "pending", winning_team: null, confirmed_at: null, rating_applied: false, counts_for_rating: true }),
   reports: () => ({ status: "open" }),
@@ -313,6 +318,11 @@ function beforeInsert(name, row, uid) {
   if (name === "games" && (row.level_min == null || row.level_max == null)) {
     [row.level_min, row.level_max] = oldGameBand(row.skill_level);
   }
+  if (name === "ladder_rungs") {
+    const rungs = table("ladder_rungs").filter((r) => same(r.ladder_id, row.ladder_id));
+    row.position = rungs.reduce((m, r) => Math.max(m, r.position), 0) + 1;
+    row.last_active_at = now();
+  }
   if (name === "game_players") {
     if (row.joined_at == null) row.joined_at = now();
     const game = table("games").find((g) => same(g.id, row.game_id));
@@ -365,7 +375,92 @@ function insertRows(name, rows, uid, { upsert = false, ignore = false, onConflic
 function need(uid) {
   if (!uid) throw new DbError("42501", "Not authenticated");
 }
+// Leagues and ladders: the same rules as 20261206130000_leagues_ladders.sql.
+const sortIds = (a) => [...a].sort();
+function notify(userIds, type, message) {
+  insertRows("notifications", userIds.filter(Boolean).map((user_id) => ({ user_id, type, message })), null);
+}
+function myRung(ladderId, uid) {
+  return table("ladder_rungs").find((r) => same(r.ladder_id, ladderId) && (r.user_id === uid || r.partner_id === uid));
+}
+function climb(rung, to) {
+  for (const r of table("ladder_rungs")) if (same(r.ladder_id, rung.ladder_id) && r.position >= to && r.position < rung.position) r.position++;
+  rung.position = to;
+}
+function challengerWins(c) {
+  const ch = table("ladder_rungs").find((r) => same(r.id, c.challenger_id));
+  const d = table("ladder_rungs").find((r) => same(r.id, c.defender_id));
+  if (ch.position > d.position) climb(ch, d.position);
+}
 const RPC = {
+  league_set_fixtures({ p_league_id, p_fixtures }, uid) {
+    need(uid);
+    const l = table("leagues").find((x) => same(x.id, p_league_id));
+    if (!l) throw new DbError("P0002", "League not found");
+    if (l.organiser_id !== uid) throw new DbError("42501", "Only the organiser can set the fixtures");
+    if (table("league_fixtures").some((f) => same(f.league_id, p_league_id))) throw new DbError("P0001", "The fixtures are already set");
+    const rows = insertRows("league_fixtures", p_fixtures.map((f) => ({ league_id: Number(p_league_id), week: f.week, team1: sortIds(f.team1), team2: sortIds(f.team2) })), uid);
+    for (const f of rows) notify([...f.team1, ...f.team2], "league_fixture", `New fixture in ${l.name}: week ${f.week}. Arrange the game with the other side.`);
+    return rows.length;
+  },
+  league_results({ p_league_id }) {
+    const out = [];
+    for (const f of table("league_fixtures").filter((x) => same(x.league_id, p_league_id))) {
+      for (const r of table("match_results").filter((x) => x.status === "confirmed")) {
+        const ps = table("match_result_participants").filter((p) => same(p.result_id, r.id));
+        const t1 = sortIds(ps.filter((p) => p.team === 1).map((p) => p.user_id)).join();
+        const t2 = sortIds(ps.filter((p) => p.team === 2).map((p) => p.user_id)).join();
+        const sets = table("match_result_sets").filter((x) => same(x.result_id, r.id));
+        const g1 = sets.reduce((s, x) => s + x.team1_games, 0), g2 = sets.reduce((s, x) => s + x.team2_games, 0);
+        const a = f.team1.join(), b = f.team2.join();
+        if (t1 === a && t2 === b) { out.push({ fixture_id: f.id, result_id: r.id, team1_games: g1, team2_games: g2 }); break; }
+        if (t1 === b && t2 === a) { out.push({ fixture_id: f.id, result_id: r.id, team1_games: g2, team2_games: g1 }); break; }
+      }
+    }
+    return out;
+  },
+  ladder_tidy() {
+    return 0;
+  },
+  ladder_challenge({ p_defender_rung }, uid) {
+    need(uid);
+    const d = table("ladder_rungs").find((r) => same(r.id, p_defender_rung));
+    if (!d) throw new DbError("P0002", "Not on this ladder");
+    const me = myRung(d.ladder_id, uid);
+    if (!me) throw new DbError("42501", "You're not on this ladder");
+    if (!(d.position < me.position && me.position - d.position <= 3)) throw new DbError("P0001", "You can challenge someone up to 3 places above you");
+    const open = table("ladder_challenges").filter((c) => ["pending", "accepted"].includes(c.status));
+    if (open.some((c) => [c.challenger_id, c.defender_id].some((x) => same(x, me.id) || same(x, d.id)))) throw new DbError("P0001", "One of you already has a challenge open");
+    const l = table("ladders").find((x) => same(x.id, d.ladder_id));
+    const [c] = insertRows("ladder_challenges", [{ ladder_id: d.ladder_id, challenger_id: me.id, defender_id: d.id, status: "pending", respond_by: new Date(Date.now() + l.accept_hours * 3600e3).toISOString(), challenger_won: null, score: null }], uid);
+    notify([d.user_id, d.partner_id], "ladder_challenge", `${me.name} challenged you on ${l.name}.`);
+    return c.id;
+  },
+  ladder_respond({ p_challenge_id, p_accept }, uid) {
+    need(uid);
+    const c = table("ladder_challenges").find((x) => same(x.id, p_challenge_id));
+    if (!c) throw new DbError("P0002", "Challenge not found");
+    if (!same(myRung(c.ladder_id, uid)?.id, c.defender_id)) throw new DbError("42501", "Only the challenged player can answer");
+    if (c.status !== "pending") throw new DbError("P0001", "This challenge has already been answered");
+    if (p_accept) c.status = "accepted";
+    else {
+      challengerWins(c);
+      Object.assign(c, { status: "declined", challenger_won: true });
+    }
+    return null;
+  },
+  ladder_report({ p_challenge_id, p_challenger_won, p_score }, uid) {
+    need(uid);
+    const c = table("ladder_challenges").find((x) => same(x.id, p_challenge_id));
+    if (!c) throw new DbError("P0002", "Challenge not found");
+    const l = table("ladders").find((x) => same(x.id, c.ladder_id));
+    const mine = myRung(c.ladder_id, uid);
+    if (!same(mine?.id, c.challenger_id) && !same(mine?.id, c.defender_id) && l.organiser_id !== uid) throw new DbError("42501", "Only the two sides or the organiser can report the result");
+    if (c.status !== "accepted") throw new DbError("P0001", "Only an accepted challenge can have a result");
+    if (p_challenger_won) challengerWins(c);
+    Object.assign(c, { status: "played", challenger_won: p_challenger_won, score: p_score?.trim() || null, played_at: now() });
+    return null;
+  },
   // Social nights: the same checks as 20261206120000_social_events.sql.
   start_event_round({ p_event_id, p_round, p_matches, p_sitting_out = [] }, uid) {
     need(uid);
