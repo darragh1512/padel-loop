@@ -87,7 +87,7 @@ export default function EnquiryForm({ packages }: { packages: Pkg[] }) {
         )}
         {row(
           "Package",
-          <select className="ios-input" value={f.pkg} onChange={set("pkg")}>
+          <select className="ios-input" aria-label="Package" value={f.pkg} onChange={set("pkg")}>
             {packages.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}

@@ -1446,7 +1446,7 @@ export const TESTS = [
       await page.getByLabel("Email").fill("sam@acme.ie");
       await page.getByLabel("Team size").fill("24");
       await page.getByLabel("Dates").fill("A Thursday in January");
-      await page.getByLabel("Package").selectOption("corporate_cup");
+      await page.getByLabel("Package", { exact: true }).selectOption("corporate_cup");
       await page.getByRole("button", { name: "Send Enquiry" }).click();
       await see(page, "Thanks, Sam");
       const rows = await fake("/__dump?table=corporate_enquiries");
