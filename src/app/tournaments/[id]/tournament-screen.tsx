@@ -219,7 +219,8 @@ export default function TournamentScreen({ id }: { id: string }) {
                   </div>
                 ))}
               </div>
-              <div className="ios-list">
+              <div className="ios-fn ios-sec" style={{ padding: "12px 32px 0" }}>Matches</div>
+              <div className="ios-list" style={{ marginTop: 6 }}>
                 {detail.matches
                   .filter((m) => m.stage === "group" && m.groupNo === g.groupNo)
                   .map((m) => (

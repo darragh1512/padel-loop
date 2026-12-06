@@ -41,7 +41,186 @@ results tables are empty in both, because no match result has been entered on
 live yet, so there was nothing to copy. The only growth is sign-in records
 (log-ins), which is normal.
 
+## 6 December afternoon: new formats (read this next)
+
+Everything below is on a new branch, **`features/2026-12-06-formats`**, made
+from `overnight/2026-12-06` (not from `main`). It's on this computer only:
+**not pushed, not merged, not live, and no database change has been applied.**
+The go-live was paused as you asked.
+
+### What's built and tested
+
+1. **Social Nights (Americano and Mexicano)**, at `/events`.
+   - **Create:** format, name, venue (from the venue list), date and time,
+     1 to 8 courts, points (16, 21, 24 or 32) or a time per match, friendly.
+     Players from your connections or a group, plus guests by name; 4 to 32.
+   - **On the night:** each round's courts drawn as a court with the four
+     players' initials; quick score entry by the organiser or a player on that
+     court (in a points match the second box fills itself); a live table
+     (points, then matches won, then difference); "Start Round 2" once every
+     score is in.
+   - **Changes on the night:** late joiners and drop-outs, from the next round.
+   - **Afterwards:** a results card with a preview picture for WhatsApp, and the
+     night on each player's profile.
+   - **Fairness is tested** for every number of players from 4 to 32.
+2. **Leagues and ladders**, at `/leagues`.
+   - **Leagues:** fixed pairs or individuals, over 1 to 30 weeks. Fixtures are
+     drawn for every week, and each player gets a notification. Results come
+     from confirmed games with exactly those teams. The table shows P, W, L,
+     points and difference. Shareable page.
+   - **Ladders:** challenge up to 3 places above you; the winner takes the
+     higher place; 3 days to accept (a decline or no answer hands over the
+     place); a drop of one place after 21 days without playing. Notifications
+     through the existing system.
+3. **Tournaments**, from `/leagues` → New Tournament.
+   - **Formats:** knockout, or groups then knockout, for pairs.
+   - **Entry:** pairs enter themselves (a partner from your connections, or
+     typed by name). There's a cap, and a waiting list that moves up when a
+     pair withdraws. "Entry fee: pay at venue" is text only.
+   - **The draw:** seeded by level.
+   - **On the day:** a bracket that reads round by round on a phone, score
+     entry, and winners moving on automatically. The final shows the
+     champions.
+4. **Founders' area**, at `/founders`. Private: it needs the admin flag *and* a
+   place on the new approved list, checked by the database.
+   - **What it shows:** sign-ups per day, active players per week, games
+     created and filled, fill rate, "came back the week after", social nights,
+     leagues, ladders and tournaments run, top venues, reports waiting, the
+     latest Sentry errors, and the corporate enquiries (with a status you can
+     set).
+   - **Set up for three people, but nobody has access yet** (steps below).
+5. **"Padel for your team"**, at `/teams` (public).
+   - **Packages:** Team Social, Corporate Cup and Season League, each with
+     what's included, group size, length and "Price on request", plus how
+     Padel Loop runs the day.
+   - **Enquiry form:** saved to the database and shown on the founders'
+     dashboard. **No email is sent to anyone.**
+
+**Tests (all run at the end, results under "Final checks" below):**
+- **Maths:** 144 tests, including fairness for 4 to 32 players and tournament
+  brackets for 2 to 32 pairs.
+- **Database:** each of the 5 new files and its undo, in a stand-in database
+  (not live).
+- **Screens:** 12 new screen tests driving Chrome at phone size, plus the
+  existing ones.
+
+**Pictures of every new screen** (phone size, made-up players):
+`docs/screenshots/2026-12-06-formats/`.
+
+### Half-done or not built
+- **Competitive social nights and tournaments:** shown but switched off.
+  Results there don't change levels (one person enters scores, and guests can
+  play). See DECISIONS.md.
+- **Not built yet:**
+  - removing someone from a league or ladder once it has started;
+  - swapping league partners;
+  - a results picture for tournaments (the page shows the champions, but there
+    is no WhatsApp preview picture yet; social nights have one);
+  - the company's name on a corporate results card (for now, name the night
+    after the company, e.g. "Acme Americano").
+- **Founders' subdomain** (founders.padelloop.ie): not set up, on purpose. It
+  works at `/founders` (steps for the subdomain are below).
+- **Sentry errors on the dashboard** show "not connected" until three settings
+  are added in Vercel (below).
+- **Context7 and the Playwright tool server** still couldn't be used in this
+  session. I used the built-in Next.js guides and the project's own Chrome
+  tests instead.
+
+### Database changes, in the order to apply them
+
+All waiting, none applied. First the two from last night, then the five new
+ones:
+
+| # | File (in `supabase/migrations/`) | Undo file (in `supabase/undo/`) |
+|---|---|---|
+| 1 | `20261206100000_levels_0_to_7.sql` | `20261206100000_levels_0_to_7.undo.sql` |
+| 2 | `20261206110000_venues.sql` | `20261206110000_venues.undo.sql` |
+| 3 | `20261206120000_social_events.sql` | `20261206120000_social_events.undo.sql` |
+| 4 | `20261206130000_leagues_ladders.sql` | `20261206130000_leagues_ladders.undo.sql` |
+| 5 | `20261206140000_corporate_enquiries.sql` | `20261206140000_corporate_enquiries.undo.sql` |
+| 6 | `20261206150000_founders_area.sql` | `20261206150000_founders_area.undo.sql` |
+| 7 | `20261206160000_tournaments.sql` | `20261206160000_tournaments.undo.sql` |
+
+Each one checks that the one before it has run. If not, it stops with
+**"STOPPED, nothing changed"**. Undo goes in reverse order (7 first). The undo
+files for 3 to 7 delete the new tables and anything in them.
+
+### Go-live together: exactly what we'll do
+
+About 45 minutes. We do it together; Claude only reads from live unless you
+run something yourself.
+
+1. **Fresh backup** (10 min). It must be newer than the verified one above.
+   Ask Claude: "take a backup of the live database like the 29 November one",
+   into `Desktop\padel-loop-backups\<today's date>_golive2`. Check there are
+   three files and `data.sql` isn't tiny. Don't go on without it.
+2. **Apply 1 and 2** (levels, then venues), exactly as in "Applying the two
+   database changes" further down, including their checks.
+3. **Apply 3 to 7, one at a time, in order.** For each one: Supabase → SQL
+   Editor → New query → paste the whole file → Run. You should see "Success.
+   No rows returned". If you see "STOPPED", stop and send the message to
+   Claude.
+4. **Check all five worked** (one query):
+   ```sql
+   select to_regclass('public.events') as events,
+          to_regclass('public.leagues') as leagues,
+          to_regclass('public.ladders') as ladders,
+          to_regclass('public.corporate_enquiries') as enquiries,
+          to_regclass('public.founder_access') as founders,
+          to_regclass('public.tournaments') as tournaments;
+   ```
+   Every column should show a name, none should be empty (NULL).
+5. **Give the three founders access.** Put each person's sign-in email in
+   place of the capitals, and run each line in the SQL editor. They must have
+   signed up to the app first.
+   ```sql
+   update profiles set is_admin = true
+    where id in (select id from auth.users where email in ('DARRAGH-EMAIL', 'LENNY-EMAIL', 'JONNY-EMAIL'));
+   insert into founder_access (user_id, label) select id, 'Darragh' from auth.users where email = 'DARRAGH-EMAIL' on conflict (user_id) do nothing;
+   insert into founder_access (user_id, label) select id, 'Lenny' from auth.users where email = 'LENNY-EMAIL' on conflict (user_id) do nothing;
+   insert into founder_access (user_id, label) select id, 'Jonny' from auth.users where email = 'JONNY-EMAIL' on conflict (user_id) do nothing;
+   select label from founder_access;  -- expect Darragh, Lenny, Jonny
+   ```
+   To remove someone later: `delete from founder_access where label = 'Jonny';`
+6. **Merge and publish:** `git switch main`, then
+   `git merge features/2026-12-06-formats`, then `git push`. This branch
+   already contains last night's work, so one merge publishes both. Vercel
+   puts it live in about a minute.
+7. **Check on your phone:**
+   - your profile shows a level;
+   - `/events/new` opens;
+   - `/leagues` shows New League, New Ladder and New Tournament;
+   - `/teams` opens;
+   - `/founders` shows the dashboard for you, and "isn't approved" for any
+     other account.
+8. **Move entries 1 to 7** in MIGRATIONS_PENDING.md from Pending to Applied,
+   with the date.
+
+**If something goes wrong:**
+- **The app looks broken:** roll back the publish in Vercel ("Undoing a
+  publish" below). The new tables do no harm to the old app.
+- **Database undo:** run the undo files in reverse order (7, 6, 5, 4, 3, then
+  2 and 1 as described below).
+- **Anything worse:** restore from the backup in step 1, with Claude's help.
+
+**Optional, any time after:**
+- **Sentry on the dashboard:** in Vercel → padel-loop → Settings →
+  Environment Variables, add `SENTRY_AUTH_TOKEN` (a Sentry "internal
+  integration" token with read access to issues), `SENTRY_ORG` and
+  `SENTRY_PROJECT`. Then redeploy.
+- **founders.padelloop.ie**, once padelloop.ie points at the app:
+  1. In Vercel → Domains, add `founders.padelloop.ie`.
+  2. Add the DNS record Vercel shows.
+  3. Ask Claude to add a rule that sends that address to `/founders`. It's a
+     small change, kept out of tonight on purpose. Until then, use
+     `padelloop.ie/founders`.
+
+### Final checks
+
+(Filled in at the end of the session, below.)
+
 ---
+
 
 Last updated: the overnight build, 6 December 2026. Everything below is on the
 branch **`overnight/2026-12-06`**, on this computer only: **not pushed, not

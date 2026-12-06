@@ -136,7 +136,7 @@ function Dashboard({ data, errors, onEnquiry }: { data: Overview; errors: Errors
     <>
       <div className="ios-founders-tiles">
         <Tile label="Sign-ups" value={String(t.signups)} about={`${t.players} players in all`} />
-        <Tile label="Active Players" value={String(t.active)} about="played, organised or ran a night" />
+        <Tile label="Active Players" value={String(t.active)} about="played, created a game or played a night" />
         <Tile label="Fill Rate" value={pct(t.games_filled, t.games_created - t.games_cancelled)} about={`${t.games_filled} of ${t.games_created - t.games_cancelled} games filled`} />
         <Tile label="Reports Waiting" value={String(t.reports_waiting)} about="open the reports queue" href="/admin/reports" />
       </div>

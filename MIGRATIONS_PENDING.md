@@ -44,6 +44,40 @@ order, in one sitting, then publish the new app version straight after.
    pre-flight. Undo: `supabase/undo/20261206110000_venues.undo.sql`. Tested the
    same way.
 
+Written 6 December 2026 (afternoon) on branch `features/2026-12-06-formats`.
+Run straight after 1 and 2, in this order, in the same sitting. Each one checks
+the one before it has run and STOPS, changing nothing, if not. None changes or
+removes an existing table, column or row. Each is tested with its undo in an
+in-memory Postgres (`npm run test:sql`). Steps are in `PROGRESS.md` under
+"Go-live together".
+
+3. `20261206120000_social_events.sql`: social nights (Americano and
+   Mexicano): `events`, `event_players`, `event_rounds`, `event_matches`, and
+   the functions that start a round (`start_event_round`) and save a score
+   (`enter_event_score`). Needs 2 (venues) and 1 (levels). Undo:
+   `supabase/undo/20261206120000_social_events.undo.sql`.
+4. `20261206130000_leagues_ladders.sql`: friend leagues (`leagues`,
+   `league_entrants`, `league_fixtures`, results read from confirmed games)
+   and ladders (`ladders`, `ladder_rungs`, `ladder_challenges`, challenge,
+   answer, report and tidy functions). Notifications go through the existing
+   `notifications` table. Needs 3. Undo:
+   `supabase/undo/20261206130000_leagues_ladders.undo.sql`.
+5. `20261206140000_corporate_enquiries.sql`: the `corporate_enquiries` table
+   for the "Padel for your team" form. Anyone can send one; nobody can read
+   them from the app (founders see them through 6). Limits on repeats. Needs
+   4. Undo: `supabase/undo/20261206140000_corporate_enquiries.undo.sql`.
+6. `20261206150000_founders_area.sql`: `founder_access` (the approved list,
+   empty), `is_founder()`, `founder_overview()` (the dashboard's numbers) and
+   `founder_set_enquiry_status()`. Gives nobody access by itself. Needs 5.
+   Undo: `supabase/undo/20261206150000_founders_area.undo.sql`.
+7. `20261206160000_tournaments.sql`: tournaments for pairs
+   (`tournaments`, `tournament_entries`, `tournament_matches`, entry cap and
+   waiting list, draw, scores, automatic progress). Needs 6. Undo:
+   `supabase/undo/20261206160000_tournaments.undo.sql`.
+
+Undo in reverse order (7 first). The undo files for 3 to 7 delete the new
+tables and anything in them, so take a backup first if they've been used.
+
 ## Applied
 
 ### 29 November 2026 (run by the owner in the SQL editor, each confirmed on live by Claude)

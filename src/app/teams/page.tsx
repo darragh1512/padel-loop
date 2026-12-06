@@ -58,8 +58,8 @@ export default function TeamsPage() {
     <main className="ios ios-teams">
       <header className="ios-teams-hero">
         <svg className="ios-teams-court" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden>
-          <path d="M30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth=".7" />
-          <path d="M100 0V100" stroke="#fff" strokeOpacity=".4" strokeWidth="1.2" />
+          <path d="M30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeOpacity=".12" strokeWidth=".7" />
+          <path d="M100 0V100" stroke="#fff" strokeOpacity=".16" strokeWidth="1.2" />
         </svg>
         <div className="ios-teams-hero-in">
           <Link href="/landing" className="ios-teams-brand">Padel Loop</Link>

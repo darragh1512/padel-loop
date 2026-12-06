@@ -404,7 +404,7 @@ function Results({ detail, table, names }: { detail: EventDetail; table: ReturnT
             ))}
           </ol>
           <div className="ios-fn" style={{ opacity: 0.8, marginTop: 10 }}>
-            {detail.players.length} players, {detail.rounds.length} rounds, {matches} matches
+            {detail.players.length} players, {detail.rounds.length} {detail.rounds.length === 1 ? "round" : "rounds"}, {matches} {matches === 1 ? "match" : "matches"}
           </div>
         </div>
       </section>

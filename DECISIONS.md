@@ -3,6 +3,114 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## Formats build, 6 December 2026 (afternoon)
+
+On branch `features/2026-12-06-formats`, made from `overnight/2026-12-06`.
+
+### Tools
+- **Context7 and the Playwright tool server still weren't available in this
+  session.** As before: Next.js guidance from `node_modules/next/dist/docs/`,
+  screens checked with the project's own Chrome tests (`tests/e2e`) at iPhone
+  size. The Superpowers plan is `docs/superpowers/plans/2026-12-06-formats.md`;
+  steps that would have asked you questions were skipped.
+
+### Social nights (Americano and Mexicano)
+- **Called "Social Nights" in the app.** "Americano" and "Mexicano" are shown
+  as the format inside it.
+- **Friendly only, for now.** Competitive is shown but switched off, with the
+  reason: levels only move when all four players confirm a score, and here one
+  person enters scores and guests can play. The database keeps the column so
+  it can be switched on later.
+- **Americano rotation:** every round, the draw tries many arrangements and
+  picks the one with the fewest repeated partners, then the fewest repeated
+  opponents. Sitting out is shared: whoever has sat out least sits out next,
+  never the same person twice in a row unless there's no choice. Tested for
+  every number of players from 4 to 32, with 1 to 8 courts.
+- **Mexicano:** round 1 is random or by level (the organiser picks); after
+  that, players are ordered by the table and grouped in fours, 1st and 3rd
+  against 2nd and 4th.
+- **The table** is points won, then matches won, then point difference, as you
+  asked. Players who sit out get no bonus points (simple, and matches the
+  rule).
+- **Who enters scores:** the organiser, or any player on that court. In a
+  points match the second box fills itself (24 − the first).
+- **Event pages are public** (anyone with the link can watch live scores and
+  see the results card), so they show short names ("Aoife M"), never full
+  names.
+- **Late joiners join from the next round; drop-outs leave from the next
+  round.** Their past scores stay.
+
+### Leagues and ladders
+- **League results come only from confirmed normal games**, with exactly the
+  two sides in the fixture, confirmed on or after that week starts. Nobody types
+  a league score separately, so the table can't disagree with the results.
+- **3 points for a win**, and the difference is in games.
+- **Fixed pairs are made in the order you tap people** (1st with 2nd, 3rd with
+  4th…). Swapping partners after creating isn't built.
+- **Ladders:** you can challenge up to 3 places above you. If the challenged
+  player declines, or doesn't answer in time (3 days by default), the
+  challenger takes their place. That stops people sitting on a high place.
+- **Inactivity:** someone who hasn't played or challenged for 21 days (by
+  default) drops one place, once per period. This is worked out whenever
+  someone opens the ladder, so no scheduled job is needed.
+- **Ladder results are reported by either side without the other confirming.**
+  Quicker; the organiser can see everything in "Recent". Could add
+  confirmation later.
+- **Not built:** removing someone from a ladder or league after it starts.
+
+### Tournaments
+- **Seeding is by the pair's level** (the average of both, when both are on
+  the app). Pairs without a level go last.
+- **Knockout:** the standard bracket, so seeds 1 and 2 can only meet in the
+  final. If the pairs don't fill 4, 8, 16 or 32 places, the top seeds get byes.
+- **Groups then knockout:** "snake" seeding so groups are even; the top two of
+  each group go through, and each group winner meets a runner-up from another
+  group.
+- **Group tables:** wins, then games difference, then games won.
+- **Scores are games** (e.g. 6–4), entered by the organiser or a player in the
+  match. No draws. A score can't be changed once the next round has been
+  played.
+- **Waiting list:** past the cap, entries wait, and the first one waiting moves
+  up when a pair withdraws before the draw. After the draw, entries are closed.
+- **"Entry fee: pay at venue"** is text only. Nothing is charged.
+- **Tournament results don't change levels**, for the same reason as social
+  nights.
+
+### Founders' area
+- **At `/founders`, inside this project, not on a separate subdomain yet.**
+  Pointing a subdomain at it (e.g. founders.padelloop.ie) needs a rewrite rule
+  that runs on every visit to the live app, so I left it out; the steps are in
+  PROGRESS.md for when padelloop.ie is set up. It isn't linked for players, is
+  hidden from search engines, and has no tab bar.
+- **Who gets in:** an account needs both the existing admin flag *and* a row
+  in the new `founder_access` list. Checked by the database
+  (`founder_overview()` refuses everyone else), not just by the screen. No
+  accounts were given access; the lines to add Darragh, Lenny and Jonny are in
+  PROGRESS.md.
+- **"Active player"** = played in a game that wasn't cancelled, created a
+  game, or played in a social night, in that week.
+- **"Filled"** = a game reached its player count (guests count).
+- **"Came back"** = active one week and again the next.
+- **Charts:** simple bars in court blue, one colour, checked for contrast in
+  light and dark mode. Tap a bar for its number; every chart has a "Show as a
+  table" option.
+- **Sentry errors** are fetched on the server, only for a founder, with
+  `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT`. Until they're set in
+  Vercel it says "not connected".
+- **The old `/admin/dashboard` is kept** and linked from the new one.
+
+### Padel for your team (`/teams`)
+- **In the app's own look** (as asked), with a court-blue opening section, not
+  the dark landing page look.
+- **Packages:** Team Social (Americano night, 8–32 people), Corporate Cup (mini
+  tournament, 8–16 pairs), Season League (6–10 weeks). Group sizes and lengths
+  are my suggestions: change them in `src/app/teams/page.tsx`.
+- **Enquiries are saved, never emailed.** Nobody can read them back except
+  founders. Limits: 3 a day per email address, 60 an hour overall, plus a
+  hidden field that catches simple bots.
+- **The fallback email shown if enquiries aren't switched on is
+  hello@padelloop.ie.** That address may not exist yet: change it or set it up.
+
 ## Overnight build, 6 December 2026
 
 ### Tools
