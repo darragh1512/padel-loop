@@ -39,3 +39,20 @@ alter default privileges in schema public grant all on tables to anon, authentic
 // Some older files start with a check that compares a function with the live
 // copy's fingerprint, which a test copy can't match. Tests drop that one block.
 export const withoutFingerprintCheck = (sql) => sql.replace(/do \$check\$[\s\S]*?\$check\$;/, "");
+
+export const repoRoot = repo;
+
+// The moderation pieces (applied on live 29 November) that newer files rely
+// on: the suspensions table and the trigger that refuses suspended players.
+export const moderationStandIn = `
+create table if not exists suspensions (user_id uuid primary key, reason text, created_by uuid, created_at timestamptz not null default now());
+create or replace function public.refuse_if_suspended() returns trigger language plpgsql set search_path = public as $$
+begin
+  if current_user in ('authenticated', 'anon') and exists (select 1 from public.suspensions where user_id = auth.uid()) then
+    raise exception 'Your account is suspended. Contact Padel Loop support if you think this is a mistake.' using errcode = '42501';
+  end if;
+  return new;
+end; $$;
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select p.is_admin from profiles p where p.id = auth.uid()), false) $$;
+`;
