@@ -1279,13 +1279,14 @@ export const TESTS = [
       await see(page, "joined at round 2");
       await page.getByRole("button", { name: "Round 1" }).click();
       await page.getByRole("button", { name: "Start Round 2" }).click();
-      await see(page, "Round 2");
+      await page.getByRole("button", { name: "Round 2", exact: true }).waitFor({ timeout: 10000 });
       const r2 = (await fake("/__dump?table=event_matches")).filter((m) => m.round === 2);
       const r2ids = r2.flatMap((m) => [m.team1_a, m.team1_b, m.team2_a, m.team2_b]).map(Number);
       const bob = 802;
       const zoe = (await fake("/__dump?table=event_players")).find((p) => p.name === "Zoe").id;
       expect(!r2ids.includes(bob), "a drop-out was drawn");
-      expect(r2ids.includes(Number(zoe)), "the late joiner was sat out first");
+      const r2sit = (await fake("/__dump?table=event_rounds")).find((r) => r.round === 2)?.sitting_out;
+      expect(r2ids.includes(Number(zoe)), `the late joiner was sat out first (zoe ${zoe}, playing ${r2ids}, sitting ${JSON.stringify(r2sit)})`);
       await page.getByRole("button", { name: "Finish and Show Results" }).click();
       await see(page, "Final Table");
       await page.locator(".ios-results-card").waitFor();
