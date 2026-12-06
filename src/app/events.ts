@@ -13,9 +13,11 @@ import { nextAmericanoRound } from "@/lib/formats/americano";
 import { nextMexicanoRound } from "@/lib/formats/mexicano";
 import { standings, type Standing } from "@/lib/formats/standings";
 import type { Round } from "@/lib/formats/types";
+import type { LevelState, ScoreEntry } from "@/lib/formats/competitive";
 
 export type EventFormat = "americano" | "mexicano";
 export type EventStatus = "open" | "live" | "finished" | "cancelled";
+export type PlayType = "friendly" | "competitive";
 
 export type SocialEvent = {
   id: string;
@@ -34,6 +36,7 @@ export type SocialEvent = {
   status: EventStatus;
   currentRound: number;
   finishedAt: string | null;
+  playType: PlayType;
 };
 
 export type EventPlayer = {
@@ -53,6 +56,10 @@ export type EventMatch = {
   team2: [string, string];
   score1: number | null;
   score2: number | null;
+  /** Competitive nights only (null when friendly, or before 20261207100000). */
+  levelState: LevelState | null;
+  /** Each player's own entry of the score, and what it did to their level. */
+  entries: (ScoreEntry & { levelChange: number | null })[];
 };
 
 export type EventDetail = {
@@ -88,6 +95,7 @@ function rowToEvent(r: any): SocialEvent {
     status: r.status,
     currentRound: Number(r.current_round ?? 0),
     finishedAt: r.finished_at ?? null,
+    playType: r.play_type === "competitive" ? "competitive" : "friendly",
   };
 }
 
@@ -125,6 +133,7 @@ export async function getEvent(id: string): Promise<EventDetail | null> {
   ]);
   const err = pl.error ?? rd.error ?? mt.error;
   if (err) throw new Error(err.message);
+  const entries = await getScoreEntries("event_score_entries", (mt.data ?? []).map((r) => Number(r.id)));
   const players: EventPlayer[] = (pl.data ?? []).map((r) => ({
     id: String(r.id),
     userId: r.user_id ?? null,
@@ -141,6 +150,8 @@ export async function getEvent(id: string): Promise<EventDetail | null> {
     team2: [String(r.team2_a), String(r.team2_b)],
     score1: r.score1 == null ? null : Number(r.score1),
     score2: r.score2 == null ? null : Number(r.score2),
+    levelState: r.level_state ?? null,
+    entries: entries.get(String(r.id)) ?? [],
   }));
   const rounds = (rd.data ?? []).map((r) => ({
     round: Number(r.round),
@@ -148,6 +159,41 @@ export async function getEvent(id: string): Promise<EventDetail | null> {
     matches: matches.filter((m) => m.round === Number(r.round)),
   }));
   return { event: rowToEvent(ev), players, rounds };
+}
+
+type EntryRow = ScoreEntry & { levelChange: number | null };
+
+/** Players' own score entries for these matches, by match id. Empty before
+ *  the competitive change (20261207100000) is applied. */
+export async function getScoreEntries(tableName: "event_score_entries" | "tournament_score_entries", matchIds: number[]): Promise<Map<string, EntryRow[]>> {
+  const out = new Map<string, EntryRow[]>();
+  if (matchIds.length === 0) return out;
+  const { data, error } = await supabase.from(tableName).select("*").in("match_id", matchIds);
+  if (error) return out; // not switched on yet: no entries
+  for (const r of data ?? []) {
+    const list = out.get(String(r.match_id)) ?? [];
+    list.push({
+      userId: r.user_id,
+      score1: Number(r.score1),
+      score2: Number(r.score2),
+      levelChange: r.level_change == null ? null : Number(r.level_change),
+    });
+    out.set(String(r.match_id), list);
+  }
+  return out;
+}
+
+/** One of the four players confirms a competitive court's score (or enters a
+ *  different one, which disputes it). */
+export async function confirmScore(matchId: string, score1: number, score2: number): Promise<{ ok: true } | { error: string }> {
+  const { error } = await supabase.rpc("event_confirm_score", { p_match_id: Number(matchId), p_score1: score1, p_score2: score2 });
+  return error ? { error: error.message } : { ok: true };
+}
+
+/** The app players on a court, team 1 first (null for a guest). */
+export function courtUsers(detail: EventDetail, m: EventMatch): (string | null)[] {
+  const user = (pid: string) => detail.players.find((p) => p.id === pid)?.userId ?? null;
+  return [...m.team1, ...m.team2].map(user);
 }
 
 /** Rounds in the shape the maths uses. */
@@ -218,6 +264,7 @@ export type NewEvent = {
   pointsPerMatch: number | null;
   minutesPerMatch: number | null;
   mexicanoStart: "random" | "level" | null;
+  playType: PlayType;
 };
 
 export type NewEventPlayer = { userId: string | null; name: string; level: number | null };
@@ -238,11 +285,17 @@ export async function createEvent(organiserId: string, e: NewEvent, players: New
       points_per_match: e.scoring === "points" ? e.pointsPerMatch : null,
       minutes_per_match: e.scoring === "time" ? e.minutesPerMatch : null,
       mexicano_start: e.format === "mexicano" ? e.mexicanoStart ?? "random" : null,
-      play_type: "friendly",
+      play_type: e.playType,
     })
     .select("id")
     .single();
-  if (error || !data) return { error: missing(error?.code) ? "Social nights aren't switched on yet." : error?.message ?? "Couldn't create the event." };
+  if (error || !data) {
+    if (missing(error?.code)) return { error: "Social nights aren't switched on yet." };
+    if (e.playType === "competitive" && /play_type/.test(error?.message ?? "")) {
+      return { error: "Competitive nights aren't switched on yet. Choose Friendly for now." };
+    }
+    return { error: error?.message ?? "Couldn't create the event." };
+  }
   const id = String(data.id);
   if (players.length > 0) {
     const added = await addPlayers(id, players, 0);

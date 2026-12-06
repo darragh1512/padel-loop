@@ -13,6 +13,7 @@ import { getSignedInUser } from "@/lib/session";
 import { dublinToUtc, dublinDateKey } from "@/lib/time";
 import { getVenues, type Venue } from "../../venues";
 import { createTournament, type TFormat } from "../../tournaments";
+import type { PlayType } from "../../events";
 
 export default function NewTournamentPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function NewTournamentPage() {
   const [time, setTime] = useState("10:00");
   const [maxPairs, setMaxPairs] = useState(8);
   const [groups, setGroups] = useState(2);
+  const [playType, setPlayType] = useState<PlayType>("friendly");
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -47,6 +49,7 @@ export default function NewTournamentPage() {
       format,
       maxPairs,
       groupCount: format === "groups" ? groups : null,
+      playType,
     });
     setSaving(false);
     if ("error" in r) return setProblem(r.error);
@@ -105,6 +108,18 @@ export default function NewTournamentPage() {
       </div>
       <p className="ios-fn ios-sec" style={{ padding: "6px 32px 0" }}>
         Past {maxPairs} pairs, entries go on a waiting list and move up if a pair withdraws. Entry fee: pay at venue.
+      </p>
+
+      <div className="ios-list" style={{ marginTop: 16 }}>
+        <div className="ios-row" style={{ minHeight: 52, padding: "0 16px", gap: 10 }}>
+          <div className="ios-bd ios-grow">Type</div>
+          <Seg label="Type" options={["friendly", "competitive"] as const} value={playType} onPick={setPlayType} text={(v) => (v === "friendly" ? "Friendly" : "Competitive")} width={196} />
+        </div>
+      </div>
+      <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }} aria-live="polite">
+        {playType === "friendly"
+          ? "Levels don’t change."
+          : "Each match moves levels like a normal game, once all four players confirm the same score. Pairs with a partner who isn’t on Padel Loop don’t count."}
       </p>
 
       {problem && (

@@ -20,6 +20,7 @@ import Court from "@/components/ios/Court";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
+import LevelConfirm from "@/components/LevelConfirm";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
 import { gameWhen } from "@/lib/when";
@@ -27,6 +28,8 @@ import {
   FORMAT_NAME,
   NotSwitchedOn,
   addPlayers,
+  confirmScore,
+  courtUsers,
   currentRound,
   enterScore,
   getEvent,
@@ -113,6 +116,26 @@ export default function EventScreen({ id }: { id: string }) {
   const playersIn = detail.players.filter((p) => p.status === "in");
   const canScore = (m: EventMatch) =>
     organiser || detail.players.some((p) => p.userId === me && [...m.team1, ...m.team2].includes(p.id));
+  const competitive = event.playType === "competitive";
+  const courtCard = (m: EventMatch, live: boolean) => (
+    <CourtCard
+      key={m.id}
+      match={m}
+      names={names}
+      event={detail.event}
+      users={courtUsers(detail, m)}
+      me={me}
+      live={live}
+      editable={live && canScore(m) && m.levelState !== "confirmed" && m.levelState !== "draw"}
+      onSave={(a, b) => act(() => enterScore(m.id, a, b))}
+      onConfirm={(a, b) => act(() => confirmScore(m.id, a, b))}
+      busy={busy}
+    />
+  );
+  // After the night: courts where I still owe a confirmation.
+  const toConfirm = competitive
+    ? detail.rounds.flatMap((r) => r.matches).filter((m) => m.levelState === "waiting" && m.score1 != null && courtUsers(detail, m).includes(me) && !m.entries.some((e) => e.userId === me))
+    : [];
 
   async function act(run: () => Promise<{ ok: true } | { error: string }>) {
     setBusy(true);
@@ -137,11 +160,30 @@ export default function EventScreen({ id }: { id: string }) {
         {FORMAT_NAME[event.format]} at {event.venueName}
       </div>
       <div className="ios-fn ios-sec" style={{ padding: "2px 20px 0" }}>
-        {gameWhen(event.startsAt)}, {event.courts} {event.courts === 1 ? "court" : "courts"}, {scoringText(event)}. Friendly: levels don’t change.
+        {gameWhen(event.startsAt)}, {event.courts} {event.courts === 1 ? "court" : "courts"}, {scoringText(event)}.{" "}
+        {competitive
+          ? "Competitive: a match moves levels a little once all four players confirm its score. Courts with a guest don’t count."
+          : "Friendly: levels don’t change."}
       </div>
 
       {event.status === "finished" ? (
-        <Results detail={detail} table={table} names={names} />
+        <>
+          {problem && (
+            <div className="ios-card ios-sh ios-destructive" role="alert" style={{ marginTop: 12, padding: 14 }}>
+              {problem}
+            </div>
+          )}
+          {toConfirm.length > 0 && (
+            <>
+              <div className="ios-sect" style={{ marginTop: 18 }}>
+                <h2 className="ios-t3">Confirm Your Scores</h2>
+                <div className="ios-fn ios-sec">{toConfirm.length} to go</div>
+              </div>
+              {toConfirm.map((m) => courtCard(m, false))}
+            </>
+          )}
+          <Results detail={detail} table={table} names={names} />
+        </>
       ) : event.status === "cancelled" ? (
         <MessageCard title="Cancelled" body="The organiser cancelled this night." />
       ) : (
@@ -173,9 +215,7 @@ export default function EventScreen({ id }: { id: string }) {
                 </div>
               ) : (
                 <>
-                  {round.matches.map((m) => (
-                    <CourtCard key={m.id} match={m} names={names} event={detail.event} editable={canScore(m)} onSave={(a, b) => act(() => enterScore(m.id, a, b))} busy={busy} />
-                  ))}
+                  {round.matches.map((m) => courtCard(m, true))}
                   {round.sittingOut.length > 0 && (
                     <div className="ios-card" style={{ marginTop: 12, padding: "12px 16px" }}>
                       <div className="ios-fn ios-sec">Sitting Out This Round</div>
@@ -250,21 +290,36 @@ function CourtCard({
   match,
   names,
   event,
-  editable,
+  users,
+  me,
+  live,
+  editable: canEditTable,
   onSave,
+  onConfirm,
   busy,
 }: {
   match: EventMatch;
   names: Map<string, string>;
   event: EventDetail["event"];
+  /** The app user in each place, team 1 first (null for a guest). */
+  users: (string | null)[];
+  me: string | null;
+  /** The night is on (scores on the table can still change). */
+  live: boolean;
   editable: boolean;
   onSave: (a: number, b: number) => void;
+  onConfirm: (a: number, b: number) => void;
   busy: boolean;
 }) {
   const total = event.scoring === "points" ? event.pointsPerMatch : null;
   const [a, setA] = useState(match.score1 == null ? "" : String(match.score1));
   const [b, setB] = useState(match.score2 == null ? "" : String(match.score2));
-  const [editing, setEditing] = useState(match.score1 == null);
+  const [editing, setEditing] = useState(match.score1 == null && canEditTable);
+  // A player on a competitive court can always give the score they saw; after
+  // the night it only counts towards confirming (the table no longer changes).
+  const onCourt = !!me && users.includes(me);
+  const canDispute = match.levelState === "waiting" && onCourt && match.score1 != null;
+  const editable = canEditTable || (!live && canDispute);
   const n = (id: string) => names.get(id) ?? "Player";
   const spots = [...match.team1, ...match.team2].map((p) => initials(n(p)));
   const scored = match.score1 != null && match.score2 != null;
@@ -325,7 +380,8 @@ function CourtCard({
               style={{ height: 44 }}
               disabled={!valid || busy}
               onClick={() => {
-                onSave(Number(a), Number(b));
+                if (canEditTable) onSave(Number(a), Number(b));
+                else onConfirm(Number(a), Number(b));
                 setEditing(false);
               }}
             >
@@ -337,15 +393,27 @@ function CourtCard({
               </button>
             )}
           </div>
-        ) : (
+        ) : canEditTable && !canDispute ? (
           <button type="button" className="ios-text-btn ios-acc ios-sh" style={{ marginTop: 8 }} onClick={() => setEditing(true)}>
             Change Score
           </button>
-        ))}
+        ) : null)}
       {editing && editable && total != null && a !== "" && b !== "" && !valid && (
         <div className="ios-fn ios-destructive" role="alert" style={{ marginTop: 6 }}>
           The two scores need to add up to {total}.
         </div>
+      )}
+      {match.levelState && !editing && (
+        <LevelConfirm
+          state={match.levelState}
+          players={users.map((u, i) => ({ userId: u, name: n([...match.team1, ...match.team2][i]) }))}
+          entries={match.entries}
+          me={me}
+          score={scored ? [match.score1!, match.score2!] : null}
+          busy={busy}
+          onConfirm={() => onConfirm(match.score1!, match.score2!)}
+          onDifferent={() => setEditing(true)}
+        />
       )}
     </section>
   );

@@ -11,6 +11,7 @@ import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
+import LevelConfirm from "@/components/LevelConfirm";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
 import { readLevel } from "@/lib/level";
@@ -27,6 +28,9 @@ import {
   groupTables,
   makeDraw,
   scoreMatch,
+  confirmMatch,
+  matchLevelState,
+  matchPlayers,
   withdraw,
   type TMatch,
   type TournamentDetail,
@@ -108,6 +112,11 @@ export default function TournamentScreen({ id }: { id: string }) {
   const ko = detail.matches.filter((m) => m.stage === "knockout");
   const rounds = ko.length ? Math.max(...ko.map((m) => m.round)) : 0;
   const champion = t.status === "finished" ? ko.find((m) => m.round === rounds)?.winner ?? null : null;
+  const levelProps = (m: TMatch): LevelProps | undefined => {
+    const state = matchLevelState(detail, m);
+    if (!state || m.score1 == null) return undefined;
+    return { state, players: matchPlayers(detail, m), me: me?.userId ?? null, onConfirm: (a, b) => act(() => confirmMatch(m.id, a, b)) };
+  };
 
   return (
     <main className="ios">
@@ -119,6 +128,11 @@ export default function TournamentScreen({ id }: { id: string }) {
         </div>
         <div className="ios-sh ios-sec">
           {ins.length} of {t.maxPairs} pairs{waiting.length ? `, ${waiting.length} waiting` : ""}. Entry fee: pay at venue.
+        </div>
+        <div className="ios-sh ios-sec">
+          {t.playType === "competitive"
+            ? "Competitive: each match moves levels once all four players confirm its score."
+            : "Friendly: levels don’t change."}
         </div>
         {t.status === "cancelled" && <div className="ios-sh ios-destructive" style={{ marginTop: 6 }}>Cancelled</div>}
         <div style={{ marginTop: 10 }}>
@@ -224,7 +238,7 @@ export default function TournamentScreen({ id }: { id: string }) {
                 {detail.matches
                   .filter((m) => m.stage === "group" && m.groupNo === g.groupNo)
                   .map((m) => (
-                    <MatchCard key={m.id} m={m} name={name} editable={t.status === "groups" && canScore(m)} busy={busy} onSave={(a, b) => act(() => scoreMatch(m.id, a, b))} />
+                    <MatchCard key={m.id} m={m} name={name} editable={t.status === "groups" && canScore(m)} busy={busy} onSave={(a, b) => act(() => scoreMatch(m.id, a, b))} level={levelProps(m)} />
                   ))}
               </div>
             </div>
@@ -247,7 +261,7 @@ export default function TournamentScreen({ id }: { id: string }) {
               {ko
                 .filter((m) => m.round === r)
                 .map((m) => (
-                  <MatchCard key={m.id} m={m} name={name} bye={r === 1 && !m.entry2} editable={t.status === "knockout" && !m.winner && canScore(m)} busy={busy} onSave={(a, b) => act(() => scoreMatch(m.id, a, b))} />
+                  <MatchCard key={m.id} m={m} name={name} bye={r === 1 && !m.entry2} editable={t.status === "knockout" && !m.winner && canScore(m)} busy={busy} onSave={(a, b) => act(() => scoreMatch(m.id, a, b))} level={levelProps(m)} />
                 ))}
             </div>
           </div>
@@ -267,6 +281,13 @@ function Sect({ title }: { title: string }) {
   );
 }
 
+type LevelProps = {
+  state: NonNullable<ReturnType<typeof matchLevelState>>;
+  players: { userId: string | null; name: string }[];
+  me: string | null;
+  onConfirm: (a: number, b: number) => void;
+};
+
 function MatchCard({
   m,
   name,
@@ -274,6 +295,7 @@ function MatchCard({
   bye,
   busy,
   onSave,
+  level,
 }: {
   m: TMatch;
   name: (id: string | null) => string;
@@ -281,10 +303,15 @@ function MatchCard({
   bye?: boolean;
   busy: boolean;
   onSave: (a: number, b: number) => void;
+  /** A competitive match with a score: who has confirmed it. */
+  level?: LevelProps;
 }) {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [editing, setEditing] = useState(false);
+  // "Not Right?": the player gives the score they saw. It goes in as their
+  // confirmation, so the bracket only changes if all four agree.
+  const [disputing, setDisputing] = useState(false);
   const side = (eid: string | null, score: number | null, value: string, set: (v: string) => void) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 32 }}>
       <span className={`ios-bd ios-grow ios-clip${m.winner && m.winner === eid ? " ios-sb" : ""}`} style={{ color: eid ? undefined : "var(--ios-secondary)" }}>
@@ -313,16 +340,41 @@ function MatchCard({
             className="ios-pill"
             disabled={busy || a === "" || b === "" || a === b}
             onClick={() => {
-              onSave(Number(a), Number(b));
+              if (disputing && level) level.onConfirm(Number(a), Number(b));
+              else onSave(Number(a), Number(b));
               setEditing(false);
+              setDisputing(false);
             }}
           >
             Save Score
           </button>
-          <button type="button" className="ios-pill" data-tone="plain" onClick={() => setEditing(false)}>
+          <button
+            type="button"
+            className="ios-pill"
+            data-tone="plain"
+            onClick={() => {
+              setEditing(false);
+              setDisputing(false);
+            }}
+          >
             Cancel
           </button>
         </div>
+      )}
+      {level && !editing && (
+        <LevelConfirm
+          state={level.state}
+          players={level.players}
+          entries={m.entries}
+          me={level.me}
+          score={[m.score1!, m.score2!]}
+          busy={busy}
+          onConfirm={() => level.onConfirm(m.score1!, m.score2!)}
+          onDifferent={() => {
+            setDisputing(true);
+            setEditing(true);
+          }}
+        />
       )}
     </div>
   );

@@ -18,7 +18,7 @@ import { getConnections } from "../../connections";
 import { getGroup, getGroupMembers, getUserGroupIds } from "../../groups";
 import { getProfile } from "../../profiles";
 import { getVenues, type Venue } from "../../venues";
-import { createEvent, shortName, type EventFormat, type NewEventPlayer } from "../../events";
+import { createEvent, shortName, type EventFormat, type NewEventPlayer, type PlayType } from "../../events";
 
 type Person = { userId: string | null; name: string; level: number | null; key: string };
 type GroupOption = { id: string; name: string; members: Person[] };
@@ -44,6 +44,7 @@ export default function NewEventPage() {
   const [points, setPoints] = useState<number>(24);
   const [minutes, setMinutes] = useState(12);
   const [mexStart, setMexStart] = useState<"random" | "level">("random");
+  const [playType, setPlayType] = useState<PlayType>("friendly");
   const [imPlaying, setImPlaying] = useState(true);
   const [picked, setPicked] = useState<Person[]>([]);
   const [guest, setGuest] = useState("");
@@ -114,6 +115,7 @@ export default function NewEventPage() {
         pointsPerMatch: scoring === "points" ? points : null,
         minutesPerMatch: scoring === "time" ? minutes : null,
         mexicanoStart: format === "mexicano" ? mexStart : null,
+        playType,
       },
       players,
     );
@@ -203,14 +205,13 @@ export default function NewEventPage() {
         )}
         <div className="ios-row" style={{ minHeight: 52, padding: "0 16px", gap: 10 }}>
           <div className="ios-bd ios-grow">Type</div>
-          <div className="ios-seg" role="group" aria-label="Type" style={{ width: 196 }}>
-            <button type="button" aria-pressed>Friendly</button>
-            <button type="button" disabled aria-describedby="why-friendly">Competitive</button>
-          </div>
+          <Seg label="Type" options={["friendly", "competitive"] as const} value={playType} onPick={setPlayType} text={(t) => (t === "friendly" ? "Friendly" : "Competitive")} width={196} />
         </div>
       </div>
-      <p id="why-friendly" className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
-        Social nights are friendly: levels only move when all four players confirm a match, and here one person enters each court’s score.
+      <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }} aria-live="polite">
+        {playType === "friendly"
+          ? "Levels don’t change. Best for a mixed group or a first night."
+          : `Each match moves levels once all four players on court confirm the same score. Matches are short, so each counts for a quarter of a normal game. Courts with a guest don’t count${everyone.some((p) => !p.userId) ? ", and you’ve added guests" : ""}.`}
       </p>
 
       <div className="ios-sect" style={{ marginTop: 18 }}>

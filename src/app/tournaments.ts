@@ -4,7 +4,8 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { seedOrder, knockoutDraw, groupDraw, groupStandings, knockoutFromGroups, type GroupRow } from "@/lib/formats/tournament";
-import { NotSwitchedOn } from "./events";
+import { confirmationState, type LevelState, type ScoreEntry } from "@/lib/formats/competitive";
+import { NotSwitchedOn, getScoreEntries, type PlayType } from "./events";
 
 export { NotSwitchedOn };
 const missing = (code?: string) => code === "42P01" || code === "PGRST205" || code === "PGRST202";
@@ -22,6 +23,7 @@ export type Tournament = {
   maxPairs: number;
   groupCount: number | null;
   status: TStatus;
+  playType: PlayType;
 };
 export type TEntry = { id: string; userId: string; partnerId: string | null; partnerName: string | null; name: string; level: number | null; status: "in" | "waiting" | "withdrawn" };
 export type TMatch = {
@@ -35,6 +37,9 @@ export type TMatch = {
   score1: number | null;
   score2: number | null;
   winner: string | null;
+  /** Competitive tournaments only (null when friendly, or before 20261207100000). */
+  levelState: LevelState | null;
+  entries: (ScoreEntry & { levelChange: number | null })[];
 };
 export type TournamentDetail = { tournament: Tournament; entries: TEntry[]; matches: TMatch[] };
 
@@ -49,6 +54,7 @@ const rowToTournament = (r: any): Tournament => ({
   maxPairs: Number(r.max_pairs),
   groupCount: r.group_count == null ? null : Number(r.group_count),
   status: r.status,
+  playType: r.play_type === "competitive" ? "competitive" : "friendly",
 });
 const sid = (v: unknown) => (v == null ? null : String(v));
 
@@ -66,6 +72,7 @@ export async function getTournament(id: string): Promise<TournamentDetail | null
   ]);
   const err = en.error ?? ms.error;
   if (err) throw new Error(err.message);
+  const scoreEntries = await getScoreEntries("tournament_score_entries", (ms.data ?? []).map((r) => Number(r.id)));
   return {
     tournament: rowToTournament(t),
     entries: (en.data ?? []).map((r) => ({
@@ -88,11 +95,13 @@ export async function getTournament(id: string): Promise<TournamentDetail | null
       score1: r.score1 ?? null,
       score2: r.score2 ?? null,
       winner: sid(r.winner),
+      levelState: r.level_state ?? null,
+      entries: scoreEntries.get(String(r.id)) ?? [],
     })),
   };
 }
 
-export type NewTournament = { name: string; venueName: string; startsAt: string; format: TFormat; maxPairs: number; groupCount: number | null };
+export type NewTournament = { name: string; venueName: string; startsAt: string; format: TFormat; maxPairs: number; groupCount: number | null; playType: PlayType };
 
 export async function createTournament(organiserId: string, t: NewTournament): Promise<Result<string>> {
   const { data, error } = await supabase
@@ -105,10 +114,19 @@ export async function createTournament(organiserId: string, t: NewTournament): P
       format: t.format,
       max_pairs: t.maxPairs,
       group_count: t.format === "groups" ? t.groupCount : null,
+      // Sent only when competitive, so a friendly one still saves before
+      // 20261207100000 adds the column.
+      ...(t.playType === "competitive" ? { play_type: "competitive" } : {}),
     })
     .select("id")
     .single();
-  if (error || !data) return { error: missing(error?.code) ? "Tournaments aren't switched on yet." : error?.message ?? "Couldn't create the tournament." };
+  if (error || !data) {
+    if (missing(error?.code)) return { error: "Tournaments aren't switched on yet." };
+    if (t.playType === "competitive" && /play_type/.test(error?.message ?? "")) {
+      return { error: "Competitive tournaments aren't switched on yet. Choose Friendly for now." };
+    }
+    return { error: error?.message ?? "Couldn't create the tournament." };
+  }
   return { ok: String(data.id) };
 }
 
@@ -186,6 +204,33 @@ export async function makeDraw(detail: TournamentDetail): Promise<Result> {
 export async function scoreMatch(matchId: string, s1: number, s2: number): Promise<Result> {
   const { error } = await supabase.rpc("tournament_score", { p_match_id: Number(matchId), p_score1: s1, p_score2: s2 });
   return error ? { error: error.message } : { ok: true };
+}
+
+/** One of the four players confirms a match's score (or gives the score they
+ *  saw, which disputes it unless the other three agree). */
+export async function confirmMatch(matchId: string, s1: number, s2: number): Promise<Result> {
+  const { error } = await supabase.rpc("tournament_confirm_score", { p_match_id: Number(matchId), p_score1: s1, p_score2: s2 });
+  return error ? { error: error.message } : { ok: true };
+}
+
+/** The four places in a match, pair 1 first: app user (null if typed by name) and name. */
+export function matchPlayers(detail: TournamentDetail, m: TMatch): { userId: string | null; name: string }[] {
+  const pair = (eid: string | null) => {
+    const e = detail.entries.find((x) => x.id === eid);
+    if (!e) return [];
+    const [first, second] = e.name.split(" & ");
+    return [
+      { userId: e.userId, name: first ?? "Player" },
+      { userId: e.partnerId, name: second ?? e.partnerName ?? "Partner" },
+    ];
+  };
+  return [...pair(m.entry1), ...pair(m.entry2)];
+}
+
+/** Where a match stands for levels. Null for a friendly tournament, or until both pairs are known. */
+export function matchLevelState(detail: TournamentDetail, m: TMatch): LevelState | null {
+  if (detail.tournament.playType !== "competitive" || !m.entry1 || !m.entry2) return null;
+  return m.levelState ?? confirmationState(matchPlayers(detail, m).map((p) => p.userId), m.entries);
 }
 
 export async function getMyTournaments(userId: string): Promise<Tournament[]> {

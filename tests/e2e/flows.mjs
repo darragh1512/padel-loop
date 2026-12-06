@@ -1233,7 +1233,7 @@ export const TESTS = [
       }
       await see(page, "6 of 32");
       await page.getByRole("button", { name: "21" }).click();
-      expect(await page.getByRole("button", { name: "Competitive" }).isDisabled(), "competitive should be unavailable");
+      expect((await page.getByRole("button", { name: "Friendly" }).getAttribute("aria-pressed")) === "true", "a night should start as Friendly");
       await page.getByRole("button", { name: "Create Social Night" }).click();
       await page.waitForURL(/\/events\/\d+$/, { timeout: 15000 });
       await see(page, "Americano at House of Padel");
@@ -1341,6 +1341,86 @@ export const TESTS = [
       expect(/property="og:image"/.test(html) && /Christmas Americano: results/.test(html), "no preview card on the results page");
       const img = await fetch(`${app}/events/720/opengraph-image`);
       expect(img.ok && img.headers.get("content-type") === "image/png", `preview image failed: ${img.status}`);
+    },
+  },
+  {
+    name: "event-competitive-create",
+    about: "Start a Competitive night: the choice is explained and saved",
+    async run({ page, fake, app }) {
+      const me = person("Orla Organiser");
+      await seed(fake, { people: [me], venues: VENUES });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/new`);
+      await page.getByPlaceholder("Required").fill("House of Padel");
+      for (const g of ["Hugh", "Ita", "Jack"]) {
+        await page.getByPlaceholder("Add a guest by name").fill(g);
+        await page.getByRole("button", { name: "Add", exact: true }).click();
+      }
+      await page.getByRole("button", { name: "Competitive" }).click();
+      await see(page, "a quarter of a normal game");
+      await see(page, "and you’ve added guests");
+      await page.getByRole("button", { name: "Create Social Night" }).click();
+      await page.waitForURL(/\/events\/\d+$/, { timeout: 15000 });
+      await see(page, "Competitive: a match moves levels");
+      const [ev] = await fake("/__dump?table=events");
+      expect(ev.play_type === "competitive", `saved as ${ev.play_type}`);
+    },
+  },
+  {
+    name: "event-competitive-confirm",
+    about: "On a competitive court the fourth player confirms the score and sees their level change",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
+      const me = person("Pat Player");
+      const four = [ppl[0], ppl[1], ppl[2], me];
+      await seed(fake, {
+        people: [org, ...four],
+        events: [{ id: 730, format: "americano", title: "Thursday Americano", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 1, max_players: 32, scoring: "points", points_per_match: 24, minutes_per_match: null, status: "live", current_round: 1, play_type: "competitive" }],
+        event_players: four.map((p, i) => ({ id: 830 + i, event_id: 730, name: p.name.split(" ")[0] + " " + p.name.split(" ")[1][0], user_id: p.id, status: "in", joined_round: 0 })),
+        event_rounds: [{ event_id: 730, round: 1, sitting_out: [] }],
+        event_matches: [{ id: 930, event_id: 730, round: 1, court: 1, team1_a: 830, team1_b: 833, team2_a: 831, team2_b: 832, score1: 15, score2: 9, level_state: "waiting" }],
+        event_score_entries: ppl.map((p) => ({ match_id: 930, user_id: p.id, score1: 15, score2: 9, level_change: null })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/730`);
+      await see(page, "3 of 4 confirmed");
+      await page.getByRole("button", { name: "Confirm 15–9" }).click();
+      await see(page, "Confirmed by all four");
+      await see(page, "Your level +");
+      const p = (await fake("/__dump?table=profiles")).find((x) => x.id === me.id);
+      expect(p.level > 3.5 && p.level < 3.6 && p.level_short_matches === 1, `level not moved by a short match: ${p.level}, ${p.level_short_matches}`);
+      expect((await page.getByRole("button", { name: "Change Score" }).count()) === 0, "a confirmed score could still be changed");
+    },
+  },
+  {
+    name: "event-competitive-dispute",
+    about: "After the night, a player who saw a different score disputes it; levels don't move",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
+      const me = person("Pat Player");
+      const four = [ppl[0], ppl[1], ppl[2], me];
+      await seed(fake, {
+        people: [org, ...four],
+        events: [{ id: 740, format: "americano", title: "Thursday Americano", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 1, max_players: 32, scoring: "points", points_per_match: 24, minutes_per_match: null, status: "finished", current_round: 1, play_type: "competitive" }],
+        event_players: four.map((p, i) => ({ id: 840 + i, event_id: 740, name: p.name.split(" ")[0] + " " + p.name.split(" ")[1][0], user_id: p.id, status: "in", joined_round: 0 })),
+        event_rounds: [{ event_id: 740, round: 1, sitting_out: [] }],
+        event_matches: [{ id: 940, event_id: 740, round: 1, court: 1, team1_a: 840, team1_b: 843, team2_a: 841, team2_b: 842, score1: 15, score2: 9, level_state: "waiting" }],
+        event_score_entries: ppl.map((p) => ({ match_id: 940, user_id: p.id, score1: 15, score2: 9, level_change: null })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/740`);
+      await see(page, "Confirm Your Scores");
+      await page.getByRole("button", { name: "Not Right?" }).click();
+      await page.locator("section[aria-label='Court 1'] input.ios-score").first().fill("11");
+      await page.locator("section[aria-label='Court 1']").getByRole("button", { name: "Save Score" }).click();
+      await page.getByText("Confirm Your Scores").waitFor({ state: "detached", timeout: 10000 });
+      const m = (await fake("/__dump?table=event_matches")).find((x) => x.id === 940);
+      expect(m.level_state === "disputed" && m.score1 === 15, `not disputed, or the table changed: ${JSON.stringify(m)}`);
+      const p = (await fake("/__dump?table=profiles")).find((x) => x.id === me.id);
+      expect(p.level === 3.5, "a disputed match moved a level");
+      expect((await page.getByText("Confirm Your Scores").count()) === 0, "still asked to confirm a disputed court");
     },
   },
   // ── Leagues and ladders ─────────────────────────────────────────────────
@@ -1489,6 +1569,32 @@ export const TESTS = [
       expect((await page.locator(".ios-results-title").textContent()) === "Cal & Pal", "wrong champions");
       const img = await fetch(`${app}/tournaments/90/opengraph-image`);
       expect(img.ok && img.headers.get("content-type") === "image/png", `tournament preview image failed: ${img.status}`);
+    },
+  },
+  {
+    name: "tournament-competitive-confirm",
+    about: "A competitive final: after it's finished, the last of the four confirms and levels move",
+    async run({ page, fake, app }) {
+      const ppl = ["Ada", "Ben", "Cal", "Dee", "Eve"].map((n) => person(n));
+      const [org, a, b, c, me] = ppl;
+      await seed(fake, {
+        people: ppl,
+        tournaments: [{ id: 95, name: "Autumn Cup", organiser_id: org.id, venue_name: "Elm Park", starts_at: new Date().toISOString(), format: "knockout", max_pairs: 4, status: "finished", play_type: "competitive" }],
+        tournament_entries: [
+          { id: 96, tournament_id: 95, user_id: a.id, partner_id: b.id, name: "Ada & Ben", status: "in", level: 3.5 },
+          { id: 97, tournament_id: 95, user_id: c.id, partner_id: me.id, name: "Cal & Eve", status: "in", level: 3.5 },
+        ],
+        tournament_matches: [{ id: 98, tournament_id: 95, stage: "knockout", group_no: 0, round: 1, slot: 0, entry1: 96, entry2: 97, score1: 6, score2: 4, winner: 96, level_state: "waiting" }],
+        tournament_score_entries: [a, b, c].map((p) => ({ match_id: 98, user_id: p.id, score1: 6, score2: 4, level_change: null })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/tournaments/95`);
+      await see(page, "Competitive: each match moves levels");
+      await see(page, "3 of 4 confirmed");
+      await page.getByRole("button", { name: "Confirm 6–4" }).click();
+      await see(page, "Confirmed by all four");
+      const p = (await fake("/__dump?table=profiles")).find((x) => x.id === me.id);
+      expect(p.level < 3.5 && p.level_matches === 1, `a lost full match should lower the level and count once: ${p.level}, ${p.level_matches}`);
     },
   },
   // ── Teams page and the founders' area ───────────────────────────────────

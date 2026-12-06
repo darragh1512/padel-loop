@@ -18,6 +18,7 @@
 //   POST /__login          { email } get a session for an existing user
 
 import { applyMatch, oldGameBand, skillWordForLevel } from "../../src/lib/level.ts";
+import { confirmationState } from "../../src/lib/formats/competitive.ts";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -310,6 +311,42 @@ function tournamentAdvance(m) {
   if (next) next[m.slot % 2 === 0 ? "entry1" : "entry2"] = m.winner;
 }
 
+// Competitive nights and tournaments (20261207100000_competitive_formats.sql).
+const eventUsers = (m) => [m.team1_a, m.team1_b, m.team2_a, m.team2_b].map((pid) => table("event_players").find((p) => same(p.id, pid))?.user_id ?? null);
+const tournamentUsers = (m) =>
+  [m.entry1, m.entry2].flatMap((eid) => {
+    const e = table("tournament_entries").find((x) => same(x.id, eid));
+    return [e?.user_id ?? null, e?.partner_id ?? null];
+  });
+function recordEntry(entriesTable, matchId, uid, score1, score2) {
+  const t = table(entriesTable);
+  const old = t.find((x) => same(x.match_id, matchId) && x.user_id === uid);
+  if (old) Object.assign(old, { score1, score2 });
+  else t.push({ match_id: Number(matchId), user_id: uid, score1, score2, level_change: null });
+}
+function levelCheck(entriesTable, m, users, weight) {
+  if (m.level_state !== "waiting" && m.level_state != null) return m.level_state;
+  const entries = table(entriesTable).filter((x) => same(x.match_id, m.id)).map((x) => ({ userId: x.user_id, score1: x.score1, score2: x.score2 }));
+  const state = confirmationState(users, entries);
+  m.level_state = state;
+  if (state !== "confirmed" && state !== "draw") return state;
+  const agreed = entries.find((x) => users.includes(x.userId));
+  Object.assign(m, { score1: agreed.score1, score2: agreed.score2 });
+  if (state === "draw") return state;
+  const prof = users.map((u) => table("profiles").find((p) => p.id === u));
+  const lv = prof.map((p) => (p.level == null ? 3.5 : Number(p.level)));
+  const avg = [(lv[0] + lv[1]) / 2, (lv[2] + lv[3]) / 2];
+  prof.forEach((p, i) => {
+    const team = i < 2 ? 0 : 1;
+    const r = applyMatch({ level: lv[i], matches: p.level_matches ?? 0, teamAvg: avg[team], oppAvg: avg[1 - team], won: (team === 0) === agreed.score1 > agreed.score2, competitive: true, weight });
+    const shorts = (p.level_short_matches ?? 0) + (weight < 1 ? 1 : 0);
+    Object.assign(p, { level: r.level, level_matches: (p.level_matches ?? 0) + (weight >= 1 || shorts % 4 === 0 ? 1 : 0), level_short_matches: shorts });
+    const e = table(entriesTable).find((x) => same(x.match_id, m.id) && x.user_id === p.id);
+    if (e) e.level_change = r.change;
+  });
+  return state;
+}
+
 function beforeInsert(name, row, uid) {
   if (NUMERIC_ID.has(name) && row.id == null) row.id = nextId++;
   if (row.created_at == null) row.created_at = now();
@@ -341,6 +378,11 @@ function beforeInsert(name, row, uid) {
     const people = [row.user_id, row.partner_id].filter(Boolean);
     if (live.some((e) => people.includes(e.user_id) || (e.partner_id && people.includes(e.partner_id)))) throw new DbError("23505", "One of you is already entered");
     row.status = live.filter((e) => e.status === "in").length >= t.max_pairs ? "waiting" : "in";
+  }
+  // As event_match_level_state() does: a competitive court waits for all four (or never counts, with a guest).
+  if (name === "event_matches") {
+    const e = table("events").find((x) => same(x.id, row.event_id));
+    row.level_state = e?.play_type === "competitive" ? (confirmationState(eventUsers(row), []) === "unrated" ? "unrated" : "waiting") : null;
   }
   if (name === "ladder_rungs") {
     const rungs = table("ladder_rungs").filter((r) => same(r.ladder_id, row.ladder_id));
@@ -463,9 +505,33 @@ const RPC = {
     const inMatch = table("tournament_entries").some((e) => (same(e.id, m.entry1) || same(e.id, m.entry2)) && [e.user_id, e.partner_id].includes(uid));
     if (t.organiser_id !== uid && !inMatch) throw new DbError("42501", "Only the organiser or a player in this match can enter its score");
     if (p_score1 === p_score2) throw new DbError("P0001", "Enter both scores; there has to be a winner");
+    if (m.level_state === "confirmed") throw new DbError("P0001", "All four players confirmed this score, so it can't change");
     Object.assign(m, { score1: p_score1, score2: p_score2, winner: p_score1 > p_score2 ? m.entry1 : m.entry2 });
     tournamentAdvance(m);
+    if (t.play_type === "competitive") {
+      if (inMatch) recordEntry("tournament_score_entries", m.id, uid, p_score1, p_score2);
+      levelCheck("tournament_score_entries", m, tournamentUsers(m), 1);
+    }
     return null;
+  },
+  tournament_confirm_score({ p_match_id, p_score1, p_score2 }, uid) {
+    need(uid);
+    const m = table("tournament_matches").find((x) => same(x.id, p_match_id));
+    if (!m) throw new DbError("P0002", "Match not found");
+    const t = table("tournaments").find((x) => same(x.id, m.tournament_id));
+    if (!tournamentUsers(m).includes(uid)) throw new DbError("42501", "Only the four players in this match can confirm its score");
+    if (t.play_type !== "competitive") throw new DbError("P0001", "This is a friendly tournament: there's nothing to confirm");
+    if (m.level_state === "disputed") throw new DbError("P0001", "The four scores didn't match, so this match won't change levels");
+    if (m.level_state === "confirmed") return "confirmed";
+    recordEntry("tournament_score_entries", m.id, uid, p_score1, p_score2);
+    const users = tournamentUsers(m);
+    const entries = table("tournament_score_entries").filter((x) => same(x.match_id, m.id)).map((x) => ({ userId: x.user_id, score1: x.score1, score2: x.score2 }));
+    // As tournament_level_check(): four agreeing on another score correct the bracket.
+    if (confirmationState(users, entries) === "confirmed" && (entries[0].score1 !== m.score1 || entries[0].score2 !== m.score2)) {
+      Object.assign(m, { score1: entries[0].score1, score2: entries[0].score2, winner: entries[0].score1 > entries[0].score2 ? m.entry1 : m.entry2 });
+      tournamentAdvance(m);
+    }
+    return levelCheck("tournament_score_entries", m, users, 1);
   },
   league_set_fixtures({ p_league_id, p_fixtures }, uid) {
     need(uid);
@@ -626,8 +692,29 @@ const RPC = {
     const onCourt = table("event_players").some((p) => [m.team1_a, m.team1_b, m.team2_a, m.team2_b].some((id) => same(id, p.id)) && p.user_id === uid);
     if (e.organiser_id !== uid && !onCourt) throw new DbError("42501", "Only the organiser or a player on this court can enter its score");
     if (e.scoring === "points" && p_score1 + p_score2 !== e.points_per_match) throw new DbError("P0001", `The two scores must add up to ${e.points_per_match}`);
+    if (m.level_state === "confirmed" || m.level_state === "draw") throw new DbError("P0001", "All four players confirmed this score, so it can't change");
     Object.assign(m, { score1: p_score1, score2: p_score2, entered_by: uid, entered_at: new Date().toISOString() });
+    if (m.level_state === "waiting" && onCourt) {
+      recordEntry("event_score_entries", m.id, uid, p_score1, p_score2);
+      levelCheck("event_score_entries", m, eventUsers(m), 0.25);
+    }
     return null;
+  },
+  event_confirm_score({ p_match_id, p_score1, p_score2 }, uid) {
+    need(uid);
+    const m = table("event_matches").find((x) => same(x.id, p_match_id));
+    if (!m) throw new DbError("P0002", "Match not found");
+    const e = table("events").find((x) => same(x.id, m.event_id));
+    if (!eventUsers(m).includes(uid)) throw new DbError("42501", "Only the four players on this court can confirm its score");
+    if (!["live", "finished"].includes(e.status)) throw new DbError("P0001", "This night isn't on");
+    if (m.level_state == null) throw new DbError("P0001", "This is a friendly night: there's nothing to confirm");
+    if (m.level_state === "unrated") throw new DbError("P0001", "A guest played on this court, so it doesn't count for levels");
+    if (m.level_state === "disputed") throw new DbError("P0001", "The four scores didn't match, so this match won't change levels");
+    if (m.level_state !== "waiting") return m.level_state;
+    if (m.score1 == null) throw new DbError("P0001", "Enter the score first");
+    if (e.scoring === "points" && p_score1 + p_score2 !== e.points_per_match) throw new DbError("P0001", `The two scores must add up to ${e.points_per_match}`);
+    recordEntry("event_score_entries", m.id, uid, p_score1, p_score2);
+    return levelCheck("event_score_entries", m, eventUsers(m), 0.25);
   },
   is_admin(_args, uid) {
     return table("profiles").find((p) => p.id === uid)?.is_admin === true;

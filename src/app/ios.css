@@ -994,3 +994,22 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
 .ios-chart-table table { width: 100%; border-collapse: collapse; margin-top: 4px; }
 .ios-chart-table th { text-align: left; font-weight: 400; color: var(--ios-secondary); padding: 3px 0; }
 .ios-chart-table td { text-align: right; font-variant-numeric: tabular-nums; padding: 3px 0; }
+
+/* ── Competitive matches: who has confirmed the score ──
+   The four places as small discs, like the court's spots: an outlined disc
+   with initials while waiting, a solid disc with a tick once confirmed, grey
+   for a guest. The sentence beside them always says the state in words. */
+.ios-confirm { margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--ios-sep); }
+.ios-confirm-people { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.ios-confirm-person {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--ios-accent); color: var(--ios-accent);
+  font-size: 11px; font-weight: 700; letter-spacing: -0.2px;
+}
+.ios-confirm-person[data-done="true"] { background: var(--ios-accent-fill); border-color: var(--ios-accent-fill); color: var(--ios-on-accent); }
+.ios-confirm-person[data-guest="true"] { border-color: var(--ios-guest); background: var(--ios-guest); color: var(--ios-on-guest); }
+.ios-confirm-text { margin: 8px 0 0; }
+.ios-confirm-flag { color: var(--ios-destructive); font-weight: 600; }
+.ios-confirm-mine { color: var(--ios-label); font-weight: 600; }
+.ios-confirm-actions { display: flex; gap: 8px; margin-top: 10px; }
