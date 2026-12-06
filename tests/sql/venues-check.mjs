@@ -116,4 +116,14 @@ await check("deleting a venue unlinks its games instead of deleting them", async
   assert.equal(g.venue, "Elm Park");
 });
 
+await check("after the undo, games keep what they show", async () => {
+  await ex(readMigration("../undo/20261206110000_venues.undo.sql"));
+  const [v] = await q(`select id from venues where slug = 'house-of-padel'`);
+  const [g] = await q(
+    `insert into games (venue, location, game_time, skill_level, created_by, venue_id) values ('HoP', 'D24', now() + interval '1 day', 'Intermediate', $1, $2) returning venue, location`,
+    [uid, v.id],
+  );
+  assert.deepEqual(g, { venue: "HoP", location: "D24" });
+});
+
 console.log(`\n${passed} passed`);

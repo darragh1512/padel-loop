@@ -215,4 +215,25 @@ await check("ranges outside 0–7 are refused", async () => {
   await assert.rejects(q(`update games set level_min = 5, level_max = 4 where id = 51`), /games_level_range/);
 });
 
+// ── The undo file puts the old behaviour back ──
+await ex(readMigration("../undo/20261206100000_levels_0_to_7.undo.sql"));
+
+await check("after the undo, a confirmed result moves the Elo rating again", async () => {
+  await q(`insert into games (id, venue, location, game_time, skill_level, created_by) values (90,'Old Club','Ringsend', now() - interval '1 day','Intermediate',$1)`, [id(1)]);
+  await q(`insert into match_results (id, game_id, submitted_by) values (90, 90, $1)`, [id(1)]);
+  for (const [n, team] of [[1, 1], [2, 1], [3, 2], [4, 2]]) await q(`insert into match_result_participants (result_id, user_id, team) values (90,$1,$2)`, [id(n), team]);
+  const before = await q(`select id, rating from profiles where id = any($1) order by id`, [[id(1), id(3)]]);
+  await ex(`update match_results set status='confirmed', winning_team=1, confirmed_at=now() where id=90`);
+  const after = await q(`select id, rating from profiles where id = any($1) order by id`, [[id(1), id(3)]]);
+  assert.ok(after[0].rating > before[0].rating, "the winner's Elo didn't go up");
+  assert.ok(after[1].rating < before[1].rating, "the loser's Elo didn't go down");
+});
+
+await check("after the undo, games save without ranges and players can't set a level", async () => {
+  await q(`insert into games (id, venue, location, game_time, skill_level, created_by) values (91,'Old Club','Ringsend', now() + interval '1 day','Advanced',$1)`, [id(1)]);
+  const [g] = await q(`select level_min from games where id = 91`);
+  assert.equal(g.level_min, null);
+  await assert.rejects(asUser(id(5), `select public.set_starting_level(3.5, 'questionnaire')`), /does not exist/);
+});
+
 console.log(`\n${passed} passed`);
