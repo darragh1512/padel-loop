@@ -2,6 +2,7 @@
 // website, and the open games coming up there. Shareable: the link opens for
 // anyone, signed in or not, with a preview card (opengraph-image.tsx).
 
+import { EmptyCourt } from "@/components/ios/MessageCard";
 import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -119,6 +120,7 @@ export default async function VenuePage({ params }: { params: Promise<{ slug: st
           </div>
         ) : (
           <div className="ios-card" style={{ padding: 16 }}>
+            <EmptyCourt />
             <div className="ios-hl">No Open Games Yet</div>
             <div className="ios-sh ios-sec" style={{ marginTop: 2 }}>
               Post one here and players nearby will see it on Discover.

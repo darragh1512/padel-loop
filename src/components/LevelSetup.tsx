@@ -50,7 +50,7 @@ export default function LevelSetup({ onChange }: { onChange: (choice: LevelChoic
         <>
           {QUESTIONS.map((q, qi) => (
             <fieldset key={q.id} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-              <legend className="ios-sect" style={{ marginTop: 18, padding: "0 32px 6px", width: "100%" }}>
+              <legend style={{ display: "block", width: "100%", margin: "18px 0 0", padding: "0 20px 8px" }}>
                 <span className="ios-fn ios-sec" style={{ display: "block" }}>
                   {qi + 1} of {QUESTIONS.length}
                 </span>

@@ -112,3 +112,26 @@ says what was decided and why, so you can overrule it in the morning.
 - **Venue pages live at `/venues/<name>`** (e.g. `/venues/house-of-padel`), open to
   anyone with the link, with a preview picture like a game's. No photos yet: a court
   drawing marked "Photo coming soon" stands in.
+
+### Brand character
+- **Kept inside the existing design rules** (DESIGN.md and PRODUCT.md: native iPhone
+  look, one accent colour, the court as the only motif, no decoration). So the
+  brand work is three small changes, not a restyle:
+  - **The court in empty states.** An empty list of games (My Games, Discover, a
+    venue with no games) now shows an empty court, every spot an open ring. It's
+    the app's own court component, so it matches everywhere else. Failed loads
+    never show it: a failure isn't an empty list.
+  - **A richer Home, with real content only:** a line under the title with your
+    level and how reliable it is (or an invitation to set one), linking to your
+    profile, and a "Padel Clubs" row of the listed venues with their open games,
+    nearest first if you've already shared your location on Discover. Home never
+    asks for location itself.
+  - **One display face across the landing page and the app.** Space Grotesk (the
+    landing page's headline font, already in the project) now sets the app's
+    large page titles and the big level numbers. Everything else stays the phone's
+    own font, so the app still feels native. To undo: remove the two
+    `var(--font-display…)` uses in `ios.css`.
+- **The landing page itself wasn't changed.** It was redesigned on 30 November and
+  already uses the same blue and the same court.
+- **Before and after screenshots** are in `docs/screenshots/2026-12-06/` (made-up
+  players and games; the venues are real public listings).

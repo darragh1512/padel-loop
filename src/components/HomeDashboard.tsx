@@ -17,7 +17,8 @@ import { openDirections } from "@/lib/directions";
 import { getSignedInUser } from "@/lib/session";
 import { getGame, initialsFrom, loadGames } from "@/lib/data";
 import { isFull, slotsLeft, type Game } from "@/lib/types";
-import { gameFitsLevel } from "@/lib/level";
+import { formatLevel, gameFitsLevel, reliabilityFrom } from "@/lib/level";
+import ClubStrip from "@/components/ClubStrip";
 import { profileLevel } from "@/lib/data";
 import { gameWhen, longDate, spotsOpenText } from "@/lib/when";
 import { getJoinedOrCreatedGameIds, getUpcomingGamesFor } from "@/app/games";
@@ -208,6 +209,7 @@ type HomeData = {
   nextGame: Game | null;
   nearby: Game[];
   today: string;
+  openByVenue: Record<string, number>; // open games at each listed venue
 };
 let lastHome: HomeData | null = null;
 
@@ -220,6 +222,7 @@ export default function HomeDashboard() {
   const [profile, setProfile] = useState<Profile | null>(lastHome?.profile ?? null);
   const [nextGame, setNextGame] = useState<Game | null>(lastHome?.nextGame ?? null);
   const [nearby, setNearby] = useState<Game[]>(lastHome?.nearby ?? []);
+  const [openByVenue, setOpenByVenue] = useState<Record<string, number>>(lastHome?.openByVenue ?? {});
   // Set after mounting, so the date is always the viewer's current day and
   // never one left over from when the page was built.
   const [today, setToday] = useState(lastHome?.today ?? "");
@@ -267,7 +270,10 @@ export default function HomeDashboard() {
         setNextGame(next);
         const near = pickNearby(games, new Set(own), profileLevel(me));
         setNearby(near);
-        lastHome = { userId: uid, profile: me, nextGame: next, nearby: near, today: longDate() };
+        const counts: Record<string, number> = {};
+        for (const g of games) if (g.venueId && slotsLeft(g) > 0 && !g.isManuallyClosed) counts[g.venueId] = (counts[g.venueId] ?? 0) + 1;
+        setOpenByVenue(counts);
+        lastHome = { userId: uid, profile: me, nextGame: next, nearby: near, today: longDate(), openByVenue: counts };
         setFailed(false);
       } catch {
         if (!active) return;
@@ -334,9 +340,28 @@ export default function HomeDashboard() {
     );
   }
 
+  const myLevel = profileLevel(profile);
   return (
     <>
       {header}
+      {userId && (
+        <Link href={`/players/${userId}`} className="ios-home-level ios-link ios-press">
+          {myLevel != null ? (
+            <>
+              <span className="ios-home-level-num">{formatLevel(myLevel)}</span>
+              <span className="ios-sh">
+                Your level
+                <span className="ios-sec"> · {reliabilityFrom(profile?.level_matches ?? 0)}% reliable</span>
+              </span>
+            </>
+          ) : (
+            <span className="ios-sh ios-acc ios-md">Set your level to see games that suit you</span>
+          )}
+          <span className="ios-chev">
+            <Icon name="chevron-right" size={13} />
+          </span>
+        </Link>
+      )}
       <section style={{ marginTop: 13 }}>
         <SectionTitle title="Your Next Game" />
         {nextGame ? <NextGameCard game={nextGame} /> : <NoGameCard />}
@@ -368,6 +393,7 @@ export default function HomeDashboard() {
           </div>
         )}
       </section>
+      <ClubStrip openByVenue={openByVenue} />
     </>
   );
 }

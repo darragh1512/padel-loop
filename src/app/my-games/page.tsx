@@ -4,6 +4,7 @@
 // below. Cancelled games aren't hidden here (unlike the browse lists); they keep
 // their place, marked Cancelled.
 
+import { EmptyCourt } from "@/components/ios/MessageCard";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -149,6 +150,7 @@ export default function MyGamesPage() {
 
           {upcoming.length === 0 && past.length === 0 && (
             <div className="ios-card" style={{ marginTop: 16, padding: 20 }}>
+              <EmptyCourt />
               <div className="ios-t3">{filter === "Hosting" ? "Run Your Own Game" : "No Games Yet"}</div>
               <div className="ios-sh ios-sec" style={{ marginTop: 4 }}>
                 {filter === "Hosting" ? "Post a game and other players can take the spots." : "Take a spot in a game at your level."}

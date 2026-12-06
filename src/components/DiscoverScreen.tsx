@@ -9,6 +9,7 @@
 // and the game is at a listed venue. Without either, the Area filter does the
 // job, as it did before venues existed.
 
+import { EmptyCourt } from "@/components/ios/MessageCard";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Court, { spotsFor } from "@/components/ios/Court";
@@ -785,6 +786,7 @@ export default function DiscoverScreen() {
 
           {shown.length === 0 && later === 0 && players.results.length === 0 && (
             <div className="ios-card" style={{ marginTop: 16, padding: 20 }}>
+              <EmptyCourt />
               <div className="ios-t3">{anyGames ? "No Games Match" : "No Open Games Right Now"}</div>
               <div className="ios-sh ios-sec" style={{ marginTop: 4 }}>
                 {anyGames

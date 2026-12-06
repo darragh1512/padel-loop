@@ -127,6 +127,8 @@ body {
 
 /* ── Text styles ── */
 .ios-lt { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: 0.4px; }
+/* Large titles share the landing page's display face (loaded in layout.tsx). */
+.ios-lt { font-family: var(--font-display, inherit); letter-spacing: -0.6px; }
 .ios-t1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: 0.38px; }
 .ios-t2 { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.26px; }
 .ios-t3 { font-size: 20px; line-height: 25px; font-weight: 700; letter-spacing: -0.45px; }
@@ -791,7 +793,7 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
 
 /* ── Levels (0–7) ─────────────────────────────────────────────────────────── */
 .ios-level-result { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; }
-.ios-level-big { font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.5px; color: var(--ios-accent); font-variant-numeric: tabular-nums; }
+.ios-level-big { font-family: var(--font-display, inherit); font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.5px; color: var(--ios-accent); font-variant-numeric: tabular-nums; }
 .ios-level-meter { height: 6px; border-radius: 3px; background: var(--ios-fill); overflow: hidden; }
 .ios-level-meter > i { display: block; height: 100%; border-radius: 3px; background: var(--ios-accent-fill); }
 
@@ -838,3 +840,50 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
   color: #fff;
   background: rgb(0 0 0 / 0.28);
 }
+
+/* ── Empty court: an empty list of games shows a court with every spot open ── */
+.ios-empty-court { width: 132px; margin: 2px 0 14px; }
+.ios-empty-court .ios-court { display: block; width: 100%; height: auto; }
+
+/* ── Home: your level, and the clubs strip ── */
+.ios-home-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 16px 0;
+  padding: 8px 4px;
+  min-height: 44px;
+}
+.ios-home-level > :nth-child(2) { flex: 1; min-width: 0; }
+.ios-home-level-num {
+  font-family: var(--font-display, inherit);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ios-accent);
+  font-variant-numeric: tabular-nums;
+}
+.ios-club-strip {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0 16px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.ios-club-strip::-webkit-scrollbar { display: none; }
+.ios-club-strip > li { flex: none; width: 152px; scroll-snap-align: start; }
+.ios-club-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  background: var(--ios-card);
+}
+.ios-club-court { display: block; width: 100%; height: auto; margin-bottom: 6px; }
+.ios-clip2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

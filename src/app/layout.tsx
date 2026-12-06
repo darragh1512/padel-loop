@@ -1,6 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./ios.css";
+import localFont from "next/font/local";
+
+// The landing page's display face, Space Grotesk (SIL Open Font License), also
+// sets the app's large page titles and the big level number, so the app and
+// padelloop.ie look like one brand. Everything else stays the phone's own
+// font. Served from this site; nothing is fetched from Google.
+// To go back to the system font everywhere, delete --font-display's use in ios.css.
+const display = localFont({
+  src: "./landing/fonts/space-grotesk-latin.woff2",
+  weight: "300 700",
+  display: "swap",
+  variable: "--font-display",
+  fallback: ["-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+});
 
 export const metadata: Metadata = {
   // Turns addresses like /games/12 into full links in preview cards, which
@@ -73,7 +87,7 @@ export default function RootLayout({
   sheet,
 }: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={display.variable}>
       <head>
         <AppleSplash />
       </head>
