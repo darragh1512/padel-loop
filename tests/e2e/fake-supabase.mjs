@@ -52,11 +52,14 @@ const KEYS = {
 const NUMERIC_ID = new Set([
   "games", "messages", "notifications", "match_results", "reports", "groups",
   "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
+  "events", "event_players", "event_matches",
 ]);
 const DEFAULTS = {
   games: () => ({ status: "active", guest_count: 0, is_manually_closed: false, recurs_weekly: false, group_id: null, creator_notified: false, is_competitive: true }),
   profiles: () => ({ is_admin: false, rating: null, avatar_url: null, bio: null, home_club: null, home_area: null, level: null, level_matches: 0, level_source: null }),
   notifications: () => ({ read: false }),
+  events: () => ({ status: "open", current_round: 0, play_type: "friendly", finished_at: null, venue_id: null, mexicano_start: null }),
+  event_players: () => ({ status: "in", joined_round: 0, left_round: null, user_id: null, level: null }),
   match_results: () => ({ status: "pending", winning_team: null, confirmed_at: null, rating_applied: false, counts_for_rating: true }),
   reports: () => ({ status: "open" }),
   connections: () => ({ status: "accepted" }),
@@ -363,6 +366,41 @@ function need(uid) {
   if (!uid) throw new DbError("42501", "Not authenticated");
 }
 const RPC = {
+  // Social nights: the same checks as 20261206120000_social_events.sql.
+  start_event_round({ p_event_id, p_round, p_matches, p_sitting_out = [] }, uid) {
+    need(uid);
+    const e = table("events").find((x) => same(x.id, p_event_id));
+    if (!e) throw new DbError("P0002", "Event not found");
+    if (e.organiser_id !== uid) throw new DbError("42501", "Only the organiser can start a round");
+    if (!["open", "live"].includes(e.status)) throw new DbError("P0001", "This event has ended");
+    if (Number(p_round) !== Number(e.current_round) + 1) throw new DbError("P0001", `Round ${p_round} has already started. Refresh to see it.`);
+    const prev = table("event_matches").filter((m) => same(m.event_id, p_event_id) && Number(m.round) === Number(e.current_round));
+    if (prev.some((m) => m.score1 == null)) throw new DbError("P0001", "Enter every court's score before the next round");
+    const placed = [...p_sitting_out, ...p_matches.flatMap((m) => [...m.team1, ...m.team2])].map(Number).sort((a, b) => a - b);
+    const expected = table("event_players").filter((p) => same(p.event_id, p_event_id) && p.status === "in").map((p) => Number(p.id)).sort((a, b) => a - b);
+    if (JSON.stringify(placed) !== JSON.stringify(expected)) throw new DbError("P0001", "Every player who's in must be on a court or sitting out, once");
+    if (p_matches.length > e.courts) throw new DbError("P0001", "More courts than booked");
+    table("event_rounds").push({ event_id: Number(p_event_id), round: Number(p_round), sitting_out: p_sitting_out.map(Number) });
+    insertRows("event_matches", p_matches.map((m) => ({
+      event_id: Number(p_event_id), round: Number(p_round), court: m.court,
+      team1_a: m.team1[0], team1_b: m.team1[1], team2_a: m.team2[0], team2_b: m.team2[1], score1: null, score2: null,
+    })), uid);
+    e.current_round = Number(p_round);
+    e.status = "live";
+    return null;
+  },
+  enter_event_score({ p_match_id, p_score1, p_score2 }, uid) {
+    need(uid);
+    const m = table("event_matches").find((x) => same(x.id, p_match_id));
+    if (!m) throw new DbError("P0002", "Match not found");
+    const e = table("events").find((x) => same(x.id, m.event_id));
+    if (e.status !== "live") throw new DbError("P0001", "Scores can only be entered while the event is on");
+    const onCourt = table("event_players").some((p) => [m.team1_a, m.team1_b, m.team2_a, m.team2_b].some((id) => same(id, p.id)) && p.user_id === uid);
+    if (e.organiser_id !== uid && !onCourt) throw new DbError("42501", "Only the organiser or a player on this court can enter its score");
+    if (e.scoring === "points" && p_score1 + p_score2 !== e.points_per_match) throw new DbError("P0001", `The two scores must add up to ${e.points_per_match}`);
+    Object.assign(m, { score1: p_score1, score2: p_score2, entered_by: uid, entered_at: new Date().toISOString() });
+    return null;
+  },
   is_admin(_args, uid) {
     return table("profiles").find((p) => p.id === uid)?.is_admin === true;
   },

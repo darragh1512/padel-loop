@@ -119,6 +119,8 @@ export default function SettingsPage() {
           <div className="ios-list" style={{ marginTop: 16 }}>
             <Row href="/notifications" label="Notifications" icon="bell" />
             <Row href="/my-games" label="My Games" icon="calendar" />
+            <Row href="/events" label="Social Nights" icon="people" />
+            <Row href="/leagues" label="Leagues and Ladders" icon="trophy" />
           </div>
 
           {admin && (

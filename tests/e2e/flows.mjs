@@ -1201,6 +1201,147 @@ export const TESTS = [
       expect(String(g.venue_id) === "902" && g.location === "Dublin Airport", `venue not linked: ${JSON.stringify(g)}`);
     },
   },
+  // ── Social nights (Americano and Mexicano) ──────────────────────────────
+  {
+    name: "event-create",
+    about: "Start an Americano night: venue, courts, points, connections and guests",
+    async run({ page, fake, app }) {
+      const me = person("Orla Organiser");
+      const f1 = person("Fiona Friend");
+      const f2 = person("Gary Friend");
+      await seed(fake, {
+        people: [me, f1, f2],
+        venues: VENUES,
+        connections: [
+          { requester_id: f1.id, addressee_id: me.id, status: "accepted" },
+          { requester_id: me.id, addressee_id: f2.id, status: "accepted" },
+        ],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events`);
+      await see(page, "No Social Nights Yet");
+      await page.getByRole("link", { name: "New Social Night" }).first().click();
+      await page.waitForURL(/\/events\/new/);
+      await page.getByRole("button", { name: "Create Social Night" }).click();
+      await see(page, "Add the venue");
+      await page.getByPlaceholder("Required").fill("House of Padel");
+      await page.getByRole("button", { name: "Fiona F" }).click();
+      await page.getByRole("button", { name: "Gary F" }).click();
+      for (const g of ["Hugh", "Ita", "Jack"]) {
+        await page.getByPlaceholder("Add a guest by name").fill(g);
+        await page.getByRole("button", { name: "Add", exact: true }).click();
+      }
+      await see(page, "6 of 32");
+      await page.getByRole("button", { name: "21" }).click();
+      expect(await page.getByRole("button", { name: "Competitive" }).isDisabled(), "competitive should be unavailable");
+      await page.getByRole("button", { name: "Create Social Night" }).click();
+      await page.waitForURL(/\/events\/\d+$/, { timeout: 15000 });
+      await see(page, "Americano at House of Padel");
+      await see(page, "6 players on 1 court");
+      const events = await fake("/__dump?table=events");
+      expect(events.length === 1 && events[0].points_per_match === 21 && events[0].venue_id === 901 && events[0].play_type === "friendly", `event saved wrong: ${JSON.stringify(events[0])}`);
+      const eps = await fake("/__dump?table=event_players");
+      expect(eps.length === 6 && eps.filter((p) => p.user_id).length === 3, `players saved wrong: ${eps.length}`);
+      expect(eps.some((p) => p.name === "Orla O"), "organiser not added under a short name");
+    },
+  },
+  {
+    name: "event-run",
+    about: "Run a night: draw rounds, quick scores, live table, drop-out and late joiner, results",
+    async run({ page, fake, app }) {
+      const me = person("Orla Organiser");
+      await seed(fake, {
+        people: [me],
+        events: [{ id: 700, format: "americano", title: "Friday Americano", organiser_id: me.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 2, max_players: 32, scoring: "points", points_per_match: 24, minutes_per_match: null, status: "open", current_round: 0 }],
+        event_players: ["Orla O", "Ann", "Bob", "Cat", "Dan", "Eve", "Fin", "Gus", "Hal"].map((name, i) => ({ id: 800 + i, event_id: 700, name, user_id: i === 0 ? me.id : null, status: "in", joined_round: 0 })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/700`);
+      await page.getByRole("button", { name: "Start Round 1" }).click();
+      await see(page, "Court 2");
+      await see(page, "Sitting Out This Round");
+      // Court 1: type 15, the other side fills in 9.
+      await page.locator("section[aria-label='Court 1'] input.ios-score").first().fill("15");
+      expect((await page.locator("section[aria-label='Court 1'] input.ios-score").nth(1).inputValue()) === "9", "the other score didn't fill in");
+      await page.locator("section[aria-label='Court 1']").getByRole("button", { name: "Save Score" }).click();
+      await see(page, "Waiting for 1 Score");
+      await page.locator("section[aria-label='Court 2'] input.ios-score").first().fill("12");
+      await page.locator("section[aria-label='Court 2']").getByRole("button", { name: "Save Score" }).click();
+      await page.getByRole("button", { name: "Start Round 2" }).waitFor({ timeout: 10000 });
+      await page.getByRole("button", { name: "Table" }).click();
+      await see(page, "15");
+      // Between rounds: Bob drops out, Zoe arrives.
+      await page.getByRole("button", { name: /Players/ }).click();
+      await page.locator(".ios-row", { hasText: "Bob" }).getByRole("button", { name: "Drop Out" }).click();
+      await see(page, "Gone home");
+      await page.getByPlaceholder("Their name").fill("Zoe");
+      await page.getByRole("button", { name: "Add for Next Round" }).click();
+      await see(page, "joined at round 2");
+      await page.getByRole("button", { name: "Round 1" }).click();
+      await page.getByRole("button", { name: "Start Round 2" }).click();
+      await see(page, "Round 2");
+      const r2 = (await fake("/__dump?table=event_matches")).filter((m) => m.round === 2);
+      const r2ids = r2.flatMap((m) => [m.team1_a, m.team1_b, m.team2_a, m.team2_b]).map(Number);
+      const bob = 802;
+      const zoe = (await fake("/__dump?table=event_players")).find((p) => p.name === "Zoe").id;
+      expect(!r2ids.includes(bob), "a drop-out was drawn");
+      expect(r2ids.includes(Number(zoe)), "the late joiner was sat out first");
+      await page.getByRole("button", { name: "Finish and Show Results" }).click();
+      await see(page, "Final Table");
+      await page.locator(".ios-results-card").waitFor();
+    },
+  },
+  {
+    name: "event-player-scores",
+    about: "A player on a court can enter its score; a player on another court can't",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      const me = person("Pat Player");
+      await seed(fake, {
+        people: [org, me],
+        events: [{ id: 710, format: "mexicano", mexicano_start: "random", title: "Mexicano Monday", organiser_id: org.id, venue_name: "Elm Park", starts_at: new Date().toISOString(), courts: 2, max_players: 32, scoring: "time", points_per_match: null, minutes_per_match: 12, status: "live", current_round: 1 }],
+        event_players: ["Orla O", "Pat P", "Ann", "Bob", "Cat", "Dan", "Eve", "Fin"].map((name, i) => ({ id: 810 + i, event_id: 710, name, user_id: i === 0 ? org.id : i === 1 ? me.id : null, status: "in", joined_round: 0 })),
+        event_rounds: [{ event_id: 710, round: 1, sitting_out: [] }],
+        event_matches: [
+          { id: 900, event_id: 710, round: 1, court: 1, team1_a: 810, team1_b: 812, team2_a: 813, team2_b: 814, score1: null, score2: null },
+          { id: 901, event_id: 710, round: 1, court: 2, team1_a: 811, team1_b: 815, team2_a: 816, team2_b: 817, score1: null, score2: null },
+        ],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/710`);
+      await see(page, "Mexicano at Elm Park");
+      expect((await page.locator("section[aria-label='Court 1'] input.ios-score").count()) === 0, "a player could score someone else's court");
+      await page.locator("section[aria-label='Court 2'] input.ios-score").first().fill("7");
+      await page.locator("section[aria-label='Court 2'] input.ios-score").nth(1).fill("5");
+      await page.locator("section[aria-label='Court 2']").getByRole("button", { name: "Save Score" }).click();
+      await see(page, "Score in");
+      expect((await page.getByRole("button", { name: /Start Round/ }).count()) === 0, "only the organiser starts rounds");
+      const m = (await fake("/__dump?table=event_matches")).find((x) => x.id === 901);
+      expect(m.score1 === 7 && m.score2 === 5 && m.entered_by === me.id, "score not saved by the player");
+    },
+  },
+  {
+    name: "event-results-shared",
+    about: "A finished night's results open signed out, with a preview picture",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      await seed(fake, {
+        people: [org],
+        events: [{ id: 720, format: "americano", title: "Christmas Americano", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 1, max_players: 32, scoring: "points", points_per_match: 16, minutes_per_match: null, status: "finished", current_round: 1 }],
+        event_players: ["Orla O", "Ann B", "Bob C", "Cat D"].map((name, i) => ({ id: 820 + i, event_id: 720, name, user_id: i === 0 ? org.id : null, status: "in", joined_round: 0 })),
+        event_rounds: [{ event_id: 720, round: 1, sitting_out: [] }],
+        event_matches: [{ id: 920, event_id: 720, round: 1, court: 1, team1_a: 821, team1_b: 822, team2_a: 820, team2_b: 823, score1: 10, score2: 6 }],
+      });
+      await page.goto(`${app}/events/720`);
+      await page.locator(".ios-results-card").waitFor({ timeout: 15000 });
+      await see(page, "Ann B");
+      await see(page, "Final Table");
+      const html = await (await fetch(`${app}/events/720`)).text();
+      expect(/property="og:image"/.test(html) && /Christmas Americano: results/.test(html), "no preview card on the results page");
+      const img = await fetch(`${app}/events/720/opengraph-image`);
+      expect(img.ok && img.headers.get("content-type") === "image/png", `preview image failed: ${img.status}`);
+    },
+  },
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).

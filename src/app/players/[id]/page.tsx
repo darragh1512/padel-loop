@@ -10,6 +10,7 @@
 // Like the rest of the app this reads the player client-side using the shared
 // Supabase client, so the same auth/env setup applies everywhere.
 
+import PlayerEvents from "@/components/PlayerEvents";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -916,6 +917,8 @@ export default function PlayerProfilePage() {
           </div>
         )}
       </section>
+
+      <PlayerEvents playerId={playerId} />
 
       <div className="ios-list" style={{ marginTop: 12 }}>
         <ListRow icon="people" label="Connections" value={String(connCount)} href={isOwner ? "/connections" : undefined} />
