@@ -887,3 +887,33 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
 }
 .ios-club-court { display: block; width: 100%; height: auto; margin-bottom: 6px; }
 .ios-clip2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── Social nights: the results card ──
+   The court from above, in court blue, with the top three in the display face.
+   It's the screen people screenshot and share, so it reads at a glance. */
+.ios-results-card {
+  position: relative; overflow: hidden; margin: 16px 16px 0; border-radius: 26px;
+  background: var(--ios-court); color: #fff; min-height: 260px;
+}
+.ios-results-court { position: absolute; inset: 0; pointer-events: none; }
+.ios-results-court svg { width: 100%; height: 100%; }
+.ios-results-body { position: relative; padding: 20px 22px 18px; }
+.ios-results-title {
+  font-family: var(--font-display, inherit); font-size: 30px; line-height: 34px; font-weight: 700;
+  letter-spacing: -0.6px; margin-top: 2px; overflow-wrap: anywhere;
+}
+.ios-results-podium { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ios-results-podium li {
+  display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 16px; background: rgb(255 255 255 / 0.14);
+}
+.ios-results-podium li[data-rank="1"] { background: #fff; color: var(--ios-court); padding: 12px; }
+.ios-results-rank {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px;
+}
+.ios-results-podium li[data-rank="1"] .ios-results-rank { background: var(--ios-court); color: #fff; border-color: var(--ios-court); }
+.ios-results-name { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ios-results-podium li[data-rank="1"] .ios-results-name { font-size: 20px; }
+.ios-results-pts { font-family: var(--font-display, inherit); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ios-results-podium li[data-rank="1"] .ios-results-pts { font-size: 28px; }
