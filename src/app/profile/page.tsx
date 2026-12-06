@@ -125,7 +125,8 @@ export default function SettingsPage() {
 
           {admin && (
             <div className="ios-list" style={{ marginTop: 16 }}>
-              <Row href="/admin/dashboard" label="Founder Dashboard" icon="trophy" />
+              <Row href="/founders" label="Founders’ Area" icon="trophy" />
+              <Row href="/admin/dashboard" label="Founder Dashboard" />
               <Row href="/admin/reports" label="Reports" />
             </div>
           )}

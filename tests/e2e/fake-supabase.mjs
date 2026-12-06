@@ -53,6 +53,7 @@ const NUMERIC_ID = new Set([
   "games", "messages", "notifications", "match_results", "reports", "groups",
   "terms_acceptances", "chat_pins", "chat_archives", "push_outbox", "launch_signups",
   "events", "event_players", "event_matches",
+  "corporate_enquiries",
   "leagues", "league_entrants", "league_fixtures", "ladders", "ladder_rungs", "ladder_challenges",
 ]);
 const DEFAULTS = {
@@ -418,6 +419,65 @@ const RPC = {
       }
     }
     return out;
+  },
+  // The founders' area (20261206150000_founders_area.sql): an approved admin only.
+  is_founder(_args, uid) {
+    return !!uid && RPC.is_admin({}, uid) && table("founder_access").some((f) => f.user_id === uid);
+  },
+  founder_overview({ p_days = 28 }, uid) {
+    if (!RPC.is_founder({}, uid)) throw new DbError("42501", "Only approved founders can see this.");
+    const DAY = 864e5;
+    const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+    const monday = (t) => { const d = new Date(dayKey(t)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return dayKey(d); };
+    const from = Date.now() - p_days * DAY;
+    const games = table("games").map((g) => ({ ...g, filled: table("game_players").filter((p) => same(p.game_id, g.id)).length + (g.guest_count ?? 0) >= g.max_players }));
+    const activity = [
+      ...table("game_players").map((p) => { const g = games.find((x) => same(x.id, p.game_id)); return g && g.status !== "cancelled" ? { u: p.user_id, w: monday(g.game_time) } : null; }),
+      ...games.map((g) => ({ u: g.created_by, w: monday(g.created_at) })),
+    ].filter(Boolean);
+    const weeks = Array.from({ length: 8 }, (_, i) => monday(Date.now() - (7 - i) * 7 * DAY));
+    const active = (w) => new Set(activity.filter((a) => a.w === w).map((a) => a.u));
+    const inRange = games.filter((g) => Date.parse(g.created_at) >= from);
+    const venues = new Map();
+    for (const g of inRange.filter((g) => g.status !== "cancelled")) {
+      const v = venues.get(g.venue) ?? { name: g.venue, games: 0, filled: 0 };
+      v.games++; if (g.filled) v.filled++; venues.set(g.venue, v);
+    }
+    return {
+      days: p_days,
+      generated_at: now(),
+      signups_by_day: Array.from({ length: p_days }, (_, i) => { const d = dayKey(Date.now() - (p_days - 1 - i) * DAY); return { day: d, count: table("profiles").filter((p) => dayKey(p.created_at ?? now()) === d).length }; }),
+      weeks: weeks.map((w, i) => {
+        const a = active(w), next = weeks[i + 1] ? active(weeks[i + 1]) : new Set();
+        const made = games.filter((g) => monday(g.created_at) === w);
+        return { week: w, signups: table("profiles").filter((p) => monday(p.created_at ?? now()) === w).length, active: a.size,
+          games_created: made.length, games_filled: made.filter((g) => g.filled && g.status !== "cancelled").length,
+          came_back: [...a].filter((u) => next.has(u)).length, next_week_over: i < weeks.length - 1 };
+      }),
+      totals: {
+        players: table("profiles").length,
+        signups: table("profiles").filter((p) => Date.parse(p.created_at ?? now()) >= from).length,
+        active: new Set(activity.filter((a) => Date.parse(a.w) >= from - 7 * DAY).map((a) => a.u)).size,
+        games_created: inRange.length,
+        games_filled: inRange.filter((g) => g.filled && g.status !== "cancelled").length,
+        games_cancelled: inRange.filter((g) => g.status === "cancelled").length,
+        events_run: table("events").filter((e) => ["live", "finished"].includes(e.status)).length,
+        event_players: table("event_players").length,
+        leagues: table("leagues").length,
+        ladders: table("ladders").length,
+        tournaments: null,
+        reports_waiting: table("reports").filter((r) => r.status === "open").length,
+        enquiries_new: table("corporate_enquiries").filter((c) => (c.status ?? "new") === "new").length,
+      },
+      top_venues: [...venues.values()].sort((a, b) => b.games - a.games).slice(0, 6),
+      enquiries: [...table("corporate_enquiries")].reverse().map((c) => ({ status: "new", phone: null, message: null, ...c })),
+    };
+  },
+  founder_set_enquiry_status({ p_id, p_status }, uid) {
+    if (!RPC.is_founder({}, uid)) throw new DbError("42501", "Only approved founders can do this.");
+    const c = table("corporate_enquiries").find((x) => same(x.id, p_id));
+    if (c) c.status = p_status;
+    return null;
   },
   ladder_tidy() {
     return 0;

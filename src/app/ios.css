@@ -960,3 +960,37 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
   border: 2px solid var(--ios-court); color: var(--ios-court); font-family: var(--font-display, inherit); font-weight: 700;
 }
 .ios-teams-foot { max-width: 760px; margin: 0 auto; padding: 28px 20px 0; }
+
+/* ── /founders: the founders' dashboard ── */
+.ios-founders { padding-bottom: 24px; }
+.ios-founders-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 24px) 20px 8px; max-width: 900px; margin: 0 auto;
+}
+.ios-founders > section, .ios-founders > .ios-seg, .ios-founders-tiles { max-width: 900px; }
+.ios-founders-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 16px 0; }
+@media (min-width: 720px) { .ios-founders-tiles { grid-template-columns: repeat(4, 1fr); } }
+.ios-founders-tile { margin: 0; padding: 12px 14px; display: block; color: inherit; text-decoration: none; }
+.ios-founders-num { font-family: var(--font-display, inherit); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; }
+.ios-founders-card { margin: 0 16px; padding: 14px 16px; }
+.ios-founders-hbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 6px 0; }
+.ios-founders-track { height: 10px; border-radius: 5px; background: var(--ios-fill); overflow: hidden; }
+.ios-founders-track span { display: block; height: 100%; border-radius: 5px; background: var(--ios-court); }
+
+.ios-chart { margin: 0; }
+.ios-chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ios-chart-bar { fill: var(--ios-court); }
+.ios-chart-whole { fill: var(--ios-accent-tint); }
+.ios-chart g[data-on="true"] .ios-chart-bar { fill: var(--ios-accent); }
+.ios-chart-base { stroke: var(--ios-sep); stroke-width: 1; }
+.ios-chart-axis { fill: var(--ios-secondary); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ios-chart rect:focus-visible { outline: 2px solid var(--ios-accent); outline-offset: -2px; }
+.ios-chart-tip { min-height: 20px; padding: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.ios-chart-legend { display: flex; gap: 14px; padding-top: 6px; }
+.ios-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ios-chart-key { width: 12px; height: 12px; border-radius: 3px; background: var(--ios-accent-tint); display: inline-block; }
+.ios-chart-key[data-part] { background: var(--ios-court); }
+.ios-chart-table summary { cursor: pointer; padding: 6px 0 0; min-height: 32px; }
+.ios-chart-table table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.ios-chart-table th { text-align: left; font-weight: 400; color: var(--ios-secondary); padding: 3px 0; }
+.ios-chart-table td { text-align: right; font-variant-numeric: tabular-nums; padding: 3px 0; }

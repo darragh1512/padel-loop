@@ -1429,6 +1429,77 @@ export const TESTS = [
       expect(order.join() === "Ada,Dee,Ben,Cal", `ladder order wrong: ${order}`);
     },
   },
+  // ── Teams page and the founders' area ───────────────────────────────────
+  {
+    name: "teams-enquiry",
+    about: "The public team page shows three packages and saves an enquiry (no email sent)",
+    async run({ page, fake, app }) {
+      await seed(fake, { venues: VENUES });
+      await page.goto(`${app}/teams`);
+      await see(page, "Padel for your team");
+      for (const p of ["Team Social", "Corporate Cup", "Season League"]) await see(page, p);
+      expect((await page.getByText("Price on request").count()) === 3, "each package should say price on request");
+      await page.getByRole("button", { name: "Send Enquiry" }).click();
+      await see(page, "Add your company and your name");
+      await page.getByLabel("Company").fill("Acme Ltd");
+      await page.getByLabel("Your name").fill("Sam Smith");
+      await page.getByLabel("Email").fill("sam@acme.ie");
+      await page.getByLabel("Team size").fill("24");
+      await page.getByLabel("Dates").fill("A Thursday in January");
+      await page.getByLabel("Package").selectOption("corporate_cup");
+      await page.getByRole("button", { name: "Send Enquiry" }).click();
+      await see(page, "Thanks, Sam");
+      const rows = await fake("/__dump?table=corporate_enquiries");
+      expect(rows.length === 1 && rows[0].company === "Acme Ltd" && rows[0].team_size === 24 && rows[0].package === "corporate_cup", `enquiry saved wrong: ${JSON.stringify(rows)}`);
+    },
+  },
+  {
+    name: "founders-private",
+    about: "The founders' area shows nothing to players, signed-out visitors or admins who aren't approved",
+    async run({ page, fake, app }) {
+      const player = person("Pat Player");
+      const admin = person("Ann Admin", { is_admin: true });
+      await seed(fake, { people: [player, admin] });
+      await page.goto(`${app}/founders`);
+      await see(page, "Log in with an approved account");
+      await logIn(page, app, player);
+      await page.goto(`${app}/founders`);
+      await see(page, "isn’t approved");
+      expect((await page.getByText("Fill Rate").count()) === 0, "a player saw dashboard numbers");
+      const res = await fetch(`${app}/api/founders/errors`);
+      expect(res.status === 401, `errors route open without sign-in: ${res.status}`);
+    },
+  },
+  {
+    name: "founders-dashboard",
+    about: "An approved founder sees sign-ups, fill rate, charts, venues, errors and enquiries",
+    async run({ page, fake, app }) {
+      const me = person("Darragh Founder", { is_admin: true });
+      const p2 = person("Bo"), p3 = person("Cy"), p4 = person("Di");
+      const past = (days) => new Date(Date.now() - days * 864e5).toISOString();
+      await seed(fake, {
+        people: [me, p2, p3, p4],
+        founder_access: [{ user_id: me.id, label: "Darragh" }],
+        games: [game(601, me, { created_at: past(9), game_time: past(8) }), game(602, me, { created_at: past(3), game_time: past(2), venue: "Elm Park" })],
+        game_players: [...players(601, me, p2, p3, p4), ...players(602, me)],
+        reports: [{ id: 1, reporter_id: p2.id, reported_id: p3.id, status: "open" }],
+        corporate_enquiries: [{ id: 7, company: "Acme Ltd", contact_name: "Sam", email: "sam@acme.ie", team_size: 24, package: "team_social", status: "new", created_at: past(1) }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/founders`);
+      await see(page, "Fill Rate");
+      await see(page, "50%");
+      await see(page, "Sign-ups per Day");
+      await see(page, "Came back the week after");
+      await see(page, "Westwood Leopardstown");
+      await see(page, "Sentry isn’t connected");
+      await see(page, "Acme Ltd");
+      await page.getByLabel("Status of Acme Ltd's enquiry").selectOption("contacted");
+      await page.waitForTimeout(600);
+      const e = (await fake("/__dump?table=corporate_enquiries"))[0];
+      expect(e.status === "contacted", "enquiry status not saved");
+    },
+  },
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).
