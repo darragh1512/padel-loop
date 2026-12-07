@@ -5,6 +5,7 @@
 // hands over the place); after the match either side reports who won.
 // Shareable: anyone with the link can see it.
 
+import ModeScope from "@/components/ios/Mode";
 import { use, useCallback, useEffect, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import Icon from "@/components/ios/Icon";
@@ -44,7 +45,8 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
   }, [load]);
 
   const shell = (title: string, body: React.ReactNode, right?: React.ReactNode) => (
-    <main className="ios">
+    <main className="ios" data-mode="competitive">
+      <ModeScope mode="competitive" />
       <PageTitle title={title} fallback="/leagues" right={right} />
       {body}
       <div style={{ height: 24 }} />

@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import Monogram from "@/components/ios/Monogram";
+import { Floodlights, LevelDelta, WinMark, useLevelUp } from "@/components/ios/Mode";
 import { capture } from "@/lib/analytics";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
@@ -110,12 +111,19 @@ function Teams({ detail, perTeam }: { detail: ResultDetail; perTeam: number }) {
 function Scoreboard({ detail, userId, perTeam }: { detail: ResultDetail; userId: string | null; perTeam: number }) {
   const games = (team: number, s: ResultSet) => (team === 1 ? s.team1Games : s.team2Games);
   const mine = detail.participants.find((p) => p.userId === userId);
-  const title = mine ? (mine.team === detail.winningTeam ? "You Won" : "You Lost") : `Team ${detail.winningTeam} Won`;
+  const iWon = !!mine && mine.team === detail.winningTeam;
+  const title = mine ? (iWon ? "You Won" : "You Lost") : `Team ${detail.winningTeam} Won`;
+  const confirmed = detail.status === "confirmed";
+  // My level went up with this result: the first time it's seen, the figure
+  // rises in and, in Competitive, this card's floodlights strike.
+  const levelUp = useLevelUp(confirmed ? detail.id : null, mine?.levelChange);
   return (
     <>
-      <div className="ios-card ios-board">
-        <div className="ios-t3" style={{ padding: "14px 16px 0" }}>
-          {title}
+      <div className="ios-card ios-board ios-level-up">
+        {levelUp && <Floodlights strike />}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "14px 16px 0" }}>
+          <div className="ios-t3">{title}</div>
+          {iWon && confirmed && <WinMark momentKey={detail.id} />}
         </div>
         <div className="ios-board-row ios-fn ios-sec" style={{ paddingTop: 8, paddingBottom: 0 }}>
           <span className="ios-grow" />
@@ -151,7 +159,7 @@ function Scoreboard({ detail, userId, perTeam }: { detail: ResultDetail; userId:
                       <span className="ios-sh ios-clip">{p.name}</span>
                       {detail.status === "confirmed" && p.levelChange != null && p.levelChange !== 0 && (
                         <span className="ios-fn ios-sec" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                          {p.levelChange > 0 ? `+${p.levelChange.toFixed(2)}` : `−${Math.abs(p.levelChange).toFixed(2)}`}
+                          <LevelDelta change={p.levelChange} play={p.userId === userId && levelUp} />
                         </span>
                       )}
                     </div>

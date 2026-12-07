@@ -1831,6 +1831,145 @@ export const TESTS = [
       expect(e.status === "contacted", "enquiry status not saved");
     },
   },
+  // ── Three modes and their moments (7 December) ──────────────────────────
+  {
+    name: "modes-competitive-game",
+    about: "A competitive game is floodlit; arriving from Discover strikes the lights once a session; Discover stays Everyday",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const org = person("Orla Organiser");
+      await seed(fake, { people: [me, org], games: [game(810, org, { is_competitive: true })], game_players: players(810, org) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await see(page, "Westwood Leopardstown");
+      expect((await page.evaluate(() => document.documentElement.dataset.mode ?? "everyday")) === "everyday", "Discover isn't Everyday");
+      await page.locator('a[href="/games/810"]').first().click();
+      await page.waitForURL(/\/games\/810$/);
+      await page.getByTestId("lights-on").waitFor({ state: "attached", timeout: 5000 });
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "html isn't Competitive");
+      expect((await page.locator('main[data-mode="competitive"]').count()) === 1, "main isn't Competitive from the server");
+      await page.getByTestId("lights-on").waitFor({ state: "detached", timeout: 5000 });
+      // Back on Discover, then into the game again: no second strike this session.
+      await page.goto(`${app}/discover`);
+      await see(page, "Westwood Leopardstown");
+      expect((await page.evaluate(() => document.documentElement.dataset.mode ?? "everyday")) === "everyday", "Competitive leaked into Discover");
+      await page.locator('a[href="/games/810"]').first().click();
+      await page.waitForURL(/\/games\/810$/);
+      await see(page, "Competitive: the result moves levels");
+      expect((await page.getByTestId("lights-on").count()) === 0, "lights struck twice in one session");
+    },
+  },
+  {
+    name: "modes-social-night",
+    about: "A social night is Social: ticket-stub courts, the Won stamp on my winning court, the stamp on the results",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
+      const me = person("Pat Player");
+      const ev = (id, extra) => ({ id, format: "americano", title: "Thursday Americano", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 1, max_players: 32, scoring: "points", points_per_match: 24, minutes_per_match: null, current_round: 1, play_type: "friendly", ...extra });
+      const four = [me, ppl[0], ppl[1], ppl[2]];
+      await seed(fake, {
+        people: [org, ...four],
+        events: [ev(740, { status: "live" }), ev(741, { status: "finished", title: "Friday Mexicano" })],
+        event_players: [740, 741].flatMap((e) => four.map((p, k) => ({ id: e * 10 + k, event_id: e, name: p.name, user_id: p.id, level: 3.5, status: "in", joined_round: 0 }))),
+        event_rounds: [740, 741].map((e) => ({ event_id: e, round: 1, sitting_out: [] })),
+        event_matches: [740, 741].map((e) => ({ id: e + 100, event_id: e, round: 1, court: 1, team1_a: e * 10, team1_b: e * 10 + 1, team2_a: e * 10 + 2, team2_b: e * 10 + 3, score1: 15, score2: 9 })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/740`);
+      await see(page, "Court 1");
+      expect((await page.locator('main[data-mode="social"]').count()) === 1, "night isn't Social");
+      expect((await page.locator(".ios-stub .ios-stub-tear").count()) === 1, "court isn't a ticket stub");
+      await page.getByTestId("win-mark").waitFor();
+      expect((await page.getByTestId("win-mark").getAttribute("data-play")) === "true", "the Won stamp didn't play the first time");
+      await page.reload();
+      await page.getByTestId("win-mark").waitFor();
+      expect((await page.getByTestId("win-mark").getAttribute("data-play")) == null, "the Won stamp played twice");
+      await page.goto(`${app}/events/741`);
+      await page.locator(".ios-results-stamp").waitFor({ state: "visible" });
+    },
+  },
+  {
+    name: "moment-join-fills-court",
+    about: "Joining rings the spot I take; taking the last spot also passes the light across the court",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const org = person("Orla Organiser"), b = person("Bo"), c = person("Cy");
+      await seed(fake, { people: [me, org, b, c], games: [game(820, org)], game_players: players(820, org, b, c) });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/820`);
+      await page.getByRole("button", { name: "Join Game" }).click();
+      await page.getByTestId("court-ripple").first().waitFor({ state: "attached", timeout: 5000 });
+      await page.getByTestId("court-full").waitFor({ state: "attached", timeout: 5000 });
+      // A fresh visit to a full game plays nothing.
+      await page.reload();
+      await see(page, "You’re In");
+      expect((await page.getByTestId("court-ripple").count()) === 0, "the ring played on arrival");
+    },
+  },
+  {
+    name: "moment-promoted-from-waitlist",
+    about: "A player moved up from the waiting list is told once, and their spot rings",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const org = person("Orla Organiser"), b = person("Bo");
+      await seed(fake, { people: [me, org, b], games: [game(830, org)], game_players: players(830, org, b, me) });
+      await logIn(page, app, me);
+      await page.evaluate(() => localStorage.setItem("pl-queued:830", "1"));
+      await page.goto(`${app}/games/830`);
+      await see(page, "A Spot Opened Up. You’re In.");
+      await page.getByTestId("court-ripple").first().waitFor({ state: "attached", timeout: 5000 });
+      await page.reload();
+      await see(page, "You’re In");
+      await page.waitForTimeout(800);
+      expect((await page.getByText("A Spot Opened Up").count()) === 0, "told twice");
+    },
+  },
+  {
+    name: "moment-win-and-level-up",
+    about: "A confirmed competitive win shows Won and, with my level up, strikes the card's floodlights once",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const org = person("Orla Organiser"), b = person("Bo"), c = person("Cy");
+      const past = new Date(Date.now() - 4 * 36e5).toISOString();
+      await seed(fake, {
+        people: [me, org, b, c],
+        games: [game(840, org, { is_competitive: true, game_time: past })],
+        game_players: players(840, me, org, b, c),
+        match_results: [{ id: 9840, game_id: 840, submitted_by: org.id, status: "confirmed", confirmed_at: past, winning_team: 1, counts_for_rating: true }],
+        match_result_participants: [[me, 1, 0.06], [b, 1, 0.05], [org, 2, -0.05], [c, 2, -0.04]].map(([p, team, ch]) => ({ result_id: 9840, user_id: p.id, team, confirmation: "confirmed", level_change: ch })),
+        match_result_sets: [{ result_id: 9840, set_number: 1, team1_games: 6, team2_games: 4 }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/840`);
+      await see(page, "You Won");
+      await page.getByTestId("win-mark").waitFor();
+      expect((await page.locator('.ios-board .ios-flood[data-switch="on"]').count()) === 1, "floodlights didn't strike for the level going up");
+      await see(page, "+0.06");
+      await page.reload();
+      await see(page, "You Won");
+      await page.waitForTimeout(500);
+      expect((await page.locator('.ios-board .ios-flood[data-switch="on"]').count()) === 0, "floodlights struck twice");
+    },
+  },
+  {
+    name: "rally-empty-loading-reduce-motion",
+    about: "An empty Discover shows the rally (two rallies, then rest); with Reduce Motion nothing in it moves",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      await seed(fake, { people: [me] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/discover`);
+      await see(page, "No Open Games Right Now");
+      expect((await page.locator('.ios-rally[data-play="twice"]').count()) === 1, "no rally in the empty state");
+      expect((await page.evaluate(() => document.querySelector(".ios-empty-court .ios-rally").getAnimations({ subtree: true }).length)) > 0, "the rally doesn't move");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.reload();
+      await see(page, "No Open Games Right Now");
+      expect((await page.evaluate(() => document.querySelector(".ios-empty-court .ios-rally").getAnimations({ subtree: true }).length)) === 0, "the rally moves with Reduce Motion on");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    },
+  },
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).

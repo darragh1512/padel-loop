@@ -13,6 +13,7 @@
 // Scores refresh every few seconds while the night is on, so every phone at
 // the venue sees the same thing.
 
+import { LoadingRally } from "@/components/ios/Rally";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
@@ -21,6 +22,7 @@ import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import LevelConfirm from "@/components/LevelConfirm";
+import ModeScope, { Stamp, WinMark, useFirstTime } from "@/components/ios/Mode";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
 import { corporateLine } from "@/lib/formats/corporate";
@@ -99,7 +101,7 @@ export default function EventScreen({ id }: { id: string }) {
   if (detail === undefined) {
     return (
       <Shell title="Social Night">
-        <div className="ios-card ios-skel" style={{ height: 220, marginTop: 16 }} aria-label="Loading" />
+        <LoadingRally height={220} label="Loading this night" style={{ marginTop: 16 }} />
       </Shell>
     );
   }
@@ -281,7 +283,8 @@ function waitingText(matches: EventMatch[]) {
 
 function Shell({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <main className="ios">
+    <main className="ios" data-mode="social">
+      <ModeScope mode="social" />
       <PageTitle title={title} fallback="/events" right={right} />
       {children}
       <BottomNav />
@@ -341,25 +344,34 @@ function CourtCard({
   };
 
   const team = (ids: [string, string]) => `${n(ids[0])} & ${n(ids[1])}`;
+  // My pair won this court, and the score stands: saved on a friendly night,
+  // confirmed by all four on a competitive one.
+  const mySide = me ? users.indexOf(me) : -1;
+  const settled = match.levelState == null || match.levelState === "confirmed";
+  const won = scored && settled && mySide >= 0 && (mySide < 2 ? match.score1! > match.score2! : match.score2! > match.score1!);
   return (
-    <section className="ios-card" style={{ marginTop: 14, padding: "14px 16px 16px" }} aria-label={`Court ${match.court}`}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+    <section className="ios-card ios-stub" style={{ marginTop: 14, padding: "14px 16px 16px" }} aria-label={`Court ${match.court}`}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28 }}>
         <h2 className="ios-t3">Court {match.court}</h2>
         {scored && !editing && (
-          <span className="ios-fn ios-sec">
-            <Icon name="check" size={12} /> Score in
+          <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="ios-fn ios-sec">
+              <Icon name="check" size={12} /> Score in
+            </span>
+            {won && <WinMark momentKey={`event:${match.id}`} />}
           </span>
         )}
       </div>
       <div style={{ marginTop: 10 }}>
         <Court big spots={spots} label={`Court ${match.court}: ${team(match.team1)} against ${team(match.team2)}`} />
       </div>
+      <div className="ios-stub-tear" aria-hidden />
       <div className="ios-score-row" style={{ gridTemplateColumns: "1fr 64px", padding: "12px 0 0" }}>
         <div className="ios-bd ios-clip">{team(match.team1)}</div>
         {editing && editable ? (
           <input className="ios-score" inputMode="numeric" aria-label={`${team(match.team1)} points`} value={a} placeholder="0" onChange={(e) => typeA(e.target.value)} />
         ) : (
-          <div className="ios-t2" style={{ textAlign: "center", fontFamily: "var(--font-display)" }} data-winner={scored && match.score1! > match.score2!}>
+          <div className="ios-t2 ios-num" style={{ textAlign: "center" }} data-winner={scored && match.score1! > match.score2!}>
             {match.score1 ?? "–"}
           </div>
         )}
@@ -369,7 +381,7 @@ function CourtCard({
         {editing && editable ? (
           <input className="ios-score" inputMode="numeric" aria-label={`${team(match.team2)} points`} value={b} placeholder="0" onChange={(e) => typeB(e.target.value)} />
         ) : (
-          <div className="ios-t2" style={{ textAlign: "center", fontFamily: "var(--font-display)" }}>
+          <div className="ios-t2 ios-num" style={{ textAlign: "center" }}>
             {match.score2 ?? "–"}
           </div>
         )}
@@ -408,6 +420,7 @@ function CourtCard({
       )}
       {match.levelState && !editing && (
         <LevelConfirm
+          momentKey={`event:${match.id}`}
           state={match.levelState}
           players={users.map((u, i) => ({ userId: u, name: n([...match.team1, ...match.team2][i]) }))}
           entries={match.entries}
@@ -441,7 +454,7 @@ function Table({ table, names }: { table: ReturnType<typeof leaderboard>; names:
           <span className="ios-bd ios-grow ios-clip" role="cell">{names.get(r.id) ?? "Player"}</span>
           <span className="ios-sh ios-sec" style={{ width: 34, textAlign: "right", fontVariantNumeric: "tabular-nums" }} role="cell">{r.won}</span>
           <span className="ios-sh ios-sec" style={{ width: 38, textAlign: "right", fontVariantNumeric: "tabular-nums" }} role="cell">{r.diff > 0 ? `+${r.diff}` : r.diff}</span>
-          <span className="ios-hl" style={{ width: 44, textAlign: "right", fontVariantNumeric: "tabular-nums" }} role="cell">{r.pointsFor}</span>
+          <span className="ios-hl ios-num" style={{ width: 44, textAlign: "right" }} role="cell">{r.pointsFor}</span>
         </div>
       ))}
     </div>
@@ -469,9 +482,12 @@ function CompanyBand({ company }: { company: NonNullable<SocialEvent["company"]>
 function Results({ detail, table, names }: { detail: EventDetail; table: ReturnType<typeof leaderboard>; names: Map<string, string> }) {
   const podium = table.filter((r) => r.rank <= 3 && r.played > 0);
   const matches = detail.rounds.reduce((s, r) => s + r.matches.filter((m) => m.score1 != null).length, 0);
+  // The club stamp comes down the first time this phone sees the results.
+  const firstLook = useFirstTime(`results:${detail.event.id}`);
   return (
     <>
       <section className="ios-results-card" aria-label="Results">
+        <Stamp word="FINAL" className="ios-results-stamp" play={firstLook === true} />
         <div className="ios-results-court" aria-hidden>
           <svg viewBox="0 0 200 100" preserveAspectRatio="none">
             <path d="M30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="1" />

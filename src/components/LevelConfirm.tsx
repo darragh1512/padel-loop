@@ -6,11 +6,13 @@
 // Used by social night courts and tournament matches.
 
 import Icon from "@/components/ios/Icon";
+import { Floodlights, LevelDelta, useLevelUp } from "@/components/ios/Mode";
 import { LEVEL_STATE_TEXT, type LevelState, type ScoreEntry } from "@/lib/formats/competitive";
 
 type Entry = ScoreEntry & { levelChange: number | null };
 
 export default function LevelConfirm({
+  momentKey,
   state,
   players,
   entries,
@@ -20,6 +22,8 @@ export default function LevelConfirm({
   onConfirm,
   onDifferent,
 }: {
+  /** Identifies the match, so a level going up is celebrated once. */
+  momentKey?: string;
   state: LevelState;
   /** The four places, pair 1 first: their app user (null for a guest) and short name. */
   players: { userId: string | null; name: string }[];
@@ -38,6 +42,7 @@ export default function LevelConfirm({
   const mine = entryOf(me);
   const agreesWithTable = !!mine && !!score && mine.score1 === score[0] && mine.score2 === score[1];
   const canAct = state === "waiting" && onCourt && !!score && !agreesWithTable;
+  const levelUp = useLevelUp(state === "confirmed" && momentKey ? momentKey : null, mine?.levelChange);
 
   const sentence =
     state === "waiting"
@@ -47,7 +52,8 @@ export default function LevelConfirm({
       : LEVEL_STATE_TEXT[state];
 
   return (
-    <div className="ios-confirm" data-state={state}>
+    <div className="ios-confirm ios-level-up" data-state={state}>
+      {levelUp && <Floodlights strike />}
       <ul className="ios-confirm-people" aria-label="Who has confirmed the score">
         {players.map((p, i) => {
           const done = !!entryOf(p.userId);
@@ -64,7 +70,9 @@ export default function LevelConfirm({
         {sentence}
         {mine && !agreesWithTable && state === "waiting" && score && ` You entered ${mine.score1}–${mine.score2}.`}
         {state === "confirmed" && mine?.levelChange != null && (
-          <strong className="ios-confirm-mine"> Your level {mine.levelChange >= 0 ? "+" : "−"}{Math.abs(mine.levelChange).toFixed(2)}.</strong>
+          <strong className="ios-confirm-mine">
+            {" "}Your level <LevelDelta change={mine.levelChange} play={levelUp} />.
+          </strong>
         )}
       </p>
       {canAct && (

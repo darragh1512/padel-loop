@@ -6,6 +6,8 @@
 // not a wide tree), with scores entered by the organiser or a player in that
 // match. Winners move on by themselves.
 
+import { LoadingRally } from "@/components/ios/Rally";
+import ModeScope from "@/components/ios/Mode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
@@ -89,9 +91,10 @@ export default function TournamentScreen({ id }: { id: string }) {
 
   if (state !== "ok" || !detail) {
     return (
-      <main className="ios">
+      <main className="ios" data-mode="competitive">
+      <ModeScope mode="competitive" />
         <PageTitle title="Tournament" fallback="/leagues" />
-        {state === "loading" && <div className="ios-card ios-skel" style={{ height: 160, marginTop: 16 }} aria-label="Loading" />}
+        {state === "loading" && <LoadingRally height={160} label="Loading the tournament" style={{ marginTop: 16 }} />}
         {state === "missing" && <MessageCard title="Tournament Not Found" body="It may have been removed." />}
         {state === "off" && <MessageCard title="Not Switched On Yet" body="Tournaments start working once the database update is applied." />}
         {state === "error" && <MessageCard alert title="Couldn’t Load the Tournament" body="Check your connection and try again." action={<TryAgain onClick={load} />} />}
@@ -119,7 +122,8 @@ export default function TournamentScreen({ id }: { id: string }) {
   };
 
   return (
-    <main className="ios">
+    <main className="ios" data-mode="competitive">
+      <ModeScope mode="competitive" />
       <PageTitle title={t.name} fallback="/leagues" />
       <div className="ios-card" style={{ padding: 16 }}>
         <div className="ios-hl">{t.format === "knockout" ? "Knockout for pairs" : "Groups, then knockout, for pairs"}</div>
@@ -363,6 +367,7 @@ function MatchCard({
       )}
       {level && !editing && (
         <LevelConfirm
+          momentKey={`tournament:${m.id}`}
           state={level.state}
           players={level.players}
           entries={m.entries}

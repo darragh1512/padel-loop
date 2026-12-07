@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./ios.css";
+import "./modes.css";
 import localFont from "next/font/local";
 
 // The landing page's display face, Space Grotesk (SIL Open Font License), also
@@ -14,6 +15,29 @@ const display = localFont({
   display: "swap",
   variable: "--font-display",
   fallback: ["-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+});
+
+// The two mode faces (see DESIGN.md, "Three modes"). Social nights set their
+// numbers in Space Mono; competitive screens set scores and titles in Anton, a
+// condensed poster face. Neither is preloaded: only those screens use them,
+// so every other page downloads nothing extra. Both SIL Open Font License.
+const mono = localFont({
+  src: [
+    { path: "./landing/fonts/space-mono-400-latin.woff2", weight: "400" },
+    { path: "./landing/fonts/space-mono-700-latin.woff2", weight: "700" },
+  ],
+  display: "swap",
+  preload: false,
+  variable: "--font-mono",
+  fallback: ["ui-monospace", "Menlo", "monospace"],
+});
+const condensed = localFont({
+  src: "./landing/fonts/anton-latin.woff2",
+  weight: "400",
+  display: "swap",
+  preload: false,
+  variable: "--font-condensed",
+  fallback: ["Impact", "Haettenschweiler", "Arial Narrow", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -87,7 +111,7 @@ export default function RootLayout({
   sheet,
 }: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   return (
-    <html lang="en" className={display.variable}>
+    <html lang="en" className={`${display.variable} ${mono.variable} ${condensed.variable}`}>
       <head>
         <AppleSplash />
       </head>

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon, { type IconName } from "@/components/ios/Icon";
+import ModeScope, { Floodlights } from "@/components/ios/Mode";
 import { getProfile, type Profile } from "@/app/profiles";
 import { initialsFrom, withNames } from "@/lib/data";
 import { openDirections } from "@/lib/directions";
@@ -186,12 +187,26 @@ export default function GameScreen({
 
   // A short note above the join bar: link copied, or something that went wrong.
   const [toast, setToast] = useState<string | null>(null);
+  const [moment, setMoment] = useState(false); // the toast marks a real moment
   const [linkToCopy, setLinkToCopy] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 2500);
+    const timer = setTimeout(() => {
+      setToast(null);
+      setMoment(false);
+    }, moment ? 4000 : 2500);
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, moment]);
+
+  // Moved up from the waiting list since this phone last looked: say so, and
+  // ring their spot on the court, once.
+  const promotedSpot = control.promoted ? players.findIndex((p) => p.id === userId) : null;
+  useEffect(() => {
+    if (!control.promoted) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one note for a change found on load
+    setMoment(true);
+    setToast("A Spot Opened Up. You’re In.");
+  }, [control.promoted]);
 
   // Straight after Post, say so, so it's clear the game is out there.
   useEffect(() => {
@@ -260,6 +275,7 @@ export default function GameScreen({
 
   return (
     <>
+      <ModeScope mode={game.isCompetitive ? "competitive" : "everyday"} />
       {menuOpen && (
         <MoreMenu
           items={menuItems}
@@ -271,6 +287,7 @@ export default function GameScreen({
       )}
 
       <div className="ios-game-head">
+        <Floodlights />
         <div className="ios-game-tools">
           <button type="button" className="ios-gcap-i ios-glass-clear ios-press" aria-label="Back" onClick={goBack}>
             <Icon name="chevron-left" size={20} />
@@ -300,6 +317,7 @@ export default function GameScreen({
               big
               radius={6}
               label={`Court with ${players.length + game.guestCount} of ${game.maxPlayers} spots taken, ${status}`}
+              pulse={promotedSpot}
             />
           </div>
         </ViewTransition>
@@ -391,7 +409,7 @@ export default function GameScreen({
       />
 
       {!control.error && toast && (
-        <div className="ios-toast ios-glass ios-fn" role="status">
+        <div className="ios-toast ios-glass ios-fn" role="status" data-moment={moment || undefined}>
           {toast}
         </div>
       )}

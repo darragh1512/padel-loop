@@ -58,6 +58,9 @@ export function useJoinControl({
   // The organiser removed this person. They can't rejoin or queue, so they
   // get a plain notice instead of a button the database would refuse.
   const [removed, setRemoved] = useState(false);
+  // They were on the waiting list last time this phone looked, and now
+  // they're in: someone dropped out and they were moved up. Said once.
+  const [promoted, setPromoted] = useState(false);
   // Guards the auto-join so it fires at most once per page load.
   const pendingHandled = useRef(false);
 
@@ -78,9 +81,21 @@ export function useJoinControl({
       getWaitlist(gameId),
       uid ? wasRemovedFrom(gameId, uid) : Promise.resolve(false),
     ]);
-    setJoined(uid != null && players.includes(uid));
-    setQueuePosition(waitlistPositionOf(queue, uid));
+    const isIn = uid != null && players.includes(uid);
+    const position = waitlistPositionOf(queue, uid);
+    setJoined(isIn);
+    setQueuePosition(position);
     setRemoved(wasRemoved);
+    try {
+      const key = `pl-queued:${gameId}`;
+      if (position != null) localStorage.setItem(key, "1");
+      else if (localStorage.getItem(key)) {
+        localStorage.removeItem(key);
+        if (isIn) setPromoted(true);
+      }
+    } catch {
+      // No storage: the promotion just isn't marked.
+    }
   }, [gameId]);
 
   useEffect(() => {
@@ -242,6 +257,7 @@ export function useJoinControl({
   }
 
   return {
+    promoted,
     userId,
     joined,
     loading,

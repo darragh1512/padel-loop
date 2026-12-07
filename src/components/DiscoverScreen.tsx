@@ -9,8 +9,10 @@
 // and the game is at a listed venue. Without either, the Area filter does the
 // job, as it did before venues existed.
 
+import { LoadingRally } from "@/components/ios/Rally";
+import PullToRefresh from "@/components/ios/PullToRefresh";
 import { EmptyCourt } from "@/components/ios/MessageCard";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon from "@/components/ios/Icon";
@@ -490,13 +492,27 @@ export default function DiscoverScreen() {
 
   const change = (patch: Partial<View>) => setView((v) => ({ ...v, ...patch }));
 
+  // Pull to refresh: a quiet reload that keeps filters and place. `loadedFor`
+  // is who the list on screen belongs to (undefined before the first load);
+  // `pulled` is resolved when the reload it started has finished.
+  const loadedFor = useRef<string | null | undefined>(undefined);
+  const pulled = useRef<(() => void) | null>(null);
+  const pullRefresh = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        pulled.current = resolve;
+        setAttempt((n) => n + 1);
+      }),
+    [],
+  );
+
   useEffect(() => {
     let active = true;
     (async () => {
       const { data } = await getSignedInUser();
       const uid = data.user?.id ?? null;
       // Someone else signed in on this phone: never show the last person's list.
-      const fresh = cached == null || cached.userId !== uid;
+      const fresh = loadedFor.current === undefined ? cached == null || cached.userId !== uid : loadedFor.current !== uid;
       if (fresh && cached) setLoading(true);
       try {
         const [all, mine, me, connections] = await Promise.all([
@@ -531,6 +547,7 @@ export default function DiscoverScreen() {
         setNow(Date.now());
         setMyLevel(ownLevel);
         setFailed(false);
+        loadedFor.current = uid;
         lastDiscover = {
           userId: uid,
           games: all,
@@ -549,6 +566,8 @@ export default function DiscoverScreen() {
         if (fresh) setFailed(true);
       }
       setLoading(false);
+      pulled.current?.();
+      pulled.current = null;
     })();
     return () => {
       active = false;
@@ -639,7 +658,7 @@ export default function DiscoverScreen() {
   const anyGames = games.some((g) => !removed.has(g.id));
 
   return (
-    <>
+    <PullToRefresh onRefresh={pullRefresh}>
       <header className="ios-nav">
         <h1 className="ios-lt">Discover</h1>
         <Link href="/create" aria-label="New game" className="ios-gcap-i ios-glass ios-press" style={{ color: "var(--ios-label)" }}>
@@ -721,10 +740,10 @@ export default function DiscoverScreen() {
       {view.query.trim() !== "" && <PlayerResults results={players.results} failed={players.failed} retry={players.retry} />}
 
       {loading ? (
-        <div aria-hidden style={{ marginTop: 16 }}>
-          <div className="ios-skel" style={{ height: 150, margin: "0 16px 10px" }} />
-          <div className="ios-skel" style={{ height: 150, margin: "0 16px 10px" }} />
-          <div className="ios-skel" style={{ height: 150, margin: "0 16px 10px" }} />
+        <div style={{ marginTop: 16 }}>
+          <LoadingRally label="Loading games" style={{ marginBottom: 10 }} />
+          <div aria-hidden className="ios-skel" style={{ height: 150, margin: "0 16px 10px" }} />
+          <div aria-hidden className="ios-skel" style={{ height: 150, margin: "0 16px 10px" }} />
         </div>
       ) : failed ? (
         <div className="ios-card" style={{ marginTop: 16, padding: 20 }} role="alert">
@@ -816,6 +835,6 @@ export default function DiscoverScreen() {
           )}
         </>
       )}
-    </>
+    </PullToRefresh>
   );
 }

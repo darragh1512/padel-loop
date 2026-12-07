@@ -5,6 +5,7 @@
 // can see it. Results fill in by themselves when a game between exactly those
 // two teams is confirmed.
 
+import ModeScope from "@/components/ios/Mode";
 import { use, useCallback, useEffect, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
@@ -40,7 +41,8 @@ export default function LeaguePage({ params }: { params: Promise<{ id: string }>
   }, [load]);
 
   const shell = (title: string, body: React.ReactNode, right?: React.ReactNode) => (
-    <main className="ios">
+    <main className="ios" data-mode="competitive">
+      <ModeScope mode="competitive" />
       <PageTitle title={title} fallback="/leagues" right={right} />
       {body}
       <div style={{ height: 24 }} />

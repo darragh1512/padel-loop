@@ -5,6 +5,13 @@
 // never carries the meaning alone. A guest, a friend who isn't on the app, is a
 // grey disc marked +1 rather than anyone's initials. Both are always drawn, and the state only
 // changes which one shows, so a spot filling in is a real transition.
+//
+// Two moments, only on the big court and only for a change seen on screen
+// (never on arrival): a spot filling sends one ring out from it, and the last
+// spot filling passes a band of light across the court ("Game Full").
+// `pulse` rings one spot on purpose (a player promoted from the waiting list).
+
+import CourtMoments from "@/components/ios/CourtMoments";
 
 // Where players stand. Near pair first, then far pair, or one each side for a
 // two-player game.
@@ -39,11 +46,13 @@ export default function Court({
   big = false,
   radius,
   label,
+  pulse,
 }: {
   spots: CourtSpot[];
   big?: boolean; // the large version, with initials and plus signs
   radius?: number;
   label: string; // what a screen reader says for this court
+  pulse?: number | null; // ring this spot once, as if it had just filled
 }) {
   const positions = POSITIONS[spots.length] ?? POSITIONS[4];
   const r = big ? 15 : 13;
@@ -110,6 +119,8 @@ export default function Court({
           </g>
         );
       })}
+      {big && <CourtMoments spots={spots} positions={positions} r={r} pulse={pulse} />}
     </svg>
   );
 }
+
