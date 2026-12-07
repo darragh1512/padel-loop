@@ -3,6 +3,28 @@
 // player would.
 
 const DAY = 24 * 60 * 60 * 1000;
+
+// A made-up company logo, drawn in the browser, as PNG bytes.
+async function makeLogo(page) {
+  const data = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 240;
+    c.height = 240;
+    const g = c.getContext("2d");
+    g.fillStyle = "#e4002b";
+    g.beginPath();
+    g.arc(120, 120, 110, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.font = "bold 120px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("A", 120, 128);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  return Buffer.from(data, "base64");
+}
+
 export const PASSWORD = "password123";
 
 // ── setting up ──────────────────────────────────────────────────────────────
@@ -1341,6 +1363,75 @@ export const TESTS = [
       expect(/property="og:image"/.test(html) && /Christmas Americano: results/.test(html), "no preview card on the results page");
       const img = await fetch(`${app}/events/720/opengraph-image`);
       expect(img.ok && img.headers.get("content-type") === "image/png", `preview image failed: ${img.status}`);
+    },
+  },
+  {
+    name: "event-corporate-create",
+    about: "Start a company night: name, logo (images only, 5 MB), and the branding shows on the night's page",
+    async run({ page, fake, app }) {
+      const me = person("Orla Organiser");
+      await seed(fake, { people: [me], venues: VENUES });
+      await logIn(page, app, me);
+      await page.goto(`${app}/events/new`);
+      await page.getByPlaceholder("Required").fill("House of Padel");
+      for (const g of ["Hugh", "Ita", "Jack"]) {
+        await page.getByPlaceholder("Add a guest by name").fill(g);
+        await page.getByRole("button", { name: "Add", exact: true }).click();
+      }
+      await page.getByRole("switch", { name: "Company Event" }).click();
+      await see(page, "Your Company Team Social, powered by Padel Loop");
+      // Without a name, it says so.
+      await page.getByRole("button", { name: "Create Social Night" }).click();
+      await see(page, "Add the company’s name");
+      // Not a picture, then too big: both refused before uploading.
+      const picker = page.getByLabel("Choose a company logo");
+      await picker.setInputFiles({ name: "brochure.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+      await see(page, "Choose the logo as a PNG, JPEG or WebP picture.");
+      await picker.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+      await see(page, "That logo is too big. Choose one under 5 MB.");
+      await picker.setInputFiles({ name: "acme.png", mimeType: "image/png", buffer: await makeLogo(page) });
+      await see(page, "acme.png");
+      await page.getByLabel("Company name").fill("Acme Insurance");
+      await see(page, "Acme Insurance Team Social, powered by Padel Loop");
+      await page.getByRole("button", { name: "Create Social Night" }).click();
+      await page.waitForURL(/\/events\/\d+$/, { timeout: 15000 }).catch(async (e) => {
+        const shown = await page.locator("[role=alert]").allInnerTexts();
+        throw new Error(`the night wasn't created; on screen: ${shown.join(" | ") || "(nothing)"}. ${e.message.split("\n")[0]}`);
+      });
+      await see(page, "Acme Insurance Team Social");
+      await see(page, "powered by Padel Loop");
+      const loaded = await page.locator(".ios-corp-band img").evaluate((img) => img.complete && img.naturalWidth > 1);
+      expect(loaded, "the logo didn't show on the night's page");
+      const [ev] = await fake("/__dump?table=events");
+      expect(ev.is_corporate === true && ev.company_name === "Acme Insurance" && ev.company_logo_path?.startsWith(`${me.id}/logo-`), `company saved wrong: ${JSON.stringify(ev)}`);
+    },
+  },
+  {
+    name: "event-corporate-results",
+    about: "A finished company night: logo and line on the results card, the shared description and the preview picture",
+    async run({ page, fake, app }) {
+      const org = person("Orla Organiser");
+      await page.goto(`${app}/landing`);
+      const logo = await makeLogo(page);
+      const logoPath = `${org.id}/logo-1-acme.png`;
+      await fetch(`http://127.0.0.1:3199/storage/v1/object/event-logos/${logoPath}`, { method: "POST", headers: { "Content-Type": "image/png" }, body: logo });
+      await seed(fake, {
+        people: [org],
+        events: [{ id: 730, format: "americano", title: "Acme Christmas Americano", organiser_id: org.id, venue_name: "House of Padel", starts_at: new Date().toISOString(), courts: 1, max_players: 32, scoring: "points", points_per_match: 16, minutes_per_match: null, status: "finished", current_round: 1, is_corporate: true, company_name: "Acme Insurance", company_logo_path: logoPath }],
+        event_players: ["Orla O", "Ann B", "Bob C", "Cat D"].map((name, i) => ({ id: 830 + i, event_id: 730, name, user_id: i === 0 ? org.id : null, status: "in", joined_round: 0 })),
+        event_rounds: [{ event_id: 730, round: 1, sitting_out: [] }],
+        event_matches: [{ id: 930, event_id: 730, round: 1, court: 1, team1_a: 831, team1_b: 832, team2_a: 830, team2_b: 833, score1: 10, score2: 6 }],
+      });
+      await page.goto(`${app}/events/730`);
+      await page.locator(".ios-results-card").waitFor({ timeout: 15000 });
+      await see(page, "Acme Insurance Team Social, powered by Padel Loop");
+      const cardLogo = await page.locator(".ios-results-card img").evaluate((img) => img.complete && img.naturalWidth > 1 && img.alt);
+      expect(cardLogo === "Acme Insurance logo", `the results card logo didn't show: ${cardLogo}`);
+      const html = await (await fetch(`${app}/events/730`)).text();
+      expect(/Acme Insurance Team Social, powered by Padel Loop/.test(html), "the shared description doesn't name the company");
+      const img = await fetch(`${app}/events/730/opengraph-image`);
+      const bytes = (await img.arrayBuffer()).byteLength;
+      expect(img.ok && img.headers.get("content-type") === "image/png" && bytes > 5000, `preview image failed: ${img.status}, ${bytes} bytes`);
     },
   },
   {

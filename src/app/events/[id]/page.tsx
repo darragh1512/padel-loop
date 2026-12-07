@@ -4,6 +4,7 @@
 // preview card (opengraph-image.tsx).
 
 import type { Metadata } from "next";
+import { corporateLine } from "@/lib/formats/corporate";
 import { FORMAT_NAME, getEvent } from "../../events";
 import EventScreen from "./event-screen";
 
@@ -15,7 +16,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!detail) return { title: "Social night · Padel Loop" };
   const { event, players } = detail;
   const title = event.status === "finished" ? `${event.title}: results` : event.title;
-  const description = `${FORMAT_NAME[event.format]} at ${event.venueName}, ${players.length} players. Live scores on Padel Loop.`;
+  const description = event.company
+    ? `${corporateLine(event.company.name)}. ${FORMAT_NAME[event.format]} at ${event.venueName}, ${players.length} players.`
+    : `${FORMAT_NAME[event.format]} at ${event.venueName}, ${players.length} players. Live scores on Padel Loop.`;
   return {
     title: `${event.title} · Padel Loop`,
     description,

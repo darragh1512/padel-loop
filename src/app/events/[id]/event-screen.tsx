@@ -23,6 +23,7 @@ import PageTitle from "@/components/ios/PageTitle";
 import LevelConfirm from "@/components/LevelConfirm";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
+import { corporateLine } from "@/lib/formats/corporate";
 import { gameWhen } from "@/lib/when";
 import {
   FORMAT_NAME,
@@ -42,6 +43,7 @@ import {
   startNextRound,
   type EventDetail,
   type EventMatch,
+  type SocialEvent,
 } from "../../events";
 
 type Tab = "courts" | "table" | "players";
@@ -156,6 +158,7 @@ export default function EventScreen({ id }: { id: string }) {
 
   return (
     <Shell title={event.title} right={share}>
+      {event.company && <CompanyBand company={event.company} />}
       <div className="ios-sh ios-sec" style={{ padding: "2px 20px 0" }}>
         {FORMAT_NAME[event.format]} at {event.venueName}
       </div>
@@ -445,6 +448,24 @@ function Table({ table, names }: { table: ReturnType<typeof leaderboard>; names:
   );
 }
 
+/** A company's team night: their logo and "<Company> Team Social, powered by Padel Loop". */
+function CompanyBand({ company }: { company: NonNullable<SocialEvent["company"]> }) {
+  return (
+    <div className="ios-corp-band" role="note" aria-label={corporateLine(company.name)}>
+      {company.logoUrl && (
+        <div className="ios-logo-tile" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small public logo, like profile photos */}
+          <img src={company.logoUrl} alt="" />
+        </div>
+      )}
+      <div style={{ minWidth: 0 }}>
+        <div className="ios-hl ios-corp-line ios-clip">{company.name} Team Social</div>
+        <div className="ios-fn ios-sec">powered by Padel Loop</div>
+      </div>
+    </div>
+  );
+}
+
 function Results({ detail, table, names }: { detail: EventDetail; table: ReturnType<typeof leaderboard>; names: Map<string, string> }) {
   const podium = table.filter((r) => r.rank <= 3 && r.played > 0);
   const matches = detail.rounds.reduce((s, r) => s + r.matches.filter((m) => m.score1 != null).length, 0);
@@ -458,6 +479,17 @@ function Results({ detail, table, names }: { detail: EventDetail; table: ReturnT
           </svg>
         </div>
         <div className="ios-results-body">
+          {detail.event.company && (
+            <div className="ios-results-company">
+              {detail.event.company.logoUrl && (
+                <div className="ios-logo-tile ios-logo-tile-lg">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a small public logo, like profile photos */}
+                  <img src={detail.event.company.logoUrl} alt={`${detail.event.company.name} logo`} />
+                </div>
+              )}
+              <div className="ios-results-company-line">{corporateLine(detail.event.company.name)}</div>
+            </div>
+          )}
           <div className="ios-fn" style={{ opacity: 0.8 }}>
             {FORMAT_NAME[detail.event.format]} at {detail.event.venueName}
           </div>

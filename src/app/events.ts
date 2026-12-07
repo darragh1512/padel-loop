@@ -9,6 +9,7 @@
 // strings; the database checks every round and score again.
 
 import { supabase } from "@/lib/supabaseClient";
+import { checkLogoFile, logoPath } from "@/lib/formats/corporate";
 import { nextAmericanoRound } from "@/lib/formats/americano";
 import { nextMexicanoRound } from "@/lib/formats/mexicano";
 import { standings, type Standing } from "@/lib/formats/standings";
@@ -37,6 +38,8 @@ export type SocialEvent = {
   currentRound: number;
   finishedAt: string | null;
   playType: PlayType;
+  /** A company's team night (20261207120000). Null for a normal night. */
+  company: { name: string; logoUrl: string | null } | null;
 };
 
 export type EventPlayer = {
@@ -96,7 +99,33 @@ function rowToEvent(r: any): SocialEvent {
     currentRound: Number(r.current_round ?? 0),
     finishedAt: r.finished_at ?? null,
     playType: r.play_type === "competitive" ? "competitive" : "friendly",
+    company:
+      r.is_corporate && typeof r.company_name === "string" && r.company_name.trim()
+        ? { name: r.company_name.trim(), logoUrl: r.company_logo_path ? logoUrl(r.company_logo_path) : null }
+        : null,
   };
+}
+
+const LOGO_BUCKET = "event-logos";
+
+/** The public address of a company logo in storage. */
+export function logoUrl(path: string): string {
+  return supabase.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Uploads a company logo into the organiser's own folder; returns where it's kept. */
+export async function uploadEventLogo(userId: string, file: File): Promise<{ path: string } | { error: string }> {
+  const problem = checkLogoFile(file);
+  if (problem) return { error: problem };
+  const path = logoPath(userId, file.type, Date.now(), Math.random().toString(36).slice(2, 10));
+  const { error } = await supabase.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+  if (error) {
+    if (/bucket not found|not found/i.test(error.message)) return { error: "Company logos aren't switched on yet. Leave the logo out for now." };
+    if (/size|too large|exceed/i.test(error.message)) return { error: "That logo is too big. Choose one under 5 MB." };
+    if (/mime|type/i.test(error.message)) return { error: "Choose the logo as a PNG, JPEG or WebP picture." };
+    return { error: error.message };
+  }
+  return { path };
 }
 
 /** "Aoife Murphy" → "Aoife M": enough to tell people apart on a shared card. */
@@ -265,6 +294,8 @@ export type NewEvent = {
   minutesPerMatch: number | null;
   mexicanoStart: "random" | "level" | null;
   playType: PlayType;
+  /** Corporate nights only: the company's name and the logo's place in storage. */
+  company?: { name: string; logoPath: string | null };
 };
 
 export type NewEventPlayer = { userId: string | null; name: string; level: number | null };
@@ -286,11 +317,15 @@ export async function createEvent(organiserId: string, e: NewEvent, players: New
       minutes_per_match: e.scoring === "time" ? e.minutesPerMatch : null,
       mexicano_start: e.format === "mexicano" ? e.mexicanoStart ?? "random" : null,
       play_type: e.playType,
+      ...(e.company ? { is_corporate: true, company_name: e.company.name.trim(), company_logo_path: e.company.logoPath } : {}),
     })
     .select("id")
     .single();
   if (error || !data) {
     if (missing(error?.code)) return { error: "Social nights aren't switched on yet." };
+    if (e.company && /is_corporate|company_/.test(error?.message ?? "")) {
+      return { error: "Company nights aren't switched on yet. Switch off Company Event for now." };
+    }
     if (e.playType === "competitive" && /play_type/.test(error?.message ?? "")) {
       return { error: "Competitive nights aren't switched on yet. Choose Friendly for now." };
     }

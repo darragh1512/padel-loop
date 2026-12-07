@@ -11,6 +11,7 @@ import MessageCard from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import { SheetToggle } from "@/components/ios/Sheet";
 import { Seg, Stepper } from "@/components/FormBits";
+import { checkLogoFile, corporateLine } from "@/lib/formats/corporate";
 import { getSignedInUser } from "@/lib/session";
 import { readLevel } from "@/lib/level";
 import { dublinToUtc, dublinDateKey } from "@/lib/time";
@@ -18,7 +19,7 @@ import { getConnections } from "../../connections";
 import { getGroup, getGroupMembers, getUserGroupIds } from "../../groups";
 import { getProfile } from "../../profiles";
 import { getVenues, type Venue } from "../../venues";
-import { createEvent, shortName, type EventFormat, type NewEventPlayer, type PlayType } from "../../events";
+import { createEvent, shortName, uploadEventLogo, type EventFormat, type NewEventPlayer, type PlayType } from "../../events";
 
 type Person = { userId: string | null; name: string; level: number | null; key: string };
 type GroupOption = { id: string; name: string; members: Person[] };
@@ -45,6 +46,11 @@ export default function NewEventPage() {
   const [minutes, setMinutes] = useState(12);
   const [mexStart, setMexStart] = useState<"random" | "level">("random");
   const [playType, setPlayType] = useState<PlayType>("friendly");
+  const [corporate, setCorporate] = useState(false);
+  const [company, setCompany] = useState("");
+  const [logo, setLogo] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoProblem, setLogoProblem] = useState<string | null>(null);
   const [imPlaying, setImPlaying] = useState(true);
   const [picked, setPicked] = useState<Person[]>([]);
   const [guest, setGuest] = useState("");
@@ -98,8 +104,18 @@ export default function NewEventPage() {
     if (!me?.userId) return;
     if (!venueName.trim()) return setProblem("Add the venue.");
     if (count < 4) return setProblem("A social night needs at least 4 players. You can add more on the night too.");
+    if (corporate && !company.trim()) return setProblem("Add the company’s name, or switch off Company Event.");
     const startsAt = dublinToUtc(date, time);
     setSaving(true);
+    let logoPath: string | null = null;
+    if (corporate && logo) {
+      const up = await uploadEventLogo(me.userId, logo);
+      if ("error" in up) {
+        setSaving(false);
+        return setProblem(up.error);
+      }
+      logoPath = up.path;
+    }
     const players: NewEventPlayer[] = everyone.map((p) => ({ userId: p.userId, name: p.name, level: p.level }));
     const r = await createEvent(
       me.userId,
@@ -116,6 +132,7 @@ export default function NewEventPage() {
         minutesPerMatch: scoring === "time" ? minutes : null,
         mexicanoStart: format === "mexicano" ? mexStart : null,
         playType,
+        ...(corporate ? { company: { name: company.trim(), logoPath } } : {}),
       },
       players,
     );
@@ -212,6 +229,82 @@ export default function NewEventPage() {
         {playType === "friendly"
           ? "Levels don’t change. Best for a mixed group or a first night."
           : `Each match moves levels once all four players on court confirm the same score. Matches are short, so each counts for a quarter of a normal game. Courts with a guest don’t count${everyone.some((p) => !p.userId) ? ", and you’ve added guests" : ""}.`}
+      </p>
+
+      <div className="ios-sect" style={{ marginTop: 18 }}>
+        <h2 className="ios-t3">Company</h2>
+      </div>
+      <div className="ios-list">
+        <SheetToggle label="Company Event" on={corporate} onChange={() => setCorporate((v) => !v)} />
+        {corporate && (
+          <>
+            <label className="ios-row ios-form-row">
+              <input
+                className="ios-input"
+                placeholder="Company name"
+                aria-label="Company name"
+                value={company}
+                maxLength={60}
+                onChange={(e) => setCompany(e.target.value)}
+              />
+            </label>
+            <div className="ios-row" style={{ minHeight: 64, padding: "8px 16px", gap: 12 }}>
+              <div className="ios-logo-tile" data-empty={!logoPreview || undefined} aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a picture still on the phone */}
+                {logoPreview ? <img src={logoPreview} alt="" /> : <span className="ios-fn ios-sec">Logo</span>}
+              </div>
+              <div className="ios-grow" style={{ minWidth: 0 }}>
+                <div className="ios-bd ios-clip">{logo ? logo.name : "Logo (optional)"}</div>
+                <div className="ios-fn ios-sec">PNG, JPEG or WebP, up to 5 MB</div>
+              </div>
+              {logo ? (
+                <button
+                  type="button"
+                  className="ios-text-btn ios-sh ios-destructive"
+                  onClick={() => {
+                    setLogo(null);
+                    setLogoPreview(null);
+                    setLogoProblem(null);
+                  }}
+                >
+                  Remove
+                </button>
+              ) : (
+                <label className="ios-pill ios-pill-tint ios-press" style={{ cursor: "pointer" }}>
+                  Choose
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label="Choose a company logo"
+                    style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!f) return;
+                      const bad = checkLogoFile(f);
+                      setLogoProblem(bad);
+                      if (bad) return;
+                      setLogo(f);
+                      const reader = new FileReader();
+                      reader.onload = () => setLogoPreview(typeof reader.result === "string" ? reader.result : null);
+                      reader.readAsDataURL(f);
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+      {logoProblem && (
+        <p className="ios-fn ios-destructive" role="alert" style={{ padding: "8px 32px 0" }}>
+          {logoProblem}
+        </p>
+      )}
+      <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }} aria-live="polite">
+        {corporate
+          ? `The night’s page, results card and shared picture will say “${corporateLine(company.trim() || "Your Company")}”.`
+          : "For a company’s team night: their name and logo go on the results card."}
       </p>
 
       <div className="ios-sect" style={{ marginTop: 18 }}>

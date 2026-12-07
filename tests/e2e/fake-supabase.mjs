@@ -1080,7 +1080,26 @@ async function handleStorage(req, res, url) {
     return f ? send(res, 200, f.body, { "Content-Type": f.type }) : send(res, 404, { message: "Object not found" });
   }
   if (req.method === "POST" || req.method === "PUT") {
-    files.set(key, { type: req.headers["content-type"] ?? "application/octet-stream", body: await readBody(req) });
+    let body = await readBody(req);
+    let type = req.headers["content-type"] ?? "application/octet-stream";
+    // supabase-js sends a File as a form; the real storage reads the file
+    // part's own type and bytes, so do the same.
+    const boundary = type.match(/^multipart\/form-data;\s*boundary=(.+)$/)?.[1];
+    if (boundary) {
+      const parts = body.toString("latin1").split(`--${boundary}`);
+      const file = parts.find((p) => /content-type:/i.test(p.split("\r\n\r\n")[0]));
+      if (file) {
+        const [head, ...rest] = file.split("\r\n\r\n");
+        type = head.match(/content-type:\s*([^\r\n]+)/i)[1].trim();
+        body = Buffer.from(rest.join("\r\n\r\n").replace(/\r\n$/, ""), "latin1");
+      }
+    }
+    // The event-logos bucket's limits (20261207120000_corporate_events.sql).
+    if (bucket === "event-logos") {
+      if (!["image/png", "image/jpeg", "image/webp"].includes(type)) return send(res, 400, { statusCode: "415", error: "invalid_mime_type", message: `mime type ${type} is not supported` });
+      if (body.length > 5 * 1024 * 1024) return send(res, 400, { statusCode: "413", error: "Payload too large", message: "The object exceeded the maximum allowed size" });
+    }
+    files.set(key, { type, body });
     return send(res, 200, { Key: key, Id: randomUUID() });
   }
   if (req.method === "DELETE") {
