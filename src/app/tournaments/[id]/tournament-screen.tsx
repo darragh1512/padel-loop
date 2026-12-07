@@ -141,7 +141,7 @@ export default function TournamentScreen({ id }: { id: string }) {
       </div>
 
       {champion && (
-        <div className="ios-results-card" style={{ margin: "16px 16px 0" }}>
+        <div className="ios-results-card" style={{ margin: "16px 16px 0", minHeight: 0 }}>
           <div className="ios-results-body">
             <div className="ios-fn">Winners</div>
             <div className="ios-results-title">{name(champion)}</div>
