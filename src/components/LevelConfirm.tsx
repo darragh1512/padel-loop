@@ -8,6 +8,7 @@
 import Icon from "@/components/ios/Icon";
 import { Floodlights, LevelDelta, useLevelUp } from "@/components/ios/Mode";
 import { LEVEL_STATE_TEXT, type LevelState, type ScoreEntry } from "@/lib/formats/competitive";
+import { CONFIRM_CLOSED_TEXT, canStillConfirm, confirmByText } from "@/lib/formats/confirm-window";
 
 type Entry = ScoreEntry & { levelChange: number | null };
 
@@ -21,6 +22,8 @@ export default function LevelConfirm({
   busy,
   onConfirm,
   onDifferent,
+  matchTime,
+  now,
 }: {
   /** Identifies the match, so a level going up is celebrated once. */
   momentKey?: string;
@@ -35,17 +38,24 @@ export default function LevelConfirm({
   onConfirm: () => void;
   /** The player disagrees: let them enter the score they saw. */
   onDifferent: () => void;
+  /** When the match was played: scores can be confirmed for 48 hours after. */
+  matchTime?: Date | null;
+  now?: Date;
 }) {
   const entryOf = (userId: string | null) => (userId ? entries.find((e) => e.userId === userId) ?? null : null);
   const confirmed = players.filter((p) => entryOf(p.userId)).length;
   const onCourt = !!me && players.some((p) => p.userId === me);
   const mine = entryOf(me);
   const agreesWithTable = !!mine && !!score && mine.score1 === score[0] && mine.score2 === score[1];
-  const canAct = state === "waiting" && onCourt && !!score && !agreesWithTable;
+  // 48 hours after the match, a score that isn't confirmed stays that way.
+  const closed = state !== "confirmed" && !!matchTime && !canStillConfirm(matchTime, now);
+  const canAct = !closed && state === "waiting" && onCourt && !!score && !agreesWithTable;
+  const by = canAct && matchTime ? confirmByText(matchTime, now) : null;
   const levelUp = useLevelUp(state === "confirmed" && momentKey ? momentKey : null, mine?.levelChange);
 
-  const sentence =
-    state === "waiting"
+  const sentence = closed
+    ? CONFIRM_CLOSED_TEXT
+    : state === "waiting"
       ? score
         ? `${confirmed} of 4 confirmed. ${LEVEL_STATE_TEXT.waiting}`
         : LEVEL_STATE_TEXT.waiting
@@ -66,9 +76,10 @@ export default function LevelConfirm({
         })}
       </ul>
       <p className="ios-fn ios-sec ios-confirm-text">
-        {state === "disputed" && <strong className="ios-confirm-flag">Disputed. </strong>}
+        {state === "disputed" && !closed && <strong className="ios-confirm-flag">Disputed. </strong>}
         {sentence}
-        {mine && !agreesWithTable && state === "waiting" && score && ` You entered ${mine.score1}–${mine.score2}.`}
+        {!closed && mine && !agreesWithTable && state === "waiting" && score && ` You entered ${mine.score1}–${mine.score2}.`}
+        {by && ` ${by}.`}
         {state === "confirmed" && mine?.levelChange != null && (
           <strong className="ios-confirm-mine">
             {" "}Your level <LevelDelta change={mine.levelChange} play={levelUp} />.

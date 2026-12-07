@@ -19,6 +19,7 @@ import { getGroup, getGroupMembers, getUserGroupIds } from "../../groups";
 import { getProfile } from "../../profiles";
 import { shortName } from "../../events";
 import { createLadder, createLeague, type Mode, type NewEntrant } from "../../leagues";
+import type { PlayType } from "../../events";
 
 type Person = { id: string; name: string };
 type GroupOption = { id: string; name: string; members: Person[] };
@@ -43,6 +44,7 @@ function NewCompetition() {
 
   const [name, setName] = useState("");
   const [mode, setMode] = useState<Mode>("pairs");
+  const [playType, setPlayType] = useState<PlayType>("friendly");
   const [startsOn, setStartsOn] = useState(() => dublinDateKey(new Date()));
   const [weeks, setWeeks] = useState(6);
   const [acceptHours, setAcceptHours] = useState<24 | 48 | 72>(72);
@@ -105,8 +107,8 @@ function NewCompetition() {
     setSaving(true);
     const r =
       kind === "league"
-        ? await createLeague(me.id, { name, mode, startsOn, weeks, groupId }, entrants)
-        : await createLadder(me.id, { name, mode, acceptHours, inactiveDays, groupId }, entrants);
+        ? await createLeague(me.id, { name, mode, startsOn, weeks, groupId, playType }, entrants)
+        : await createLadder(me.id, { name, mode, acceptHours, inactiveDays, groupId, playType }, entrants);
     setSaving(false);
     if ("error" in r) return setProblem(r.error);
     router.push(kind === "league" ? `/leagues/${r.ok}` : `/ladders/${r.ok}`);
@@ -143,6 +145,10 @@ function NewCompetition() {
           <div className="ios-bd ios-grow">Play As</div>
           <Seg label="Play as" options={["pairs", "individual"] as const} value={mode} onPick={setMode} text={(m) => (m === "pairs" ? "Fixed Pairs" : "Individuals")} width={210} />
         </div>
+        <div className="ios-row" style={{ minHeight: 52, padding: "0 16px", gap: 10 }}>
+          <div className="ios-bd ios-grow">Type</div>
+          <Seg label="Type" options={["friendly", "competitive"] as const} value={playType} onPick={setPlayType} text={(v) => (v === "friendly" ? "Friendly" : "Competitive")} width={196} />
+        </div>
         {kind === "league" ? (
           <>
             <label className="ios-row ios-form-row">
@@ -164,6 +170,11 @@ function NewCompetition() {
           </>
         )}
       </div>
+      <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }} aria-live="polite" data-testid="play-type-note">
+        {playType === "friendly"
+          ? `A friendly ${kind}: for fun, in the Social look. Levels only move for matches you play as Competitive games.`
+          : `A competitive ${kind}, under the floodlights. Play its matches as Competitive games and confirmed results move levels.`}
+      </p>
       {kind === "ladder" && (
         <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>
           A challenge not accepted in time goes to the challenger. Anyone who hasn’t played for {inactiveDays} days drops one place.

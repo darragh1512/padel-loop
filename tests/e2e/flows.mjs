@@ -344,6 +344,8 @@ export const TESTS = [
       );
       await seed(fake, { people: [org], games });
       await page.goto(`${app}/discover`);
+      // These are competitive games: on Competitive they're the main list.
+      await page.getByTestId("world-competitive").click();
       await see(page, "Club 1");
       await page.getByText("Club 260", { exact: true }).first().waitFor({ state: "attached", timeout: 15000 });
     },
@@ -1834,7 +1836,7 @@ export const TESTS = [
   // ── Three modes and their moments (7 December) ──────────────────────────
   {
     name: "modes-competitive-game",
-    about: "A competitive game is floodlit; arriving from Discover strikes the lights once a session; Discover stays Everyday",
+    about: "A competitive game is floodlit; arriving from Discover strikes the lights once a session; Discover keeps the player's world",
     async run({ page, fake, app }) {
       const me = person("Pat Player");
       const org = person("Orla Organiser");
@@ -1842,7 +1844,8 @@ export const TESTS = [
       await logIn(page, app, me);
       await page.goto(`${app}/discover`);
       await see(page, "Westwood Leopardstown");
-      expect((await page.evaluate(() => document.documentElement.dataset.mode ?? "everyday")) === "everyday", "Discover isn't Everyday");
+      // A new player starts on Social; the competitive game is further down.
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "Discover didn't start on Social");
       await page.locator('a[href="/games/810"]').first().click();
       await page.waitForURL(/\/games\/810$/);
       await page.getByTestId("lights-on").waitFor({ state: "attached", timeout: 5000 });
@@ -1852,7 +1855,7 @@ export const TESTS = [
       // Back on Discover, then into the game again: no second strike this session.
       await page.goto(`${app}/discover`);
       await see(page, "Westwood Leopardstown");
-      expect((await page.evaluate(() => document.documentElement.dataset.mode ?? "everyday")) === "everyday", "Competitive leaked into Discover");
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "the game's Competitive leaked into Discover");
       await page.locator('a[href="/games/810"]').first().click();
       await page.waitForURL(/\/games\/810$/);
       await see(page, "Competitive: the result moves levels");
@@ -1970,6 +1973,144 @@ export const TESTS = [
       await page.emulateMedia({ reducedMotion: "no-preference" });
     },
   },
+  // ── 7 December (b): the Social | Competitive switch and the court wall ──
+  {
+    name: "world-switch",
+    about: "Home starts on Social (friendly games as tickets); Competitive puts competitive games first; each player's choice is remembered",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const other = person("Sam Second");
+      const org = person("Orla Organiser");
+      await seed(fake, {
+        people: [me, other, org],
+        games: [game(950, org, { is_competitive: false, venue: "Friendly Club" }), game(951, org, { is_competitive: true, venue: "Serious Club" })],
+        game_players: [...players(950, org), ...players(951, org)],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/`);
+      await page.getByTestId("ticket").first().waitFor();
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "Home didn't start on Social");
+      expect((await page.getByTestId("world-social").getAttribute("aria-pressed")) === "true", "Social isn't shown as chosen");
+      expect((await page.getByTestId("ticket").first().textContent()).includes("Friendly Club"), "the friendly game isn't the first ticket");
+      await see(page, "Also on: competitive");
+      await page.getByTestId("world-competitive").click();
+      await see(page, "Competitive Games");
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "html isn't Competitive after switching");
+      expect((await page.getByTestId("ticket").count()) === 0, "tickets still showing in Competitive");
+      await see(page, "Also on: friendly games and social nights");
+      // Remembered: a reload comes back to Competitive, before anything loads.
+      await page.reload();
+      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "the choice wasn't remembered");
+      await see(page, "Competitive Games");
+      // Discover follows the same choice.
+      await page.goto(`${app}/discover`);
+      await see(page, "Serious Club");
+      expect((await page.getByTestId("world-competitive").getAttribute("aria-pressed")) === "true", "Discover didn't follow the choice");
+      // Someone else on this phone starts on Social.
+      await logIn(page, app, other);
+      await page.goto(`${app}/`);
+      await page.getByTestId("ticket").first().waitFor();
+      expect((await page.getByTestId("world-social").getAttribute("aria-pressed")) === "true", "the second player didn't start on Social");
+    },
+  },
+  {
+    name: "ticket-join-tear",
+    about: "Joining from a ticket: the stub tears off, My tickets goes up by one, and taking the last spot stamps it FULL",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const org = person("Orla Organiser");
+      const a = person("Ann Byrne");
+      const b = person("Bob Casey");
+      await seed(fake, {
+        people: [me, org, a, b],
+        games: [game(960, org, { is_competitive: false, venue: "Corner Club" })],
+        game_players: players(960, org, a, b),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/`);
+      const ticket = page.getByTestId("ticket").first();
+      await ticket.waitFor();
+      await ticket.getByTestId("stamp").filter({ hasText: "LAST SPOT" }).waitFor();
+      const before = Number(await page.locator("[data-my-tickets] b").textContent());
+      await ticket.getByRole("button", { name: /Join/ }).click();
+      await page.waitForFunction(() => document.querySelector('[data-testid="ticket"]')?.hasAttribute("data-torn"));
+      await page.waitForFunction((n) => Number(document.querySelector("[data-my-tickets] b")?.textContent) === n + 1, before, { timeout: 5000 });
+      await ticket.getByTestId("stamp").filter({ hasText: "FULL" }).waitFor();
+      // The screen changes on the tap; the database is asked behind it.
+      let joined = false;
+      for (let i = 0; i < 20 && !joined; i++) {
+        joined = (await fake("/__dump?table=game_players")).some((r) => String(r.game_id) === "960" && r.user_id === me.id);
+        if (!joined) await page.waitForTimeout(250);
+      }
+      expect(joined, "the join wasn't saved");
+    },
+  },
+  {
+    name: "confirm-window-closed",
+    about: "48 hours after a game, a score that isn't confirmed can't be entered: the page says why and offers no button",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
+      const four = [me, ...ppl];
+      await seed(fake, {
+        people: four,
+        games: [game(970, ppl[0], { game_time: new Date(Date.now() - 4 * DAY).toISOString() })],
+        game_players: players(970, ...four),
+        match_results: [{ id: 9970, game_id: 970, submitted_by: ppl[0].id, status: "pending", counts_for_rating: true }],
+        match_result_participants: four.map((p, i) => ({ result_id: 9970, user_id: p.id, team: i < 2 ? 1 : 2, confirmation: "pending" })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/970`);
+      await page.getByTestId("confirm-closed").waitFor();
+      await see(page, "Not confirmed in time");
+      expect((await page.getByRole("button", { name: "Enter Scores" }).count()) === 0, "Enter Scores is still offered after 48 hours");
+    },
+  },
+  {
+    name: "confirm-window-open",
+    about: "Within 48 hours a player can still enter the score, and is told the deadline",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
+      const four = [me, ...ppl];
+      await seed(fake, {
+        people: four,
+        games: [game(971, ppl[0], { game_time: new Date(Date.now() - 20 * 3600 * 1000).toISOString() })],
+        game_players: players(971, ...four),
+        match_results: [{ id: 9971, game_id: 971, submitted_by: ppl[0].id, status: "pending", counts_for_rating: true }],
+        match_result_participants: four.map((p, i) => ({ result_id: 9971, user_id: p.id, team: i < 2 ? 1 : 2, confirmation: "pending" })),
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/games/971`);
+      await see(page, "Confirm by");
+      await page.getByRole("button", { name: "Enter Scores" }).waitFor();
+    },
+  },
+  {
+    name: "league-friendly-social",
+    about: "A league can be Friendly: its page is in the Social look; a competitive one stays floodlit",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      await seed(fake, {
+        people: [me],
+        leagues: [
+          { id: 980, name: "Fun League", organiser_id: me.id, mode: "pairs", starts_on: new Date().toISOString().slice(0, 10), weeks: 4, status: "active", play_type: "friendly" },
+          { id: 981, name: "Serious League", organiser_id: me.id, mode: "pairs", starts_on: new Date().toISOString().slice(0, 10), weeks: 4, status: "active", play_type: "competitive" },
+        ],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/leagues/980`);
+      await see(page, "Fun League");
+      expect((await page.locator('main[data-mode="social"]').count()) === 1, "a friendly league isn't Social");
+      await page.goto(`${app}/leagues/981`);
+      await see(page, "Serious League");
+      expect((await page.locator('main[data-mode="competitive"]').count()) === 1, "a competitive league isn't floodlit");
+      await page.goto(`${app}/leagues/new`);
+      await page.getByRole("button", { name: "Competitive" }).click();
+      await see(page, "A competitive league, under the floodlights");
+    },
+  },
+
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).

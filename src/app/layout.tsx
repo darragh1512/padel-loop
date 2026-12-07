@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./ios.css";
 import "./modes.css";
+import "./social.css";
 import localFont from "next/font/local";
 
 // The landing page's display face, Space Grotesk (SIL Open Font License), also
@@ -38,6 +39,18 @@ const condensed = localFont({
   preload: false,
   variable: "--font-condensed",
   fallback: ["Impact", "Haettenschweiler", "Arial Narrow", "sans-serif"],
+});
+
+// Social's poster face (DESIGN.md, "Social: the court wall"): Archivo Black for
+// headlines only, never body text. SIL Open Font License. Not preloaded: only
+// Social screens use it.
+const poster = localFont({
+  src: "./landing/fonts/archivo-black-latin.woff2",
+  weight: "400",
+  display: "swap",
+  preload: false,
+  variable: "--font-poster",
+  fallback: ["Arial Black", "Helvetica Neue", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -105,17 +118,24 @@ import OfflineBanner from "@/components/OfflineBanner";
 import LaunchTracking from "@/components/LaunchTracking";
 import PushManager from "@/components/PushManager";
 import NativeLinks from "@/components/NativeLinks";
+import SocialDefs from "@/components/social/SocialDefs";
+import { WORLD_PREPAINT } from "@/lib/world";
 
 export default function RootLayout({
   children,
   sheet,
 }: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable} ${condensed.variable}`}>
+    // suppressHydrationWarning: the head script below may set data-mode on
+    // <html> before React starts (Home and Discover's world), on purpose.
+    <html lang="en" className={`${display.variable} ${mono.variable} ${condensed.variable} ${poster.variable}`} suppressHydrationWarning>
       <head>
+        {/* Social or Competitive, before the first paint (World.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: WORLD_PREPAINT }} />
         <AppleSplash />
       </head>
       <body className="min-h-dvh antialiased">
+        <SocialDefs />
         {/* The app shell. Fluid to the viewport on phones (the prototype's
             402px frame is a canvas, not a constraint) and capped on wider
             screens so the design keeps its one-column reading measure.

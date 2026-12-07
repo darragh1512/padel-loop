@@ -63,6 +63,8 @@ export type EventMatch = {
   levelState: LevelState | null;
   /** Each player's own entry of the score, and what it did to their level. */
   entries: (ScoreEntry & { levelChange: number | null })[];
+  /** When this match's round started: the 48-hour confirm window runs from here. */
+  startedAt: string | null;
 };
 
 export type EventDetail = {
@@ -80,7 +82,7 @@ export class NotSwitchedOn extends Error {
 const missing = (code?: string) => code === "42P01" || code === "PGRST205" || code === "PGRST202";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function rowToEvent(r: any): SocialEvent {
+export function rowToEvent(r: any): SocialEvent {
   return {
     id: String(r.id),
     format: r.format,
@@ -181,6 +183,7 @@ export async function getEvent(id: string): Promise<EventDetail | null> {
     score2: r.score2 == null ? null : Number(r.score2),
     levelState: r.level_state ?? null,
     entries: entries.get(String(r.id)) ?? [],
+    startedAt: (rd.data ?? []).find((x) => Number(x.round) === Number(r.round))?.created_at ?? null,
   }));
   const rounds = (rd.data ?? []).map((r) => ({
     round: Number(r.round),

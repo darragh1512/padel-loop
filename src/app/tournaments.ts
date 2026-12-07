@@ -40,11 +40,13 @@ export type TMatch = {
   /** Competitive tournaments only (null when friendly, or before 20261207100000). */
   levelState: LevelState | null;
   entries: (ScoreEntry & { levelChange: number | null })[];
+  /** When the match was drawn (for the 48-hour confirm window). */
+  createdAt: string | null;
 };
 export type TournamentDetail = { tournament: Tournament; entries: TEntry[]; matches: TMatch[] };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const rowToTournament = (r: any): Tournament => ({
+export const rowToTournament = (r: any): Tournament => ({
   id: String(r.id),
   name: r.name,
   organiserId: r.organiser_id,
@@ -97,6 +99,7 @@ export async function getTournament(id: string): Promise<TournamentDetail | null
       winner: sid(r.winner),
       levelState: r.level_state ?? null,
       entries: scoreEntries.get(String(r.id)) ?? [],
+      createdAt: r.created_at ?? null,
     })),
   };
 }

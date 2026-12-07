@@ -23,6 +23,9 @@ import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import LevelConfirm from "@/components/LevelConfirm";
 import ModeScope, { Stamp, WinMark, useFirstTime } from "@/components/ios/Mode";
+import RubberStamp from "@/components/social/RubberStamp";
+import { FloodlitBadge } from "@/components/social/Ticket";
+import { ticketBand, ticketNo } from "@/lib/world";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
 import { corporateLine } from "@/lib/formats/corporate";
@@ -170,6 +173,11 @@ export default function EventScreen({ id }: { id: string }) {
           ? "Competitive: a match moves levels a little once all four players confirm its score. Courts with a guest don’t count."
           : "Friendly: levels don’t change."}
       </div>
+      {competitive && (
+        <div style={{ padding: "8px 20px 0" }}>
+          <FloodlitBadge />
+        </div>
+      )}
 
       {event.status === "finished" ? (
         <>
@@ -359,6 +367,7 @@ function CourtCard({
               <Icon name="check" size={12} /> Score in
             </span>
             {won && <WinMark momentKey={`event:${match.id}`} />}
+            {match.levelState === "confirmed" && <RubberStamp word="CONFIRMED" rotate={-6} momentKey={`confirmed:event:${match.id}`} />}
           </span>
         )}
       </div>
@@ -429,6 +438,7 @@ function CourtCard({
           busy={busy}
           onConfirm={() => onConfirm(match.score1!, match.score2!)}
           onDifferent={() => setEditing(true)}
+          matchTime={match.startedAt ? new Date(match.startedAt) : null}
         />
       )}
     </section>
@@ -495,6 +505,11 @@ function Results({ detail, table, names }: { detail: EventDetail; table: ReturnT
           </svg>
         </div>
         <div className="ios-results-body">
+          {/* The poster's top band (Social): its number and night, like a ticket. */}
+          <div className="ios-results-band" aria-hidden>
+            <span>{ticketNo(detail.event.id)}</span>
+            <span>{ticketBand(detail.event.startsAt, new Date(detail.event.startsAt))[2]}</span>
+          </div>
           {detail.event.company && (
             <div className="ios-results-company">
               {detail.event.company.logoUrl && (

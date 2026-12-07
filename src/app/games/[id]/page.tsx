@@ -84,7 +84,7 @@ export default async function GameDetailPage({
   if (!game) notFound();
 
   return (
-    <main className="ios" data-mode={game.isCompetitive ? "competitive" : undefined}>
+    <main className="ios" data-mode={game.isCompetitive ? "competitive" : "social"}>
       <TrackGameView gameId={game.id} />
       <GameScreen game={game} queue={queue} hasResult={hasResult} />
       <BottomNav />

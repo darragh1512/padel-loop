@@ -15,6 +15,8 @@ import { useRouter } from "next/navigation";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon, { type IconName } from "@/components/ios/Icon";
 import ModeScope, { Floodlights } from "@/components/ios/Mode";
+import { TicketStrip } from "@/components/social/Ticket";
+import { ticketStamp } from "@/lib/world";
 import { getProfile, type Profile } from "@/app/profiles";
 import { initialsFrom, withNames } from "@/lib/data";
 import { openDirections } from "@/lib/directions";
@@ -275,7 +277,8 @@ export default function GameScreen({
 
   return (
     <>
-      <ModeScope mode={game.isCompetitive ? "competitive" : "everyday"} />
+      {/* A friendly game is Social (a ticket on the court wall); a competitive one is floodlit. */}
+      <ModeScope mode={game.isCompetitive ? "competitive" : "social"} />
       {menuOpen && (
         <MoreMenu
           items={menuItems}
@@ -322,6 +325,13 @@ export default function GameScreen({
           </div>
         </ViewTransition>
       </div>
+      {!game.isCompetitive && (
+        <TicketStrip
+          id={game.id}
+          admit={game.maxPlayers}
+          stamp={cancelled ? null : hasResult ? "RESULT IN" : ticketStamp({ open, closed, startsAt: game.startsAt, now: new Date() })}
+        />
+      )}
 
       <div style={{ padding: "16px 20px 12px" }}>
         <h1 className="ios-t1">{when}</h1>
@@ -392,7 +402,7 @@ export default function GameScreen({
 
       {/* The organiser starts the match once the game is full, then every player
           enters the score separately. The server confirms it when they all match. */}
-      <LogResult gameId={game.id} players={basePlayers} createdBy={game.createdBy} maxPlayers={game.maxPlayers} guestCount={game.guestCount} cancelled={cancelled} startsAt={game.startsAt} />
+      <LogResult social={!game.isCompetitive} gameId={game.id} players={basePlayers} createdBy={game.createdBy} maxPlayers={game.maxPlayers} guestCount={game.guestCount} cancelled={cancelled} startsAt={game.startsAt} durationMins={game.durationMins} />
 
       <div style={{ height: 72 }} />
 

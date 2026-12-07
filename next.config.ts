@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   // Hide the floating Next.js dev-tools badge during local development —
   // it has no effect on the deployed site (and keeps screenshots clean).
   devIndicators: false,
+  // The demo (npm run demo) can be opened on a phone on the same Wi-Fi. The dev
+  // server only lets this computer's own address load its pages unless told
+  // otherwise, so the demo passes its Wi-Fi address in. Never set on Vercel.
+  allowedDevOrigins: process.env.DEMO_LAN_HOST ? [process.env.DEMO_LAN_HOST] : undefined,
   // Lets a link animate one screen into the next, such as Home's court growing
   // into the game page's header.
   // The welcome email's template is read from emails/ when it's sent, so it

@@ -32,6 +32,12 @@ import { getProfile, type ProfileSearchResult } from "@/app/profiles";
 import { getVenues, type Venue } from "@/app/venues";
 import { distanceKm, driveMinutes, formatDistance, formatDrive, isNear, NEAR_KM } from "@/lib/distance";
 import { useLocation, type LocationState } from "@/lib/useLocation";
+import { getActiveTournaments, getUpcomingNights, type TournamentSummary } from "@/app/world-data";
+import { GameTicket, NightTicket, type NightSummary } from "@/components/social/Ticket";
+import MyTickets from "@/components/social/MyTickets";
+import { WorldScope, WorldSwitch, switchWorld, useSlapWindow, useSwitchMoments, useWorld } from "@/components/world/World";
+import { AlsoOn, NightRow, TournamentRow } from "@/components/world/WorldRows";
+import { worldOf, type World } from "@/lib/world";
 
 const DAY_MS = 86_400_000;
 const MY_LEVEL = "Around My Level";
@@ -454,11 +460,16 @@ type DiscoverData = {
   removed: string[];
   connected: string[];
   viewerInitials: string;
+  nights: NightSummary[];
+  tournaments: TournamentSummary[];
   now: number;
   level: string | null; // the first-visit Level filter
   myLevel: number | null; // the player's own 0–7 level
 };
 let lastDiscover: DiscoverData | null = null;
+
+// The other world's games, before "Show all".
+const ALSO_FIRST = 4;
 
 export default function DiscoverScreen() {
   // Read once, on arrival: the remembered list and this visit's filters.
@@ -477,6 +488,12 @@ export default function DiscoverScreen() {
   const [now, setNow] = useState(cached?.now ?? 0);
   const [myLevel, setMyLevel] = useState<number | null>(cached?.myLevel ?? null);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [nights, setNights] = useState<NightSummary[]>(cached?.nights ?? []);
+  const [tournaments, setTournaments] = useState<TournamentSummary[]>(cached?.tournaments ?? []);
+  const [alsoAll, setAlsoAll] = useState(false);
+  // undefined until we know who's signed in: until then, the last player's world.
+  const [world, setWorld] = useWorld(loading && !cached ? undefined : userId);
+  const moments = useSwitchMoments();
   const location = useLocation();
   const here = location.state.status === "on" ? location.state.point : null;
   const [view, setView] = useState<View>(() => {
@@ -515,12 +532,15 @@ export default function DiscoverScreen() {
       const fresh = loadedFor.current === undefined ? cached == null || cached.userId !== uid : loadedFor.current !== uid;
       if (fresh && cached) setLoading(true);
       try {
-        const [all, mine, me, connections] = await Promise.all([
+        const [all, mine, me, connections, nightList, tournamentList] = await Promise.all([
           loadGames(),
           uid ? getMyGameIds(uid) : Promise.resolve({ joined: [], created: [], removed: [] }),
           uid ? getProfile(uid) : Promise.resolve(null),
           // Only one filter needs these, so a failure mustn't cost the whole list.
           uid ? getConnections(uid).catch(() => []) : Promise.resolve([]),
+          // Nights and tournaments: never a reason for the list to fail.
+          getUpcomingNights().catch(() => [] as NightSummary[]),
+          getActiveTournaments().catch(() => [] as TournamentSummary[]),
         ]);
         if (!active) return;
         const ownLevel = profileLevel(me);
@@ -538,6 +558,8 @@ export default function DiscoverScreen() {
           }
         }
         setGames(all);
+        setNights(nightList);
+        setTournaments(tournamentList);
         setCreated(new Set(mine.created));
         setJoinedIds(new Set(mine.joined));
         setRemoved(new Set(mine.removed));
@@ -556,6 +578,8 @@ export default function DiscoverScreen() {
           removed: mine.removed,
           connected: connections.map((p) => p.id),
           viewerInitials: initialsFrom(me?.name),
+          nights: nightList,
+          tournaments: tournamentList,
           now: Date.now(),
           level,
           myLevel: ownLevel,
@@ -635,8 +659,16 @@ export default function DiscoverScreen() {
     );
   }, [games, removed, connected, myLevel, distances, nearOn, view.query, view.level, view.area, view.time, view.connectionsOnly]);
 
-  const shown = useMemo(() => candidates.filter((g) => matchesDates(g, view.dates, now)), [candidates, view.dates, now]);
-  const later = view.dates === DEFAULT_DATES ? candidates.length - shown.length : 0;
+  const shownAll = useMemo(() => candidates.filter((g) => matchesDates(g, view.dates, now)), [candidates, view.dates, now]);
+  // This world's games by day; the other world's further down, quieter.
+  const inWorld: World = world ?? "social";
+  const shown = useMemo(() => shownAll.filter((g) => worldOf({ kind: "game", isCompetitive: g.isCompetitive }) === inWorld), [shownAll, inWorld]);
+  const also = useMemo(() => shownAll.filter((g) => worldOf({ kind: "game", isCompetitive: g.isCompetitive }) !== inWorld), [shownAll, inWorld]);
+  const q = view.query.trim().toLowerCase();
+  const matchQ = (...texts: string[]) => q === "" || texts.some((t) => t.toLowerCase().includes(q));
+  const nightsShown = nights.filter((n) => matchQ(n.title, n.venueName, n.format));
+  const tournamentsShown = tournaments.filter((t) => matchQ(t.name, t.venueName));
+  const later = view.dates === DEFAULT_DATES ? candidates.filter((g) => g.isCompetitive === (inWorld === "competitive")).length - shown.length : 0;
 
   const days = useMemo(() => {
     const groups: { heading: string; games: Game[] }[] = [];
@@ -656,6 +688,30 @@ export default function DiscoverScreen() {
   }, [shown, now, nearestOn, distances]);
 
   const anyGames = games.some((g) => !removed.has(g.id));
+  const ready = !loading && !failed;
+  const slap = useSlapWindow("discover", ready, moments.slap);
+  const changeWorld = (next: World) => {
+    moments.played(next);
+    setAlsoAll(false);
+    switchWorld(next, () => setWorld(next));
+  };
+  const social = inWorld === "social";
+  const nowDate = new Date(now);
+  const mineOf = (game: Game) => (created.has(game.id) ? "created" : joinedIds.has(game.id) ? "joined" : null);
+  const card = (game: Game) => (
+    <GameCard
+      key={game.id}
+      game={game}
+      userId={userId}
+      viewerInitials={viewerInitials}
+      now={nowDate}
+      mine={mineOf(game)}
+      km={distances.get(game.id) ?? null}
+      showDay={nearestOn}
+    />
+  );
+  // Tickets carry on tilting down the page, across the day headings.
+  let ticketNo = social ? Math.min(nightsShown.length, 3) : 0;
 
   return (
     <PullToRefresh onRefresh={pullRefresh}>
@@ -665,6 +721,8 @@ export default function DiscoverScreen() {
           <Icon name="plus" size={21} />
         </Link>
       </header>
+      <WorldScope world={world} lights={moments.lights} />
+      <WorldSwitch world={world} onChange={changeWorld} />
 
       <SearchField value={view.query} onChange={(query) => change({ query })} />
 
@@ -767,6 +825,31 @@ export default function DiscoverScreen() {
         </div>
       ) : (
         <>
+          {social && nightsShown.length > 0 && (
+            <section style={{ marginTop: 16 }}>
+              <div className="ios-sect">
+                <h2 className="ios-t3">Social Nights</h2>
+                {userId && <MyTickets count={games.filter((g) => (created.has(g.id) || joinedIds.has(g.id)) && Date.parse(g.startsAt) >= now).length} />}
+              </div>
+              <div className="sx-tickets" data-slap={slap || undefined}>
+                {nightsShown.slice(0, 3).map((n, i) => (
+                  <NightTicket key={n.id} night={n} now={nowDate} index={i} />
+                ))}
+              </div>
+            </section>
+          )}
+          {!social && tournamentsShown.length > 0 && (
+            <section style={{ marginTop: 16 }}>
+              <div className="ios-sect">
+                <h2 className="ios-t3">Tournaments</h2>
+              </div>
+              <div className="ios-list">
+                {tournamentsShown.map((t) => (
+                  <TournamentRow key={t.id} t={t} />
+                ))}
+              </div>
+            </section>
+          )}
           {days.map((day, i) => (
             <section key={day.heading} style={{ marginTop: i === 0 ? 16 : 14 }}>
               <div className="ios-sect">
@@ -775,18 +858,15 @@ export default function DiscoverScreen() {
                   {day.games.length} game{day.games.length === 1 ? "" : "s"}
                 </div>
               </div>
-              {day.games.map((game) => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  userId={userId}
-                  viewerInitials={viewerInitials}
-                  now={new Date(now)}
-                  mine={created.has(game.id) ? "created" : joinedIds.has(game.id) ? "joined" : null}
-                  km={distances.get(game.id) ?? null}
-                  showDay={nearestOn}
-                />
-              ))}
+              {social ? (
+                <div className="sx-tickets" data-slap={slap || undefined}>
+                  {day.games.map((game) => (
+                    <GameTicket key={game.id} game={game} now={nowDate} userId={userId} viewerInitials={viewerInitials} mine={mineOf(game)} index={ticketNo++} />
+                  ))}
+                </div>
+              ) : (
+                day.games.map(card)
+              )}
             </section>
           ))}
 
@@ -803,10 +883,37 @@ export default function DiscoverScreen() {
             </div>
           )}
 
+          {(also.length > 0 || (social ? tournamentsShown.length > 0 : nightsShown.length > 0)) && (
+            <AlsoOn world={inWorld}>
+              {social && tournamentsShown.length > 0 && (
+                <div className="ios-list" style={{ marginBottom: 10 }}>
+                  {tournamentsShown.slice(0, 2).map((t) => (
+                    <TournamentRow key={t.id} t={t} />
+                  ))}
+                </div>
+              )}
+              {!social && nightsShown.length > 0 && (
+                <div className="ios-list" style={{ marginBottom: 10 }}>
+                  {nightsShown.slice(0, 2).map((n) => (
+                    <NightRow key={n.id} night={n} />
+                  ))}
+                </div>
+              )}
+              {(alsoAll ? also : also.slice(0, ALSO_FIRST)).map(card)}
+              {!alsoAll && also.length > ALSO_FIRST && (
+                <div style={{ display: "flex", margin: "4px 16px 0" }}>
+                  <button type="button" className="ios-pill ios-press" style={{ border: 0, cursor: "pointer" }} onClick={() => setAlsoAll(true)}>
+                    Show {also.length - ALSO_FIRST} More {social ? "Competitive" : "Friendly"} Game{also.length - ALSO_FIRST === 1 ? "" : "s"}
+                  </button>
+                </div>
+              )}
+            </AlsoOn>
+          )}
+
           {shown.length === 0 && later === 0 && players.results.length === 0 && (
             <div className="ios-card" style={{ marginTop: 16, padding: 20 }}>
               <EmptyCourt />
-              <div className="ios-t3">{anyGames ? "No Games Match" : "No Open Games Right Now"}</div>
+              <div className="ios-t3">{anyGames ? (also.length > 0 ? (social ? "No Friendly Games Match" : "No Competitive Games Match") : "No Games Match") : "No Open Games Right Now"}</div>
               <div className="ios-sh ios-sec" style={{ marginTop: 4 }}>
                 {anyGames
                   ? nearOn

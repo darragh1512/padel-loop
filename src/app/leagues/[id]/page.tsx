@@ -5,7 +5,7 @@
 // can see it. Results fill in by themselves when a game between exactly those
 // two teams is confirmed.
 
-import ModeScope from "@/components/ios/Mode";
+import ModeScope, { modeAttr, type Mode } from "@/components/ios/Mode";
 import { use, useCallback, useEffect, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
@@ -40,9 +40,12 @@ export default function LeaguePage({ params }: { params: Promise<{ id: string }>
     getSignedInUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, [load]);
 
+  // Its own Friendly or Competitive setting decides the look, like a game's.
+  // Plain Everyday while it loads, so neither world flashes up wrongly.
+  const mode: Mode = !detail ? "everyday" : detail.league.playType === "competitive" ? "competitive" : "social";
   const shell = (title: string, body: React.ReactNode, right?: React.ReactNode) => (
-    <main className="ios" data-mode="competitive">
-      <ModeScope mode="competitive" />
+    <main className="ios" {...modeAttr(mode)}>
+      <ModeScope mode={mode} />
       <PageTitle title={title} fallback="/leagues" right={right} />
       {body}
       <div style={{ height: 24 }} />

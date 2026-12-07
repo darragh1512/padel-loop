@@ -1,11 +1,13 @@
 import { ImageResponse } from "next/og";
 import { LOGO_MAX_BYTES, corporateLine } from "@/lib/formats/corporate";
 import { FORMAT_NAME, getEvent, leaderboard } from "../../events";
+import { PENA, TicketPoster } from "../../og-ticket";
+import { ticketBand, ticketNo } from "@/lib/world";
 
-// The picture shown when a social night's link is shared: the results card
-// once it's finished (top three and their points), otherwise the night's name
-// with "Live scores". Readable at WhatsApp thumbnail size; built like the
-// venue card, with the court from above in court blue.
+// The picture shown when a social night's link is shared, in the Social look
+// (og-ticket.tsx): a ticket on the court wall with the night's name, and its
+// top three once it's finished. A company night carries the company's name
+// and logo on top. Readable at WhatsApp thumbnail size.
 
 export const alt = "Social night results on Padel Loop";
 export const size = { width: 1200, height: 630 };
@@ -13,7 +15,6 @@ export const contentType = "image/png";
 export const dynamic = "force-dynamic";
 
 const SURROUND = "#0b4a82";
-const COURT = "#1262a8";
 
 /** A company logo as a data URL for the picture, or null. Only from our own
  *  storage, only PNG or JPEG (the picture maker can't draw WebP), at most
@@ -54,67 +55,59 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const top = event.status === "finished" ? leaderboard(detail).filter((r) => r.played > 0).slice(0, 3) : [];
   const logo = event.company ? await logoData(event.company.logoUrl) : null;
 
+  const [day, time, date] = ticketBand(event.startsAt, new Date());
+  const stage = event.status === "finished" ? "RESULTS" : event.status === "live" ? `LIVE · ROUND ${event.currentRound}` : `${day} ${time}`;
+  const placesLeft = event.maxPlayers - detail.players.filter((p) => p.status === "in").length;
+  // A social night is always Social: the poster, with the company on top for a
+  // team night and the top three once it's finished.
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: COURT, position: "relative", color: "#fff" }}>
-        <svg width="1200" height="630" viewBox="0 0 200 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 0 }}>
-          <path d="M30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".6" />
-          <path d="M100 0V100" stroke="#fff" strokeOpacity=".45" strokeWidth="1" />
-        </svg>
-        <div style={{ display: "flex", flexDirection: "column", padding: "56px 72px", width: "100%" }}>
-          {event.company ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+      <TicketPoster
+        no={ticketNo(event.id)}
+        admit={event.maxPlayers}
+        stub="lima"
+        band={[stage, date]}
+        title={event.title}
+        sub={`${FORMAT_NAME[event.format]} at ${event.venueName}${event.playType === "competitive" ? " · levels count" : ""}`.slice(0, 60)}
+        chip={event.status === "live" ? "LIVE SCORES" : placesLeft > 0 ? `${placesLeft} ${placesLeft === 1 ? "PLACE" : "PLACES"} LEFT` : "FULL"}
+        top={
+          event.company ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 14 }}>
               {logo && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 96, height: 96, borderRadius: 22, background: "#fff", padding: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 72, height: 72, borderRadius: 14, background: "#fff", border: `3px solid ${PENA.tinta}`, padding: 6 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-                  <img src={logo} width={76} height={76} style={{ objectFit: "contain" }} />
+                  <img src={logo} width={58} height={58} style={{ objectFit: "contain" }} />
                 </div>
               )}
-              <div style={{ display: "flex", flexDirection: "column", fontSize: 34, fontWeight: 600 }}>
-                <span>{corporateLine(event.company.name.slice(0, 40))}</span>
-                <span style={{ fontSize: 28, opacity: 0.8 }}>{`${FORMAT_NAME[event.format]} at ${event.venueName}`.slice(0, 60)}</span>
+              <span style={{ display: "flex", fontSize: 30, fontWeight: 700 }}>{corporateLine(event.company.name.slice(0, 40))}</span>
+            </div>
+          ) : undefined
+        }
+      >
+        {top.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
+            {top.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  borderRadius: 8,
+                  padding: r.rank === 1 ? "8px 20px" : "4px 20px",
+                  background: r.rank === 1 ? PENA.lima : "rgba(25,20,7,0.07)",
+                  border: r.rank === 1 ? `4px solid ${PENA.tinta}` : "4px solid transparent",
+                  fontSize: r.rank === 1 ? 40 : 32,
+                  fontWeight: 700,
+                }}
+              >
+                <span style={{ width: 56 }}>{r.rank}</span>
+                <span style={{ flex: 1 }}>{(names.get(r.id) ?? "Player").slice(0, 24)}</span>
+                <span>{`${r.pointsFor} PTS`}</span>
               </div>
-            </div>
-          ) : (
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 34, fontWeight: 600, opacity: 0.9 }}>
-              <span>Padel Loop</span>
-              <span>{`${FORMAT_NAME[event.format]} at ${event.venueName}`.slice(0, 48)}</span>
-            </div>
-          )}
-          <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.05, marginTop: 18, maxHeight: 165, overflow: "hidden" }}>
-            {event.title}
+            ))}
           </div>
-          {top.length > 0 ? (
-            <div style={{ display: "flex", flexDirection: "column", marginTop: 26, gap: 14 }}>
-              {top.map((r) => (
-                <div
-                  key={r.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    borderRadius: 28,
-                    padding: r.rank === 1 ? "16px 28px" : "10px 28px",
-                    background: r.rank === 1 ? "#fff" : "rgba(255,255,255,0.16)",
-                    color: r.rank === 1 ? COURT : "#fff",
-                    fontSize: r.rank === 1 ? 50 : 38,
-                    fontWeight: 700,
-                  }}
-                >
-                  <span style={{ width: 70 }}>{r.rank}</span>
-                  <span style={{ flex: 1 }}>{(names.get(r.id) ?? "Player").slice(0, 24)}</span>
-                  <span>{`${r.pointsFor} pts`}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ display: "flex", marginTop: 40 }}>
-              <div style={{ display: "flex", background: "#fff", color: COURT, borderRadius: 999, padding: "16px 40px", fontSize: 46, fontWeight: 700 }}>
-                {event.status === "live" ? `Live: round ${event.currentRound}` : `${detail.players.length} players`}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+        ) : undefined}
+      </TicketPoster>
     ),
     { ...size, headers },
   );

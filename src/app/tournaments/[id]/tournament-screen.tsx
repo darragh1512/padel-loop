@@ -14,6 +14,7 @@ import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
 import LevelConfirm from "@/components/LevelConfirm";
+import { tournamentMatchTime } from "@/lib/formats/confirm-window";
 import ShareLink from "@/components/ShareLink";
 import { getSignedInUser } from "@/lib/session";
 import { readLevel } from "@/lib/level";
@@ -118,7 +119,7 @@ export default function TournamentScreen({ id }: { id: string }) {
   const levelProps = (m: TMatch): LevelProps | undefined => {
     const state = matchLevelState(detail, m);
     if (!state || m.score1 == null) return undefined;
-    return { state, players: matchPlayers(detail, m), me: me?.userId ?? null, onConfirm: (a, b) => act(() => confirmMatch(m.id, a, b)) };
+    return { state, players: matchPlayers(detail, m), me: me?.userId ?? null, onConfirm: (a, b) => act(() => confirmMatch(m.id, a, b)), startsAt: t.startsAt };
   };
 
   return (
@@ -290,6 +291,8 @@ type LevelProps = {
   players: { userId: string | null; name: string }[];
   me: string | null;
   onConfirm: (a: number, b: number) => void;
+  /** The tournament's start: with the match's draw time, starts the 48-hour confirm window. */
+  startsAt: string;
 };
 
 function MatchCard({
@@ -379,6 +382,7 @@ function MatchCard({
             setDisputing(true);
             setEditing(true);
           }}
+          matchTime={level.startsAt ? tournamentMatchTime(level.startsAt, m.createdAt) : null}
         />
       )}
     </div>

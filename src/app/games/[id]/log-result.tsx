@@ -10,6 +10,8 @@
 //     can resubmit.
 
 import { useCallback, useEffect, useState } from "react";
+import { CONFIRM_CLOSED_TEXT, canStillConfirm, confirmByText, gameMatchEnd } from "@/lib/formats/confirm-window";
+import RubberStamp from "@/components/social/RubberStamp";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
@@ -190,6 +192,8 @@ export default function LogResult({
   guestCount,
   cancelled,
   startsAt,
+  durationMins,
+  social = false,
 }: {
   gameId: string;
   players: Player[];
@@ -198,6 +202,9 @@ export default function LogResult({
   guestCount: number;
   cancelled: boolean;
   startsAt: string;
+  durationMins?: number | null;
+  /** A friendly game, in the Social look: a confirmed result gets a stamp. */
+  social?: boolean;
 }) {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
@@ -298,6 +305,11 @@ export default function LogResult({
 
   const isOwner = userId != null && userId === createdBy;
   const me = detail?.participants.find((p) => p.userId === userId) ?? null;
+  // Scores can be entered or changed for 48 hours after the game ends; after
+  // that an unconfirmed result stays unconfirmed (the database refuses too).
+  const matchEnd = gameMatchEnd(startsAt, durationMins);
+  const tooLate = !canStillConfirm(matchEnd);
+  const confirmBy = tooLate ? null : confirmByText(matchEnd);
 
   let body = null;
   if (failed) {
@@ -320,8 +332,9 @@ export default function LogResult({
     );
   } else if (detail?.status === "confirmed") {
     body = (
-      <section style={{ marginTop: 18 }}>
+      <section style={{ marginTop: 18 }} className="sx-result">
         <Heading />
+        {social && <RubberStamp word="CONFIRMED" rotate={-7} momentKey={`confirmed:${gameId}`} className="sx-result-stamp" />}
         <Scoreboard detail={detail} userId={userId} perTeam={perTeam} />
         {!detail.countsForRating && <UnratedNote />}
       </section>
@@ -363,15 +376,25 @@ export default function LogResult({
         <Teams detail={detail} perTeam={perTeam} />
         {!detail.countsForRating && <UnratedNote />}
 
+        {tooLate && (
+          <p className="ios-fn ios-sec" role="status" data-testid="confirm-closed" style={{ padding: "12px 32px 0" }}>
+            {CONFIRM_CLOSED_TEXT}
+          </p>
+        )}
+        {!tooLate && me && (!me.hasSubmitted || disputed) && confirmBy && (
+          <p className="ios-fn ios-sec" style={{ padding: "10px 32px 0", textAlign: "center" }}>
+            {confirmBy}.
+          </p>
+        )}
         {/* The organiser may have left the game, in which case they just watch. */}
-        {me && (!me.hasSubmitted || disputed) && (
+        {!tooLate && me && (!me.hasSubmitted || disputed) && (
           <div style={{ display: "flex", margin: "12px 16px 0" }}>
             <button type="button" className="ios-wide-btn" onClick={() => setSheet("score")}>
               {me.hasSubmitted ? "Edit and Resubmit" : "Enter Scores"}
             </button>
           </div>
         )}
-        {me && me.hasSubmitted && !disputed && (
+        {!tooLate && me && me.hasSubmitted && !disputed && (
           <div style={{ textAlign: "center", marginTop: 8 }}>
             <p className="ios-fn ios-sec" style={{ padding: "0 32px" }}>
               Your scores are in. Waiting on the others.
@@ -389,7 +412,7 @@ export default function LogResult({
     const full = unrated
       ? players.length >= 1 && players.length + guestCount >= maxPlayers
       : maxPlayers === 4 && players.length === 4;
-    const canStart = isOwner && !cancelled && startOpen && full;
+    const canStart = isOwner && !cancelled && startOpen && full && !tooLate;
     if (!canStart) return null;
     body = (
       <section style={{ marginTop: 18 }}>

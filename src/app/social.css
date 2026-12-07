@@ -1,0 +1,476 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   SOCIAL: the court wall (DESIGN.md, "Social: the court wall").
+
+   Chosen 7 December from three directions (design-lab/social-directions/,
+   direction B). The peña's blue-painted club wall, court lines painted across
+   it; everything you read is a piece of paper taped to it. Games are tickets.
+
+   Two layers of tokens:
+     the WALL   [data-mode="social"]: page background, and text that sits
+                straight on it (large titles, section labels) in papel.
+     the PAPER  .ios-card, .ios-list, sheets, alerts, menus, the tab bar and
+                .sx-paper: papel paper with tinta ink.
+   Every component reads the same --ios-* tokens it always has, so nothing
+   changes layout; only the surfaces become the peña's.
+
+   Colours: papel, lima, tinta, naranja, pista only (and mixes or alpha of
+   them). Headlines: Archivo Black (--font-poster). Numbers: Space Mono
+   (--font-mono). No italics. Shadows are hard riso offsets, never blurs.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+[data-mode="social"] {
+  --pena-papel: #f3e9d2;
+  --pena-lima: #d8e24a;
+  --pena-tinta: #191407;
+  --pena-naranja: #ff5a1f;
+  --pena-naranja-d: #c93e0f;
+  --pena-pista: #1c5bbf;
+  --pena-pista-d: #14459a;
+  --sx-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --sx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .03 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sx-wall-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .03 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sx-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 402 900' preserveAspectRatio='none'%3E%3Cg stroke='%23F3E9D2' stroke-opacity='.14' stroke-width='4' fill='none'%3E%3Cpath d='M0 262L402 242M197 0L207 900M0 700L402 722'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* The wall (day): pista paint */
+  --sx-wall: #1c5bbf;
+  --sx-wall-d: #14459a;
+  --sx-dots: rgb(243 233 210 / 0.09);
+  --sx-on-wall: #f3e9d2;
+  --sx-on-wall-2: rgb(243 233 210 / 0.94);   /* 4.8:1 on the wall */
+  --sx-shadow: #191407;
+  --sx-edge: #191407;
+
+  /* The paper (day) */
+  --sx-paper: #f3e9d2;
+  --sx-ink: #191407;
+  --sx-ink-2: #564f40;                      /* tinta 72% on papel: 7.1:1 */
+  --sx-hot: #a9330a;                        /* deep naranja on papel: 5.5:1 (4.9:1 on the darker paper) */
+
+  --ios-bg: var(--sx-wall-d);
+  --ios-label: var(--sx-on-wall);
+  --ios-secondary: var(--sx-on-wall-2);
+  --ios-secondary-on-fill: var(--sx-on-wall-2);
+  --ios-accent: #d8e24a;                    /* lima on the wall: bold text only */
+  --ios-accent-tint: rgb(216 226 74 / 0.18);
+  --ios-accent-fill: #d8e24a;
+  --ios-on-accent: #191407;
+  --ios-sep: rgb(243 233 210 / 0.24);
+  --ios-fill: rgb(243 233 210 / 0.16);
+  --ios-chevron: rgb(243 233 210 / 0.6);
+  --ios-court: #1c5bbf;
+  --ios-court-surround: #14459a;
+  --ios-destructive: #ffb89c;
+  --ios-edge-from: rgb(20 69 154 / 0.55);
+  --ios-edge-to: rgb(20 69 154 / 0);
+  --font-num: var(--font-mono, ui-monospace, monospace);
+  --rally-a: #ff5a1f;
+  --rally-b: #f3e9d2;
+  --rally-head: #d9c9a4;
+  --rally-paddle: #191407;
+}
+
+/* The wall at night: the same court, under one lamp. Pista deepened with
+   tinta; the paper becomes dark card stock printed in papel ink. */
+@media (prefers-color-scheme: dark) {
+  [data-mode="social"] {
+    --sx-wall: #1a3051;
+    --sx-wall-d: #111e33;
+    --sx-dots: rgb(243 233 210 / 0.06);
+    --sx-on-wall-2: rgb(243 233 210 / 0.8);
+    --sx-shadow: rgb(0 0 0 / 0.55);
+    --sx-edge: rgb(243 233 210 / 0.22);
+    --sx-paper: #2b2418;
+    --sx-ink: #f3e9d2;
+    --sx-ink-2: #c4b89c;                    /* 7.4:1 on the card stock */
+    --sx-hot: #ff8a5c;                      /* naranja, lightened: 6.2:1 */
+    --ios-court: #1c5bbf;
+    --ios-court-surround: #111e33;
+    --ios-edge-from: rgb(17 30 51 / 0.6);
+    --ios-edge-to: rgb(17 30 51 / 0);
+    --rally-head: #8a7a5a;
+    --rally-paddle: #f3e9d2;
+  }
+}
+
+/* Paper: every content surface. Re-points the tokens so text inside reads in
+   ink, and the accent is naranja (lima stays for buttons). */
+[data-mode="social"] :is(.ios-card, .ios-list, .ios-sheet, .ios-alert, .ios-menu, .ios-toast, .ios-joinbar, .ios-tabbar, .ios-chip, .ios-search, .ios-seg, .ios-corp-band, .ios-club-card, .ios-gcap, .sx-paper),
+html[data-mode="social"] :is(.ios-sheet, .ios-alert, .ios-menu, .ios-toast) {
+  --ios-label: var(--sx-ink);
+  --ios-secondary: var(--sx-ink-2);
+  --ios-secondary-on-fill: var(--sx-ink-2);
+  --ios-accent: var(--sx-hot);
+  --ios-accent-tint: rgb(201 62 15 / 0.12);
+  --ios-sep: color-mix(in srgb, var(--sx-ink) 18%, transparent);
+  --ios-fill: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+  --ios-chevron: color-mix(in srgb, var(--sx-ink) 40%, transparent);
+  --ios-card: var(--sx-paper);
+  --ios-chip: var(--sx-paper);
+  --ios-destructive: var(--sx-hot);
+  --ios-glass: color-mix(in srgb, var(--sx-paper) 90%, transparent);
+  --ios-menu: color-mix(in srgb, var(--sx-paper) 96%, transparent);
+  --ios-sheet: color-mix(in srgb, var(--sx-paper) 97%, transparent);
+  --ios-seg-on: #d8e24a;
+  --ios-tab-on: color-mix(in srgb, var(--sx-ink) 9%, transparent);
+  --ios-tab-label: var(--sx-ink);
+  --ios-monogram: #7a6a4f;
+  --ios-guest: #cdbf9f;
+  --ios-on-guest: #191407;
+  --ios-bar-sub: var(--sx-ink-2);
+  --ios-switch-off: color-mix(in srgb, var(--sx-ink) 20%, transparent);
+  --ios-glass-edge: inset 0 0 0 1.5px color-mix(in srgb, var(--sx-ink) 22%, transparent), 0 8px 24px rgb(25 20 7 / 0.18);
+  color: var(--ios-label);
+}
+
+/* ── The wall itself ── */
+html[data-mode="social"], html[data-mode="social"] body { background: var(--sx-wall-d); }
+.ios[data-mode="social"], html[data-mode="social"] .ios {
+  background:
+    var(--sx-wall-grain) 0 0 / 160px,
+    var(--sx-lines) 0 0 / 100% 900px no-repeat,
+    radial-gradient(var(--sx-dots) 1px, transparent 1.3px) 0 0 / 12px 12px,
+    linear-gradient(174deg, var(--sx-wall) 0%, var(--sx-wall-d) 100%) fixed;
+}
+[data-mode="social"] :is(i, em, cite, .ios-prose em) { font-style: normal; }
+
+/* ── Type ── */
+[data-mode="social"] .ios-lt {
+  font-family: var(--font-poster, "Arial Black", sans-serif); font-weight: 400; text-transform: uppercase;
+  font-size: 34px; line-height: 0.95; letter-spacing: -0.01em; text-wrap: balance;
+}
+[data-mode="social"] .ios-eyebrow,
+[data-mode="social"] .ios-sect > .ios-t3,
+[data-mode="social"] .ios-sect > h2 {
+  font-family: var(--font-mono, monospace); font-weight: 700; font-size: 12px; line-height: 18px;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--sx-on-wall);
+}
+[data-mode="social"] .ios-sect > .ios-fn { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+[data-mode="social"] :is(.ios-card, .ios-list, .sx-paper, .ios-sheet, .ios-alert) :is(.ios-t1, .ios-t2, .ios-t3) {
+  font-family: var(--font-poster, "Arial Black", sans-serif); font-weight: 400; text-transform: uppercase; letter-spacing: -0.005em;
+}
+[data-mode="social"] :is(.ios-card, .ios-list, .sx-paper) .ios-t2 { font-size: 20px; line-height: 24px; }
+[data-mode="social"] :is(.ios-card, .ios-list, .sx-paper) .ios-t3 { font-size: 17px; line-height: 21px; }
+[data-mode="social"] .ios-num { letter-spacing: -0.04em; }
+
+/* ── Paper surfaces: papel, a tinta edge, a hard riso shadow ── */
+[data-mode="social"] :is(.ios-card, .ios-list, .ios-club-card) {
+  background: var(--sx-grain) 0 0 / 160px, var(--sx-paper);
+  background-blend-mode: multiply, normal;
+  border-radius: 6px; border: 2px solid var(--sx-edge); box-shadow: 4px 4px 0 var(--sx-shadow);
+}
+@media (prefers-color-scheme: dark) {
+  [data-mode="social"] :is(.ios-card, .ios-list, .ios-club-card) { background-blend-mode: soft-light, normal; }
+}
+[data-mode="social"] .ios-skel { background: rgb(243 233 210 / 0.18); border-radius: 6px; }
+[data-mode="social"] .ios-swipe-front { background: var(--sx-paper); }
+
+/* ── Controls ── */
+[data-mode="social"] :is(.ios-wide-btn, .ios-bar-btn, .ios-pill[data-prominent], .ios-sheet-btn[data-prominent]):not([data-tone]) {
+  background: #d8e24a; color: #191407; border: 2px solid #191407; box-shadow: 3px 3px 0 #191407;
+  font-family: var(--font-mono, monospace); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 15px;
+  transition: transform 120ms var(--sx-ease), box-shadow 120ms var(--sx-ease);
+}
+[data-mode="social"] :is(.ios-wide-btn, .ios-bar-btn):not([data-tone]):active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #191407; }
+[data-mode="social"] .ios-wide-btn:disabled:not([aria-busy]):not([data-tone]) { background: color-mix(in srgb, #d8e24a 45%, var(--sx-paper)); color: var(--sx-ink-2); box-shadow: none; }
+[data-mode="social"] :is(.ios-wide-btn, .ios-bar-btn)[data-tone="tint"] {
+  background: var(--sx-paper); color: var(--sx-ink); border: 2px solid var(--sx-ink);
+  font-family: var(--font-mono, monospace); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 15px;
+}
+[data-mode="social"] .ios-wide-btn[data-tone="destructive"] { background: var(--sx-paper); color: var(--sx-hot); border: 2px dashed var(--sx-hot); }
+[data-mode="social"] .ios-pill:not([data-prominent]) { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-mode="social"] .ios-pill-tint { background: transparent; color: var(--ios-accent); box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-mode="social"] .ios-join {
+  background: #d8e24a; color: #191407; box-shadow: inset 0 0 0 2px #191407, 2px 2px 0 #191407;
+  font-family: var(--font-mono, monospace); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 13px;
+}
+[data-mode="social"] .ios-mine-tag { font-family: var(--font-mono, monospace); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+[data-mode="social"] .ios-chip { box-shadow: inset 0 0 0 1.5px var(--sx-ink); }
+[data-mode="social"] .ios-chip[data-on="true"] { background: #d8e24a; color: #191407; }
+[data-mode="social"] .ios-seg { background: var(--sx-paper); box-shadow: inset 0 0 0 2px var(--sx-edge), 3px 3px 0 var(--sx-shadow); border-radius: 18px; height: 36px; padding: 3px; }
+[data-mode="social"] .ios-seg button { color: var(--sx-ink); font-family: var(--font-mono, monospace); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+[data-mode="social"] .ios-seg button[aria-pressed="true"] { background: #d8e24a; color: #191407; box-shadow: inset 0 0 0 1.5px #191407; }
+[data-mode="social"] .ios-search { box-shadow: inset 0 0 0 2px var(--sx-edge); background: var(--sx-paper); }
+[data-mode="social"] .ios-score { font-family: var(--font-mono, monospace); }
+[data-mode="social"] :focus-visible { outline-color: #d8e24a; }
+[data-mode="social"] .ios-gcap.ios-glass, [data-mode="social"] .ios-gcap-i.ios-glass { --ios-label: #191407; color: #191407; }
+
+/* The tab bar is the same bar as everywhere: same shape, icons and places.
+   Only its colours change (paper, ink, the active tab in naranja). */
+
+/* ── The game page: the court printed on the wall, a ticket band under it ── */
+[data-mode="social"] .ios-game-head { background: transparent; }
+
+/* ── The ticket stub on a social night's court cards ── */
+.ios-stub-tear { position: relative; height: 0; margin: 14px -16px 0; border-top: 0.5px solid var(--ios-sep); }
+[data-mode="social"] .ios-stub-tear { border-top: 2px dashed color-mix(in srgb, var(--sx-ink) 30%, transparent); }
+[data-mode="social"] .ios-stub-tear::before,
+[data-mode="social"] .ios-stub-tear::after {
+  content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--sx-wall); box-shadow: inset 0 0 0 2px var(--sx-edge);
+}
+[data-mode="social"] .ios-stub-tear::before { left: -11px; clip-path: inset(0 0 0 50%); }
+[data-mode="social"] .ios-stub-tear::after { right: -11px; clip-path: inset(0 50% 0 0); }
+.ios-stub-tag { display: none; }
+
+/* ══ The ticket (a game, or a social night, in a list) ══════════════════════
+   Stub down the left (ADMIT n, the ticket number printed sideways, punched
+   holes along the tear), body on papel: a tinta band with the day and time,
+   the venue, the court, and a foot with the spots and the button.
+   Tilted a little, as if taped up; legibility first: tilt never above 1.2°. */
+.sx-tickets { display: flex; flex-direction: column; gap: 18px; padding: 6px 18px 4px 16px; }
+.sx-ticket {
+  position: relative; display: flex; color: var(--sx-ink);
+  --tilt: 0deg; transform: rotate(var(--tilt));
+  filter: drop-shadow(4px 4px 0 var(--sx-shadow));
+}
+.sx-ticket:nth-child(4n + 1) { --tilt: -0.9deg; }
+.sx-ticket:nth-child(4n + 2) { --tilt: 0.7deg; }
+.sx-ticket:nth-child(4n + 3) { --tilt: -0.4deg; }
+.sx-ticket:nth-child(4n + 4) { --tilt: 1deg; }
+.sx-stub {
+  position: relative; flex: none; width: 50px; border-radius: 5px 0 0 5px;
+  background: var(--pena-naranja); color: #191407;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 9px 0 10px;
+  -webkit-mask: radial-gradient(circle 8px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.sx-ticket[data-kind="night"] .sx-stub { background: #d8e24a; }
+.sx-admit { font: 700 8.5px/1.1 var(--font-mono, monospace); letter-spacing: 0.14em; text-align: center; }
+.sx-admit b { display: block; font-size: 19px; letter-spacing: -0.03em; margin-top: 1px; }
+.sx-no { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 15px/1 var(--font-mono, monospace); letter-spacing: 0.04em; white-space: nowrap; }
+.sx-body {
+  position: relative; flex: 1; min-width: 0; border-radius: 0 5px 5px 0;
+  background: var(--sx-grain) 0 0 / 160px, var(--sx-paper); background-blend-mode: multiply, normal;
+  -webkit-mask: radial-gradient(circle 8px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 8px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+@media (prefers-color-scheme: dark) { .sx-body { background-blend-mode: soft-light, normal; } }
+/* punched holes down the tear */
+.sx-body::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; z-index: 1;
+  background: radial-gradient(circle 1.8px, var(--sx-wall-d) 95%, transparent) 0 0 / 4px 8px repeat-y;
+}
+.sx-band {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  height: 25px; padding: 0 12px 0 14px; background: #191407; color: #f3e9d2;
+  font: 700 11px/1 var(--font-mono, monospace); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.sx-band b { color: #d8e24a; font-weight: 700; }
+.sx-main { display: flex; gap: 10px; align-items: center; padding: 8px 12px 0 14px; text-decoration: none; color: inherit; }
+.sx-main:focus-visible { outline: 3px solid #d8e24a; outline-offset: -3px; }
+.sx-what { flex: 1; min-width: 0; }
+.sx-venue {
+  font-family: var(--font-poster, "Arial Black", sans-serif); text-transform: uppercase; font-size: 16px; line-height: 1.04;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.sx-meta { font: 700 10.5px/1.35 var(--font-mono, monospace); letter-spacing: 0.04em; margin-top: 4px; color: var(--sx-ink-2); text-transform: uppercase; }
+.sx-court { flex: none; width: 96px; }
+.sx-court .ios-court { display: block; border-radius: 5px; box-shadow: 0 0 0 2px #191407; }
+.sx-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 2px 10px 4px 14px; }
+.sx-spots { font: 700 12px/1.2 var(--font-mono, monospace); letter-spacing: 0.04em; text-transform: uppercase; color: var(--sx-hot); white-space: nowrap; }
+.sx-spots[data-open="false"] { color: var(--sx-ink-2); }
+.sx-foot-r { display: flex; align-items: center; gap: 8px; flex: none; }
+.sx-ticket .ios-join { height: 32px; }
+.sx-see {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; text-decoration: none;
+  font: 700 12px/1 var(--font-mono, monospace); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--sx-ink); box-shadow: inset 0 0 0 1.5px currentColor; position: relative;
+}
+.sx-see::after { content: ""; position: absolute; inset: -6px -2px; } /* 44pt tap area */
+.sx-foot .ios-mine-tag { height: 32px; }
+
+/* masking tape */
+.sx-tape-strip {
+  position: absolute; z-index: 2; width: 50px; height: 17px; pointer-events: none;
+  background: rgb(243 233 210 / 0.7); box-shadow: 0 1px 0 rgb(25 20 7 / 0.18);
+  border-inline: 1px dashed rgb(25 20 7 / 0.14);
+}
+@media (prefers-color-scheme: dark) { .sx-tape-strip { background: rgb(243 233 210 / 0.5); } }
+.sx-tape-strip[data-at="l"] { left: -12px; top: -6px; transform: rotate(-32deg); }
+.sx-tape-strip[data-at="r"] { right: -14px; top: -4px; transform: rotate(28deg); }
+
+/* A torn ticket: the stub has gone to My tickets; a ragged edge is left. */
+.sx-ticket[data-torn] .sx-stub { visibility: hidden; }
+.sx-ticket[data-torn] .sx-body {
+  -webkit-mask: linear-gradient(#000 0 0) right / calc(100% - 5px) 100% no-repeat,
+                conic-gradient(from -45deg at right, #000 90deg, transparent 0) left / 5px 8px repeat-y;
+  mask: linear-gradient(#000 0 0) right / calc(100% - 5px) 100% no-repeat,
+        conic-gradient(from -45deg at right, #000 90deg, transparent 0) left / 5px 8px repeat-y;
+}
+.sx-ticket[data-torn] .sx-body::before { display: none; }
+.sx-flying { position: fixed; z-index: 95; pointer-events: none; margin: 0; }
+
+/* ── Rubber stamps ──
+   Double rule, Archivo Black, inky rough edge (an SVG roughen filter from
+   SocialDefs). Never over words: on tickets they sit in the foot, on pages
+   beside what they mark. Colour by meaning, always with the word. */
+.sx-stamp {
+  display: inline-block; flex: none; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-poster, "Arial Black", sans-serif); text-transform: uppercase; line-height: 1;
+  font-size: 12px; padding: 3px 7px 2px; border-radius: 5px; color: var(--sx-hot);
+  border: 2.5px solid currentColor; outline: 1.2px solid currentColor; outline-offset: 1.5px;
+  transform: rotate(var(--r, -6deg)); filter: url(#sx-ink); opacity: 0.94;
+}
+.sx-stamp[data-ink="pista"] { color: #1c5bbf; }
+.sx-stamp[data-ink="tinta"] { color: var(--sx-ink); }
+.sx-stamp[data-big] { font-size: 22px; padding: 5px 12px 4px; border-width: 3.5px; outline-width: 1.6px; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { .sx-stamp[data-ink="pista"] { color: #8fb4f0; } }
+.sx-stamp[data-pending] { opacity: 0; }
+/* The thump: comes down large and tilted, lands with a small give. */
+.sx-stamp[data-play] { animation: sx-thump 300ms var(--sx-ease) both; }
+@keyframes sx-thump {
+  0% { opacity: 0; transform: scale(1.6) rotate(calc(var(--r, -6deg) - 10deg)); }
+  62% { opacity: 1; transform: scale(0.95) rotate(var(--r, -6deg)); }
+  100% { opacity: 0.94; transform: scale(1) rotate(var(--r, -6deg)); }
+}
+
+/* ── The marquee tape ── */
+.sx-tape {
+  position: relative; margin: 12px -6px 4px; background: #191407; color: #f3e9d2; padding: 8px 0;
+  overflow: hidden; transform: rotate(-1deg); border-block: 2px solid #191407; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.sx-tape[data-paused] .sx-tape-run { animation-play-state: paused; }
+.sx-tape-run { display: flex; gap: 26px; width: max-content; white-space: nowrap; font: 700 11px/1.2 var(--font-mono, monospace); letter-spacing: 0.14em; text-transform: uppercase; }
+.sx-tape-run b { color: #d8e24a; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .sx-tape-run { animation: sx-marquee var(--sx-tape-s, 28s) linear infinite; }
+}
+@keyframes sx-marquee { to { transform: translateX(-50%); } }
+
+/* ── My tickets: where your stub goes ── */
+.sx-mine {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 6px 0 12px;
+  border-radius: 18px; background: #d8e24a; color: #191407; text-decoration: none;
+  box-shadow: inset 0 0 0 2px #191407, 3px 3px 0 #191407;
+  font: 700 11px/1 var(--font-mono, monospace); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.sx-mine::after { content: ""; position: absolute; inset: -4px; } /* 44pt */
+.sx-mine b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #191407; color: #d8e24a; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.sx-mine[data-bump] b { animation: sx-bump 220ms var(--sx-ease); }
+@keyframes sx-bump { 50% { transform: scale(1.15); } }
+.sx-mine { transition: transform 120ms var(--sx-ease), box-shadow 120ms var(--sx-ease); }
+.sx-mine:active { transform: translate(2px, 2px); box-shadow: inset 0 0 0 2px #191407, 1px 1px 0 #191407; }
+
+/* ── Quiet section: the other world, further down ── */
+.sx-also { margin-top: 26px; }
+.sx-also-head { padding: 0 20px 8px; }
+.sx-also-head h2 { font: 700 12px/18px var(--font-mono, monospace); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ios-secondary); }
+
+/* ── The slap: tickets land on the board ──
+   When a list first appears in a session, and when switching into Social.
+   Each lands from slightly big and straight to its tilt: 260 ms, stagger 45
+   ms, never more than six cards (the rest are already up). Transform and
+   opacity only; taps go through at once. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slap] > .sx-ticket { animation: sx-slap 260ms var(--sx-ease) both; animation-delay: calc(min(var(--i, 0), 5) * 45ms); }
+}
+@keyframes sx-slap {
+  from { opacity: 0; transform: translateY(-6px) scale(1.05) rotate(0deg); }
+  to { opacity: 1; transform: rotate(var(--tilt)); }
+}
+
+/* ── Results card on a social night: a poster ── */
+[data-mode="social"] .ios-results-card {
+  background: var(--sx-grain) 0 0 / 160px, #f3e9d2; background-blend-mode: multiply, normal; color: #191407;
+  border-radius: 6px; border: 2px solid #191407; box-shadow: 5px 5px 0 var(--sx-shadow); transform: rotate(-0.6deg);
+}
+[data-mode="social"] .ios-results-court { display: none; }
+[data-mode="social"] .ios-results-title { font-family: var(--font-poster, "Arial Black", sans-serif); font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 0.98; letter-spacing: -0.01em; }
+[data-mode="social"] .ios-results-podium li { background: rgb(25 20 7 / 0.06); border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgb(25 20 7 / 0.25); }
+[data-mode="social"] .ios-results-podium li[data-rank="1"] { background: #d8e24a; color: #191407; box-shadow: inset 0 0 0 2px #191407, 3px 3px 0 #191407; }
+[data-mode="social"] .ios-results-podium li[data-rank="1"] .ios-results-rank { background: #191407; border-color: #191407; color: #d8e24a; }
+[data-mode="social"] .ios-results-pts,
+[data-mode="social"] .ios-results-rank { font-family: var(--font-mono, monospace); letter-spacing: -0.04em; }
+[data-mode="social"] .ios-results-body > .ios-fn { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 1 !important; }
+[data-mode="social"] .ios-results-band {
+  display: flex; justify-content: space-between; margin: -20px -22px 14px; padding: 8px 22px;
+  background: var(--pena-naranja); color: #191407; font: 700 11px/1.2 var(--font-mono, monospace); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.ios-results-band { display: none; }
+[data-mode="social"] .ios-results-stamp { color: var(--pena-naranja-d); }
+
+/* ── The floodlit badge: a competitive social night stays Social, but says
+   levels are on the line. A small chip in the floodlit colours. ── */
+.sx-floodlit {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 13px;
+  background: #070b12; color: #ddff3d; box-shadow: 0 0 0 1.5px #191407, 0 0 14px rgb(221 255 61 / 0.25);
+  font: 700 11px/1 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+.sx-floodlit svg { flex: none; }
+
+/* ── Reduce Motion: no slap, no thump, no flying stub, the tape stands still ── */
+@media (prefers-reduced-motion: reduce) {
+  .sx-stamp[data-play] { animation: ios-fade 200ms linear both; }
+  .sx-mine[data-bump] b { animation: none; }
+}
+
+/* ══ The Social | Competitive switch (Home and Discover) ═════════════════════
+   One control, two halves, at the top of the screen. It takes on the world
+   it's in: paper and lima on the wall; glass and optic yellow under lights. */
+.wd-switch {
+  display: flex; height: 40px; padding: 3px; margin: 4px 16px 6px; border-radius: 20px;
+  background: var(--ios-fill); position: relative;
+}
+.wd-switch button {
+  flex: 1; min-width: 0; border: 0; border-radius: 17px; background: transparent; cursor: pointer;
+  color: var(--ios-label); font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -0.2px;
+  transition: background-color 200ms ease, color 200ms ease, transform 120ms var(--ios-ease-out);
+}
+.wd-switch button::after { content: ""; position: absolute; inset: -2px 0; } /* 44pt tall */
+.wd-switch button { position: relative; }
+.wd-switch button:active { transform: scale(0.97); }
+.wd-switch button[aria-pressed="true"] { background: var(--ios-seg-on, #fff); box-shadow: 0 1px 4px rgb(0 0 0 / 0.14); }
+[data-mode="social"] .wd-switch { background: #f3e9d2; box-shadow: inset 0 0 0 2px #191407, 3px 3px 0 var(--sx-shadow); }
+[data-mode="social"] .wd-switch button { color: #191407; font-family: var(--font-mono, monospace); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+[data-mode="social"] .wd-switch button[aria-pressed="true"] { background: #d8e24a; box-shadow: inset 0 0 0 2px #191407; }
+@media (prefers-color-scheme: dark) {
+  [data-mode="social"] .wd-switch { background: #2b2418; box-shadow: inset 0 0 0 2px rgb(243 233 210 / 0.25), 3px 3px 0 rgb(0 0 0 / 0.55); }
+  [data-mode="social"] .wd-switch button { color: #f3e9d2; }
+  [data-mode="social"] .wd-switch button[aria-pressed="true"] { color: #191407; }
+}
+[data-mode="competitive"] .wd-switch { background: #0d141f; box-shadow: inset 0 0 0 1px #223044, inset 0 0.5px 0 rgb(233 238 244 / 0.12); }
+[data-mode="competitive"] .wd-switch button { color: #e9eef4; font-family: var(--font-condensed, Impact, sans-serif); font-weight: 400; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; }
+[data-mode="competitive"] .wd-switch button[aria-pressed="true"] { background: #ddff3d; color: #070b12; box-shadow: 0 0 18px rgb(221 255 61 / 0.3); }
+
+/* The quiet "also on" section in Competitive. */
+[data-mode="competitive"] .sx-also-head h2 { font-family: var(--font-condensed, Impact, sans-serif); font-weight: 400; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: #8b98ad; }
+
+/* ── Changing world (switchWorld in World.tsx) ──
+   One view transition, under a second, transform/opacity/filter only. */
+html:active-view-transition-type(world-social, world-competitive, world-fade)::view-transition-old(root),
+html[data-world-switch]::view-transition-old(root) { animation: ios-fade-out 200ms linear both; }
+html:active-view-transition-type(world-social, world-fade)::view-transition-new(root),
+html[data-world-switch]::view-transition-new(root) { animation: ios-fade 220ms linear both; }
+/* Into Competitive: lamps strike. The new screen comes up dark and brightens
+   in two steps, like sodium lamps warming; never a flash (always rising, one
+   shallow dip, as with the floodlights already in the app). */
+html:active-view-transition-type(world-competitive)::view-transition-new(root) { animation: wd-strike 520ms linear both; }
+@keyframes wd-strike {
+  0% { opacity: 0; filter: brightness(0.35); }
+  22% { opacity: 1; filter: brightness(0.75); }
+  36% { filter: brightness(0.6); }
+  62%, 100% { opacity: 1; filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:active-view-transition-type(world-competitive)::view-transition-new(root) { animation: ios-fade 200ms linear both; }
+}
+
+/* ── A friendly game's own page: the ticket strip under the court ──
+   The stub's details on a tinta band, torn edge below, the stamp on the right
+   (never over words). */
+.sx-strip {
+  position: relative; display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 9px 14px 11px;
+  background: #191407; color: #f3e9d2; border-radius: 0 0 6px 6px;
+  font: 700 11px/1 var(--font-mono, monospace); letter-spacing: 0.14em; text-transform: uppercase;
+  -webkit-mask: radial-gradient(5px at 50% 100%, #0000 98%, #000) 0 0 / 14px 100% repeat-x;
+          mask: radial-gradient(5px at 50% 100%, #0000 98%, #000) 0 0 / 14px 100% repeat-x;
+}
+.sx-strip-admit b { display: inline-block; margin-left: 4px; padding: 3px 6px; border-radius: 3px; background: var(--pena-naranja, #ff5f1f); color: #191407; }
+.sx-strip-no { color: #d8e24a; }
+.sx-strip .sx-stamp { margin-left: auto; color: #ff8a5c; font-size: 13px; }
+
+/* A confirmed friendly result: the stamp sits beside the heading. */
+.sx-result { position: relative; }
+.sx-result-stamp { position: absolute; top: -4px; right: 22px; font-size: 15px; }
+[data-mode="everyday"] .sx-result-stamp, [data-mode="competitive"] .sx-result-stamp { display: none; }

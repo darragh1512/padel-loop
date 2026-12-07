@@ -111,6 +111,18 @@ Steps are in `PROGRESS.md` under "Go-live together".
     each organiser can only use their own folder. Needs 9. Undo:
     `supabase/undo/20261207120000_corporate_events.undo.sql` (makes the
     bucket private; deleting it is one step by hand, explained in the file).
+11. `20261207130000_league_ladder_play_type.sql`: Friendly or Competitive
+    for leagues and ladders. Adds `play_type` to `leagues` and `ladders`;
+    every existing one becomes Competitive, which is how the app already
+    shows them. Until it runs, the app treats them all as Competitive and
+    quietly saves new ones without the setting. Needs 10. Undo:
+    `supabase/undo/20261207130000_league_ladder_play_type.undo.sql`.
+12. `20261207140000_confirm_window.sql`: scores can be entered or confirmed
+    for 48 hours after a match (games, social nights, tournaments), then
+    they stay unconfirmed and don't change levels. Adds six checks
+    (triggers) and small helper functions; replaces nothing. Players only:
+    the owner can still fix a result in the SQL editor. Needs 11. Undo:
+    `supabase/undo/20261207140000_confirm_window.undo.sql`.
 
 ## Applied
 

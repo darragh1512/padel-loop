@@ -7,7 +7,8 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import { leagueTable, pairsFixtures, individualFixtures, type LeagueRow } from "@/lib/formats/league";
-import { NotSwitchedOn } from "./events";
+import { NotSwitchedOn, type PlayType } from "./events";
+import { readPlayType } from "@/lib/world";
 
 export { NotSwitchedOn };
 const missing = (code?: string) => code === "42P01" || code === "PGRST205" || code === "PGRST202";
@@ -24,6 +25,8 @@ export type League = {
   startsOn: string; // YYYY-MM-DD
   weeks: number;
   status: "active" | "finished";
+  /** Friendly or Competitive (20261207130000). Competitive until that runs. */
+  playType: PlayType;
 };
 export type Entrant = { id: string; userId: string; partnerId: string | null; name: string; removedAt: string | null; removedReason: string | null };
 export type FixtureStatus = "scheduled" | "cancelled" | "walkover";
@@ -48,6 +51,8 @@ export type Ladder = {
   mode: Mode;
   acceptHours: number;
   inactiveDays: number;
+  /** Friendly or Competitive (20261207130000). Competitive until that runs. */
+  playType: PlayType;
 };
 export type Rung = { id: string; userId: string; partnerId: string | null; name: string; position: number; lastActiveAt: string };
 export type RemovedRung = { id: string; userId: string; partnerId: string | null; name: string; removedAt: string; removedReason: string | null };
@@ -65,6 +70,18 @@ export type LadderDetail = { ladder: Ladder; rungs: Rung[]; removed: RemovedRung
 
 // ── Leagues ──────────────────────────────────────────────────────────────────
 
+/** Saves a new league or ladder with its Friendly/Competitive setting. If the
+ *  database change that adds play_type (20261207130000) hasn't run, it saves
+ *  again without it, so creating never breaks; it then reads as Competitive,
+ *  as every league and ladder did before. */
+async function insertWithPlayType(table: "leagues" | "ladders", row: Record<string, unknown>, playType: PlayType) {
+  const first = await supabase.from(table).insert({ ...row, play_type: playType }).select("id").single();
+  if (first.error && /play_type/.test(first.error.message ?? "")) {
+    return await supabase.from(table).insert(row).select("id").single();
+  }
+  return first;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const rowToLeague = (r: any): League => ({
   id: String(r.id),
@@ -75,6 +92,7 @@ const rowToLeague = (r: any): League => ({
   startsOn: r.starts_on,
   weeks: Number(r.weeks),
   status: r.status,
+  playType: readPlayType(r.play_type),
 });
 
 /** The entrant a player belongs to (themselves, or their pair). */
@@ -158,14 +176,10 @@ export type NewEntrant = { userId: string; partnerId: string | null; name: strin
 
 export async function createLeague(
   organiserId: string,
-  input: { name: string; mode: Mode; startsOn: string; weeks: number; groupId: string | null },
+  input: { name: string; mode: Mode; startsOn: string; weeks: number; groupId: string | null; playType: PlayType },
   entrants: NewEntrant[],
 ): Promise<Result<string>> {
-  const { data, error } = await supabase
-    .from("leagues")
-    .insert({ name: input.name.trim(), organiser_id: organiserId, mode: input.mode, starts_on: input.startsOn, weeks: input.weeks, group_id: input.groupId ? Number(input.groupId) : null })
-    .select("id")
-    .single();
+  const { data, error } = await insertWithPlayType("leagues", { name: input.name.trim(), organiser_id: organiserId, mode: input.mode, starts_on: input.startsOn, weeks: input.weeks, group_id: input.groupId ? Number(input.groupId) : null }, input.playType);
   if (error || !data) return { error: missing(error?.code) ? "Leagues aren't switched on yet." : error?.message ?? "Couldn't create the league." };
   const id = String(data.id);
   const { error: e2 } = await supabase
@@ -212,6 +226,17 @@ export async function removeFromLeague(leagueId: string, userId: string, reason:
 
 // ── Ladders ──────────────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rowToLadder = (l: any): Ladder => ({
+  id: String(l.id),
+  name: l.name,
+  organiserId: l.organiser_id,
+  mode: l.mode,
+  acceptHours: Number(l.accept_hours),
+  inactiveDays: Number(l.inactive_days),
+  playType: readPlayType(l.play_type),
+});
+
 export async function getLadder(id: string): Promise<LadderDetail | null> {
   if (!/^\d+$/.test(id)) return null;
   // Apply the time rules first (expired challenges, inactivity), so everyone
@@ -230,7 +255,7 @@ export async function getLadder(id: string): Promise<LadderDetail | null> {
   const err = rg.error ?? ch.error;
   if (err) throw new Error(err.message);
   return {
-    ladder: { id: String(l.id), name: l.name, organiserId: l.organiser_id, mode: l.mode, acceptHours: Number(l.accept_hours), inactiveDays: Number(l.inactive_days) },
+    ladder: rowToLadder(l),
     rungs: (rg.data ?? [])
       .filter((r) => r.position != null && !r.removed_at)
       .map((r) => ({ id: String(r.id), userId: r.user_id, partnerId: r.partner_id ?? null, name: r.name, position: Number(r.position), lastActiveAt: r.last_active_at })),
@@ -252,14 +277,10 @@ export async function getLadder(id: string): Promise<LadderDetail | null> {
 
 export async function createLadder(
   organiserId: string,
-  input: { name: string; mode: Mode; acceptHours: number; inactiveDays: number; groupId: string | null },
+  input: { name: string; mode: Mode; acceptHours: number; inactiveDays: number; groupId: string | null; playType: PlayType },
   rungs: NewEntrant[],
 ): Promise<Result<string>> {
-  const { data, error } = await supabase
-    .from("ladders")
-    .insert({ name: input.name.trim(), organiser_id: organiserId, mode: input.mode, accept_hours: input.acceptHours, inactive_days: input.inactiveDays, group_id: input.groupId ? Number(input.groupId) : null })
-    .select("id")
-    .single();
+  const { data, error } = await insertWithPlayType("ladders", { name: input.name.trim(), organiser_id: organiserId, mode: input.mode, accept_hours: input.acceptHours, inactive_days: input.inactiveDays, group_id: input.groupId ? Number(input.groupId) : null }, input.playType);
   if (error || !data) return { error: missing(error?.code) ? "Ladders aren't switched on yet." : error?.message ?? "Couldn't create the ladder." };
   const id = String(data.id);
   // One at a time, so the order chosen is the starting order (each goes to the bottom).
@@ -311,7 +332,6 @@ export async function getMyCompetitions(userId: string): Promise<MyCompetitions>
   if (ls.error || ds.error) throw new Error((ls.error ?? ds.error)!.message);
   return {
     leagues: (ls.data ?? []).map(rowToLeague),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ladders: (ds.data ?? []).map((l: any) => ({ id: String(l.id), name: l.name, organiserId: l.organiser_id, mode: l.mode, acceptHours: Number(l.accept_hours), inactiveDays: Number(l.inactive_days) })),
+    ladders: (ds.data ?? []).map(rowToLadder),
   };
 }

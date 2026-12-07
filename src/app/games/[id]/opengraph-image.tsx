@@ -1,6 +1,9 @@
 import { ImageResponse } from "next/og";
 import { getGameOrThrow } from "@/lib/data";
 import { shareStateOf, shareWhen, spotsPhrase } from "./share-copy";
+import { PosterCourt, TicketPoster } from "../../og-ticket";
+import { levelRangeLabel } from "@/lib/level";
+import { ticketBand, ticketNo } from "@/lib/world";
 
 // The picture shown when a game's link is shared, drawn per game.
 //
@@ -88,6 +91,25 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const cancelled = state === "cancelled";
   const open = state === "open";
   const places = game.maxPlayers === 2 ? 2 : 4;
+
+  // A friendly game is Social: its preview is the ticket from the app's list.
+  if (!game.isCompetitive) {
+    const [day, time, date] = ticketBand(game.startsAt, new Date());
+    return new ImageResponse(
+      (
+        <TicketPoster
+          no={ticketNo(game.id)}
+          admit={game.maxPlayers}
+          band={[`${day} ${time}`, date]}
+          title={game.venue}
+          sub={[game.area, levelRangeLabel(game.levelMin, game.levelMax)].filter(Boolean).join(" · ")}
+          chip={spotsPhrase(game).toUpperCase()}
+          court={<PosterCourt taken={game.players.length + game.guestCount} places={places} />}
+        />
+      ),
+      { ...size, headers: cacheHeaders() },
+    );
+  }
 
   return new ImageResponse(
     (

@@ -1176,4 +1176,7 @@ const server = http.createServer(async (req, res) => {
 // Realtime (live updates) isn't acted out: refuse the connection so the app
 // falls back to reloading, which is what the tests check anyway.
 server.on("upgrade", (_req, socket) => socket.destroy());
-server.listen(PORT, "127.0.0.1", () => console.log(`fake-supabase listening on http://127.0.0.1:${PORT}`));
+// Only this computer can reach it, unless the demo opens it to phones on the
+// same Wi-Fi (FAKE_SUPABASE_HOST=0.0.0.0). It never holds real data either way.
+const HOST = process.env.FAKE_SUPABASE_HOST ?? "127.0.0.1";
+server.listen(PORT, HOST, () => console.log(`fake-supabase listening on http://${HOST}:${PORT}`));
