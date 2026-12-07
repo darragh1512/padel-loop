@@ -3,6 +3,103 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## Competitive formats, removals and company nights, 7 December 2026 (overnight)
+
+Same branch, `features/2026-12-06-formats`. Plan:
+`docs/superpowers/plans/2026-12-07-competitive-removals-corporate.md`. Steps
+that would have asked you questions were skipped; the answers I chose are
+below.
+
+### Competitive social nights and tournaments
+- **Switched on, using the existing level rule.** Each of the four players
+  on court enters (or confirms) the score. All four the same: confirmed, and
+  levels move. Any difference: disputed, and levels never move for that
+  match. This replaces yesterday's "Friendly only, for now".
+- **Only 4 app players count.** A court with a guest, or with fewer than four
+  different app players, is marked "unrated" and never moves anyone's level.
+- **Americano and Mexicano matches count at a quarter (weight 0.25).** Why:
+  a 24-point match is roughly a quarter of a normal best-of-three match
+  (about 90 to 100 points), so luck matters more and one result should move
+  a level less. In the maths, the "how far a result moves you" number is
+  multiplied by 0.25. Four short matches add one match to your reliability,
+  so your level settles as you'd expect from playing about one full match.
+  Example: a mid-level player who wins a short match goes up about 0.01 to
+  0.02, instead of about 0.05 for a normal match.
+- **Tournament matches count in full**, because they're real sets.
+- **A draw (level points) moves no one.** It counts as confirmed but changes
+  nothing.
+- **The organiser's score from off court isn't a confirmation.** It fills in
+  the table as before; the four players still confirm it.
+- **A confirmed score is locked.** Nobody can change it afterwards.
+- **A disputed score stays disputed.** The night carries on and the table
+  uses the organiser's score, but levels don't move. Players aren't asked to
+  agree again: on a night with 10 rounds that would never end.
+- **You can confirm after the night or tournament has finished.** The night's
+  page shows "Confirm Your Scores" with the courts you still owe.
+- **Your starting level locks after your first counted short match**, as it
+  already did after a normal match.
+- **Friendly or Competitive is chosen when you create it**, and can't be
+  changed once it has started.
+- **Tournaments: if all four agree on a different score from the one
+  entered,** the bracket is corrected if the next round hasn't been played
+  yet; otherwise the match is marked disputed.
+- **A disputed court just disappears from "Confirm Your Scores"** without a
+  separate message. Worth a small polish later.
+
+### Removing someone from a league or ladder
+- **Organiser only, always with a reason** (3 to 200 characters). The removed
+  player is told in a notification, with the reason. There's a last "Remove
+  Darragh N?" check that says exactly what will happen.
+- **In a fixed-pairs league or a pairs ladder, removing one player removes
+  the pair.** The other half can't play the fixtures alone.
+- **"Future fixtures" means any fixture without a result yet**, including a
+  past week that wasn't played. Anything already played stays as it was.
+- **Walkover = a win for the other side: 3 points, no games added.** In an
+  individual league only the removed player takes the loss; their partner
+  for that week gets neither a win nor a loss.
+- **Cancel = the fixture is dropped**; nobody gets anything.
+- **Everyone else in a closed fixture gets a notification** saying whether
+  it's a walkover or cancelled.
+- **Removed players stay in the table, greyed, marked "Removed", at the
+  bottom**, so their past results still make sense.
+- **A game played later for a closed fixture doesn't count.**
+- **A removed player can't be added back to the same league or ladder.**
+  Simple and safe; we can add "re-add" later if you want it.
+- **Ladders close up:** everyone below moves up one place. Open challenges
+  with the removed player are cancelled, both sides are told, and Recent
+  shows "Cancelled: a player left the ladder".
+
+### Company (corporate) nights
+- **Social nights only, not tournaments**, because team socials are what the
+  `/teams` page sells.
+- **The wording is exactly "<Company> Team Social, powered by Padel Loop"**,
+  on the night's page, the results card and the shared picture.
+- **Logo: PNG, JPEG or WebP, up to 5 MB**, like profile photos. No phone
+  photo formats (HEIC) and no SVG: SVG files can carry code, and logos
+  should be flat pictures. Checked on the phone first, and again by the
+  storage bucket itself.
+- **Logos sit on a small white tile**, so any logo reads on the blue card and
+  in dark mode.
+- **The shared picture only uses PNG or JPEG logos.** The picture maker can't
+  draw WebP; a WebP logo still shows in the app, and the shared picture is
+  drawn without it. It only fetches logos from our own storage and gives up
+  after 3 seconds.
+- **Set when you create the night.** Editing the company afterwards isn't
+  built yet.
+- **Each organiser's logos go in their own folder** in storage; nobody else
+  can upload to it, change it or delete from it.
+- **Company name: 1 to 60 characters.**
+- **If the database change hasn't been applied yet**, choosing Company Event
+  says "Company nights aren't switched on yet" instead of saving a night
+  without the branding.
+
+### Testing
+- The undo for company nights can't delete the logo storage bucket (Supabase
+  doesn't allow that from SQL), so it makes it private instead; emptying and
+  deleting it is one step by hand, written in the undo file.
+- The stand-in database now reads an uploaded file out of its form wrapper,
+  like the real storage does, so the 5 MB and image-only limits are tested.
+
 ## Formats build, 6 December 2026 (afternoon)
 
 On branch `features/2026-12-06-formats`, made from `overnight/2026-12-06`.

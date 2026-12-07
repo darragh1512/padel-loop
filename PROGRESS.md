@@ -1,5 +1,83 @@
 # Progress
 
+## 7 December overnight: competitive formats, removals, company nights (read first)
+
+On the same branch, **`features/2026-12-06-formats`**, on this computer only:
+**not pushed, not merged, not live, and no database change applied.** The
+live database wasn't touched. Nothing was deleted.
+
+### What you need to know
+1. **Three new database changes (8, 9 and 10)** are waiting, after the seven
+   already waiting. They go in the same go-live sitting, straight after 7, in
+   order. The go-live steps below now include them. Details:
+   MIGRATIONS_PENDING.md.
+2. **If you publish the app before applying 8 to 10, nothing breaks.**
+   Choosing Competitive or Company Event says "isn't switched on yet", and
+   "Remove a Player" says the same. Everything else works as before.
+3. **Decisions I made for you** are at the top of DECISIONS.md. The ones most
+   worth a look:
+   - **Americano and Mexicano matches count a quarter (0.25)** towards levels,
+     because a 24-point match is about a quarter of a normal match. Four short
+     matches count as one match for reliability. Tournaments count in full.
+   - **A disputed result stays disputed** (levels don't move); players aren't
+     asked to agree again.
+   - **Removing one player of a fixed pair removes the pair.**
+   - **A walkover is 3 points with no games**; in an individual league their
+     partner that week gets nothing either way.
+   - **Company nights are for social nights only**, not tournaments, and the
+     company can't be changed after creating the night yet.
+   - **Logos: PNG, JPEG or WebP, up to 5 MB.** No SVG (it can carry code) and
+     no iPhone HEIC photos.
+4. **One small fix along the way:** the tournament "Winners" card was a big
+   empty blue block; it now fits its content.
+5. **To undo company nights fully**, there's one step by hand (emptying and
+   deleting the logo storage bucket in Supabase); it's written in the undo
+   file.
+
+### What's built
+1. **Competitive social nights and tournaments.** When creating one, choose
+   Friendly or Competitive (it explains what Competitive means). On each
+   court the four players confirm the score with one tap ("Confirm 15–9") or
+   say "Not Right?" and enter what they saw. Ticks show who has confirmed.
+   All four agree: levels move and each player sees their change ("Your level
+   +0.01"). Any difference: disputed, no change. Guests or fewer than four
+   app players: never counts. After the night, "Confirm Your Scores" lists the
+   courts you still owe.
+2. **Removing a player from a league or ladder** (organiser only), from
+   "Remove a Player" at the bottom of the page: choose who, give a reason,
+   and for a league choose "Give Walkovers" or "Cancel Them" for their
+   remaining fixtures. A last check says exactly what will happen. Past
+   results stay; the player is listed as "Removed" at the bottom of the
+   table; walkovers show "Win" and "W/O"; ladders close up and open
+   challenges are cancelled. The player and everyone affected get a
+   notification. The removed player sees "You're No Longer in This League"
+   with the reason.
+3. **Company nights.** On a new social night, switch on "Company Event", type
+   the company's name and, if you like, add its logo. The night's page, the
+   results card and the picture shown when the link is shared then say
+   "Brightwater Energy Team Social, powered by Padel Loop", with the logo.
+
+### Checks, run at the end
+- **Type-check** (`npx tsc --noEmit`): no errors.
+- **Lint** (`npm run lint`): no errors; the same 3 old warnings as before.
+- **Maths** (`npm run test:unit`): 160 of 160 passed (16 new: the 0.25
+  weight, the all-four rule, walkovers, removed players, logo checks).
+- **Database** (`npm run test:sql`): all passed, including 21 new checks for
+  competitive formats, 12 for removals and 9 for company nights, each with
+  its undo, run twice to prove they're safe to repeat.
+- **Screens** (`npm run test:screens`): 67 of 67 passed (8 new).
+- **Pictures:** 21 phone-size screenshots in `docs/screenshots/2026-12-07/`,
+  checked by eye, light and dark. To take them again:
+  `node tests/e2e/build.mjs`, then
+  `node tests/e2e/phone-shots-2026-12-07.mjs docs/screenshots/2026-12-07`.
+
+### Worth doing later (not built)
+- Edit a night's company name or logo after creating it.
+- Company branding on tournaments.
+- A message when a court you were confirming becomes disputed (today it just
+  leaves your "Confirm Your Scores" list).
+- Re-adding a removed player to a league or ladder.
+
 ## Go-live: backup verified
 
 Checked 6 December 2026, read-only, by comparing the files on disk. Nothing was
@@ -108,14 +186,11 @@ The go-live was paused as you asked.
 `docs/screenshots/2026-12-06-formats/`.
 
 ### Half-done or not built
-- **Competitive social nights and tournaments:** shown but switched off.
-  Results there don't change levels (one person enters scores, and guests can
-  play). See DECISIONS.md.
+- **Competitive social nights and tournaments:** built on 7 December (see
+  the section at the top).
 - **Not built yet:**
-  - removing someone from a league or ladder once it has started;
   - swapping league partners;
-  - the company's name on a corporate results card (for now, name the night
-    after the company, e.g. "Acme Americano").
+  - changing a night's company name or logo after it's created.
 - **Founders' subdomain** (founders.padelloop.ie): not set up, on purpose. It
   works at `/founders` (steps for the subdomain are below).
 - **Sentry errors on the dashboard** show "not connected" until three settings
@@ -126,8 +201,8 @@ The go-live was paused as you asked.
 
 ### Database changes, in the order to apply them
 
-All waiting, none applied. First the two from last night, then the five new
-ones:
+All waiting, none applied. First the two from last night, then the five from
+6 December afternoon, then the three from 7 December:
 
 | # | File (in `supabase/migrations/`) | Undo file (in `supabase/undo/`) |
 |---|---|---|
@@ -138,9 +213,12 @@ ones:
 | 5 | `20261206140000_corporate_enquiries.sql` | `20261206140000_corporate_enquiries.undo.sql` |
 | 6 | `20261206150000_founders_area.sql` | `20261206150000_founders_area.undo.sql` |
 | 7 | `20261206160000_tournaments.sql` | `20261206160000_tournaments.undo.sql` |
+| 8 | `20261207100000_competitive_formats.sql` | `20261207100000_competitive_formats.undo.sql` |
+| 9 | `20261207110000_league_ladder_removals.sql` | `20261207110000_league_ladder_removals.undo.sql` |
+| 10 | `20261207120000_corporate_events.sql` | `20261207120000_corporate_events.undo.sql` |
 
 Each one checks that the one before it has run. If not, it stops with
-**"STOPPED, nothing changed"**. Undo goes in reverse order (7 first). The undo
+**"STOPPED, nothing changed"**. Undo goes in reverse order (10 first). The undo
 files for 3 to 7 delete the new tables and anything in them.
 
 ### Go-live together: exactly what we'll do
@@ -154,20 +232,24 @@ run something yourself.
    three files and `data.sql` isn't tiny. Don't go on without it.
 2. **Apply 1 and 2** (levels, then venues), exactly as in "Applying the two
    database changes" further down, including their checks.
-3. **Apply 3 to 7, one at a time, in order.** For each one: Supabase → SQL
+3. **Apply 3 to 10, one at a time, in order.** For each one: Supabase → SQL
    Editor → New query → paste the whole file → Run. You should see "Success.
    No rows returned". If you see "STOPPED", stop and send the message to
    Claude.
-4. **Check all five worked** (one query):
+4. **Check they all worked** (one query):
    ```sql
    select to_regclass('public.events') as events,
           to_regclass('public.leagues') as leagues,
           to_regclass('public.ladders') as ladders,
           to_regclass('public.corporate_enquiries') as enquiries,
           to_regclass('public.founder_access') as founders,
-          to_regclass('public.tournaments') as tournaments;
+          to_regclass('public.tournaments') as tournaments,
+          to_regclass('public.event_score_entries') as competitive,
+          (select count(*) from information_schema.columns
+            where table_name = 'league_fixtures' and column_name = 'status') as removals,
+          (select count(*) from storage.buckets where id = 'event-logos') as logos;
    ```
-   Every column should show a name, none should be empty (NULL).
+   Every column should show a name or a 1; none should be empty (NULL) or 0.
 5. **Give the three founders access.** Put each person's sign-in email in
    place of the capitals, and run each line in the SQL editor. They must have
    signed up to the app first.
@@ -190,15 +272,16 @@ run something yourself.
    - `/leagues` shows New League, New Ladder and New Tournament;
    - `/teams` opens;
    - `/founders` shows the dashboard for you, and "isn't approved" for any
-     other account.
-8. **Move entries 1 to 7** in MIGRATIONS_PENDING.md from Pending to Applied,
+     other account;
+   - `/events/new` shows Friendly/Competitive and a Company section.
+8. **Move entries 1 to 10** in MIGRATIONS_PENDING.md from Pending to Applied,
    with the date.
 
 **If something goes wrong:**
 - **The app looks broken:** roll back the publish in Vercel ("Undoing a
   publish" below). The new tables do no harm to the old app.
-- **Database undo:** run the undo files in reverse order (7, 6, 5, 4, 3, then
-  2 and 1 as described below).
+- **Database undo:** run the undo files in reverse order (10, 9, 8, 7, 6, 5,
+  4, 3, then 2 and 1 as described below).
 - **Anything worse:** restore from the backup in step 1, with Claude's help.
 
 **Optional, any time after:**

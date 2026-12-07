@@ -78,6 +78,40 @@ in-memory Postgres (`npm run test:sql`). Steps are in `PROGRESS.md` under
 Undo in reverse order (7 first). The undo files for 3 to 7 delete the new
 tables and anything in them, so take a backup first if they've been used.
 
+Written 7 December 2026 (overnight) on the same branch. Run straight after 7,
+in this order, in the same sitting. Each checks the one before it and STOPS,
+changing nothing, if not. None removes an existing table, column or row.
+Each is tested with its undo in an in-memory Postgres (`npm run test:sql`).
+Steps are in `PROGRESS.md` under "Go-live together".
+
+8. `20261207100000_competitive_formats.sql`: competitive social nights and
+   tournaments. Adds Friendly/Competitive to tournaments (social nights
+   already had the column), `level_state` on each match, the
+   `event_score_entries` and `tournament_score_entries` tables (each
+   player's entry), `profiles.level_short_matches`, and the functions that
+   record an entry, confirm a score and move levels (`apply_format_level`,
+   `event_confirm_score`, `tournament_confirm_score`). Replaces
+   `enter_event_score`, `tournament_score`, `set_starting_level` and
+   `protect_profile_columns` with versions that do the same plus this.
+   Every existing night and tournament stays Friendly. Needs 7. Undo:
+   `supabase/undo/20261207100000_competitive_formats.undo.sql` (sets
+   everything back to Friendly; level changes already made stay).
+9. `20261207110000_league_ladder_removals.sql`: removing a player from a
+   league or ladder. Adds removed/reason columns to `league_entrants` and
+   `ladder_rungs`, a status (scheduled, cancelled, walkover) to
+   `league_fixtures`, "cancelled" to ladder challenges, and the functions
+   `league_remove_player` and `ladder_remove_player`. Replaces
+   `league_results`, `my_rung` and `ladder_tidy` so removed players and
+   closed fixtures are left out. Needs 8. Undo:
+   `supabase/undo/20261207110000_league_ladder_removals.undo.sql` (removed
+   players come back at the bottom of ladders; closed fixtures reopen).
+10. `20261207120000_corporate_events.sql`: company nights. Adds
+    `is_corporate`, `company_name` and `company_logo_path` to `events`, and
+    a public storage bucket `event-logos` (PNG, JPEG or WebP, 5 MB) where
+    each organiser can only use their own folder. Needs 9. Undo:
+    `supabase/undo/20261207120000_corporate_events.undo.sql` (makes the
+    bucket private; deleting it is one step by hand, explained in the file).
+
 ## Applied
 
 ### 29 November 2026 (run by the owner in the SQL editor, each confirmed on live by Claude)
