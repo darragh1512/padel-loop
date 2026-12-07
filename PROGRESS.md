@@ -1,6 +1,85 @@
 # Progress
 
-## 7 December: three modes and animations (read first)
+## 7 December (evening): the court wall, the switch, the demo (read first)
+
+Same branch, **`features/2026-12-06-formats`**, on this computer only: **not
+pushed, not merged, not live.** The live database wasn't touched and nothing
+was deleted. Everything was checked against the stand-in database only.
+
+### Look at these first (in `docs/screenshots/2026-12-07b/`)
+1. **The switch, both states** (you asked to review this tonight):
+   - Home: `01-home-social-light.png` and `02-home-competitive-light.png`
+     (and the `-dark` versions: dark mode is "the night board").
+   - Discover: `03-discover-social-light.png` and
+     `04-discover-competitive-light.png` (and `-dark`).
+   - The `-full` versions show the whole scrolling page, including the
+     quieter **"Also on"** section at the bottom.
+2. **The stub tearing off into My tickets:** `16-ticket-tear-strip.png`
+   (frames left to right: before, the rip, the flight, the count going from
+   2 to 3, the FULL stamp).
+3. **Social on the other screens:** a friendly game (`05`), the live night
+   (`09`, and `09-…-full`), the results poster (`10`), a competitive night's
+   "Levels count" badge (`11`), a friendly ladder (`13`), the new
+   Friendly / Competitive choice for leagues (`14`).
+4. **The 48-hour rule:** `07-game-confirm-by` ("Confirm by …") and
+   `08-game-too-late` ("Not confirmed in time").
+5. **Share pictures** (what WhatsApp shows for a link): `17`, `18`, `19`.
+
+Every picture is there in light and dark. My choices, and the animation
+review table, are at the top of **DECISIONS.md**.
+
+### What's new, in plain English
+- **Social is the Court Wall everywhere:** the screen is a painted court
+  seen from above, games and nights are tickets taped to it (smaller, about
+  three to a screen, as you asked), with stamps (FULL, LAST SPOT, TONIGHT,
+  RESULT IN, CONFIRMED) and a tape running along the top built from real
+  games. The bottom bar is the same bar as everywhere else, just recoloured.
+- **The Social | Competitive switch** on Home and Discover. Social shows
+  friendly games and social nights first; Competitive shows competitive
+  games, tournaments and your leagues and ladders first, under the
+  floodlights. The other world is still further down, under "Also on". The
+  phone remembers each player's choice; new players start on Social.
+  Profile, settings, chat and the create screens are unchanged.
+- **Movement:** tickets land on the board; joining tears your stub off and
+  sends it into My tickets; stamps thump down; switching world is one move.
+  All under a second, never in the way of a tap, off with Reduce Motion.
+- **Small fixes:** leagues and ladders now have their own Friendly /
+  Competitive setting; a competitive social night stays Social with a badge;
+  scores can only be entered or confirmed for **48 hours** after a match;
+  the company name and logo are on a company night's results card and share
+  picture (checked: `19`, and the screen tests).
+
+### Two database changes are waiting for you (not applied)
+They're files only, tested on the in-memory database, listed in
+**MIGRATIONS_PENDING.md** as items **11** and **12**, with their run order
+and undo files. The app works fine before they're applied (every league and
+ladder just reads as Competitive, and the 48-hour rule is shown by the app
+but not yet enforced by the database).
+- **11:** `20261207130000_league_ladder_play_type.sql`: the Friendly /
+  Competitive setting for leagues and ladders.
+- **12:** `20261207140000_confirm_window.sql`: the 48-hour rule.
+
+### The demo for Jonny
+`npm run demo` in the project folder, then follow **DEMO.md** (ten steps,
+about five minutes, every tap written out; I ran all ten steps by script to
+check them). It prints an address for a phone on the same Wi-Fi. It uses
+the stand-in database with made-up players and the 24 real venues, so
+nothing touches the live app. Note: office or café Wi-Fi often blocks phones
+from reaching a laptop; home Wi-Fi or your phone's hotspot works.
+
+### Also worth knowing
+- **One font file was added:** Archivo Black (`src/app/landing/fonts/`), an
+  open-licence Google font, for the Social headlines.
+- **The three design mockups (A, B, C) are kept** in
+  `design-lab/social-directions/`, with the comparison pictures in
+  `docs/screenshots/2026-12-07b/directions/`. Nothing was deleted.
+- **Checks, all passing:** type check, lint (no new warnings), 175 unit
+  tests, every database test (including 16 new ones for the 48-hour rule),
+  and the screen tests (now 78, including 5 new ones: the switch and its
+  memory, joining from a ticket, the 48-hour rule both ways, a friendly
+  league being Social; two older tests were updated for the switch).
+
+## 7 December: three modes and animations
 
 On the same branch, **`features/2026-12-06-formats`**, on this computer only:
 **not pushed, not merged, not live, no database change.** The live database

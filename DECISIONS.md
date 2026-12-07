@@ -3,6 +3,105 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## The court wall, the Social | Competitive switch, the demo: 7 December 2026 (evening)
+
+Same branch. You picked **B, the Court Wall**, and asked me to carry on while
+you were at work. These are the calls I made along the way.
+
+### The look
+- **Tickets made smaller, as you asked:** about 140 points tall, so three fit
+  on a phone. The court drawing stays big enough to count the open spots
+  (filled dots are players, rings are open spots), and the time, venue and
+  spots are the biggest things on the ticket.
+- **The tab bar is the same bar, recoloured only.** Same layout, icons,
+  positions and behaviour as Everyday; in Social it's papel with tinta icons
+  and a naranja selected tab, and at night it's dark card stock.
+- **Dark mode is "the night board":** the same wall after dark (deep navy
+  court, card-stock tickets), not a separate design.
+- **Two colours darkened for readability.** The orange used for small text
+  on paper is now `#A9330A` (it was `#C93E0F`, which measured 4.2:1 on the
+  paper, under the 4.5:1 rule), and the paler text on the court wall is a
+  little more solid. The bright naranja stays on stubs and buttons.
+- **The tape stops when tapped.** Anything that keeps moving must be possible
+  to pause (an accessibility rule), so a tap stops it and another restarts
+  it. With Reduce Motion it never moves.
+- **Share pictures use the bundled font, in capitals.** The picture maker
+  can only read `.ttf` font files, and the app ships Archivo Black and Space
+  Mono as `.woff2`. Adding the `.ttf` versions means downloading them, which
+  I didn't do without asking. The pictures still use only the five Social
+  colours and the ticket shape. Say the word and I'll add the fonts.
+- **Archivo Black was added** to `src/app/landing/fonts/` (an open-licence
+  font from Google Fonts, served from your own site like the others).
+
+### Which screens are Social
+- **Friendly games' own pages are now Social** (they were Everyday): a
+  friendly game is a ticket in the list, so its page carries the ticket strip
+  (ticket number, ADMIT 4, the stamp) under its court. Competitive games are
+  unchanged.
+- **A competitive social night stays Social,** with a small "Levels count"
+  Floodlit badge, as the brief said.
+- **Tournaments stay Competitive.** They're knock-outs with levels moving;
+  there's no friendly tournament yet.
+- **Leagues and ladders now have their own Friendly / Competitive setting**
+  (a choice on the create screen, with a sentence explaining it). A friendly
+  one is Social, a competitive one is floodlit. Existing leagues and ladders
+  count as **Competitive** (that's how they looked before), and until the
+  database change is applied every one reads as Competitive.
+
+### The switch
+- **It sits under the large title** on Home and Discover, full width, so it
+  reads as "which world am I in" rather than a filter.
+- **The choice is kept on the phone,** per player (so two people sharing an
+  iPad each keep their own). It isn't saved to the account, so a new phone
+  starts on Social again. Saving it to the account would need a database
+  change; I kept this one simple.
+- **In Competitive, Home and Discover show only the player's own leagues and
+  ladders,** not everybody's: there's no public list of leagues yet, and
+  showing strangers' leagues you can't join would be noise.
+- **"Also on"** is the other world, further down and quieter: on Home the
+  first few; on Discover the first four with "Show N more".
+- **The tickets slap onto the board once per visit, and when switching into
+  Social**, not every time a list changes (say after a filter): an arrival
+  moment that repeats stops meaning anything.
+- **The switch is the one transition:** the old screen fades out (0.2 s) as
+  the new one comes in; into Competitive the lamps strike and the beams sweep
+  down, into Social the tickets slap back up. Under a second, never blocks a
+  tap, and a plain 0.2 s fade with Reduce Motion.
+
+### The 48-hour rule
+- **Enforced by the database, for players only.** Once 48 hours have passed
+  since the match ended, a player can't enter or confirm a score (in a game,
+  on a social night's court, or in a tournament). You can still fix a result
+  yourself in the SQL editor, since the rule only applies to signed-in
+  players. Until the change is applied, the app already hides the buttons and
+  shows the "Not confirmed in time" note.
+- **When "the match" was:** for a game, its start plus its length; for a
+  social night's court, when that round was drawn; for a tournament match,
+  the later of the tournament's start and when that match was set up.
+
+### The demo
+- **It runs `next dev` (development mode) on your laptop,** so a phone on the
+  same Wi-Fi can open it. That's slightly slower on each screen's first
+  opening than the real app; opening each screen once beforehand fixes it.
+- **The demo login only exists in the stand-in database**
+  (`demo@padelloop.test`), never in the live one.
+
+### The animation review (Emil Kowalski's rules)
+I reviewed every new movement against his rules and changed four things:
+
+| Before | After | Why |
+| --- | --- | --- |
+| The stub flew to My tickets and vanished on arrival, fading out gradually the whole way | It stays solid until the last 15% of the flight, then sinks into the pill | It should land somewhere; fading the whole way made it look like it was disappearing, not going into your tickets |
+| My tickets count bumped to 125% | It bumps to 115% | A count going up is feedback, not a celebration; 125% pulled the eye away from the ticket you'd just joined |
+| My tickets pill snapped down when pressed, and snapped back | Pressing it moves it in 0.12 s with the same ease-out curve as everything else | Buttons should feel like they heard you, not jump |
+| Tickets slapped on again whenever the list re-drew (a filter, new data) | They slap on only the first time the board appears in a visit, and after switching into Social | An arrival that replays on every change becomes noise and makes the list feel jumpy |
+
+Checked and kept: every movement is under a second (the tear is 0.64 s, the
+slap 0.26 s per ticket with at most six, the stamp 0.3 s, the switch under
+0.9 s); all use only position, size and fade (the cheap, smooth kind); none
+blocks a tap; the stamps and tear play once per thing; Reduce Motion turns
+every one into a short fade or nothing, and stops the tape.
+
 ## Three modes and animations, 7 December 2026
 
 Same branch, `features/2026-12-06-formats`. No questions asked; these are the

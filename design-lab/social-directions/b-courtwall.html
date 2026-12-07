@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Social direction B: The Court Wall</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* B. THE COURT WALL
+   The peña's blue-painted club wall (the reference's own ground), court lines
+   painted across it. Each game is a gig-style ticket taped up: a naranja stub
+   down the left with the number printed sideways, a papel body with the
+   court big enough to read who's in. Masking tape, not pins. */
+.phone {
+  background:
+    var(--grain),
+    radial-gradient(rgb(243 233 210 / .09) 1px, transparent 1.3px) 0 0 / 12px 12px,
+    linear-gradient(174deg, var(--pista) 0%, var(--pista-d) 100%);
+  color: var(--papel);
+}
+.paint { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.status { color: var(--papel); }
+.top { position: relative; z-index: 2; padding: 2px 22px 0; }
+.top .kick { display: flex; justify-content: space-between; align-items: center; font: 700 11px "Space Mono", monospace; letter-spacing: .2em; }
+.top .kick .mine { display: inline-flex; align-items: center; gap: 6px; background: var(--lima); color: var(--tinta); border: 2px solid var(--tinta); border-radius: 99px; padding: 5px 10px; box-shadow: 3px 3px 0 var(--tinta); letter-spacing: .08em; }
+.top .kick .mine b { font-weight: 700; background: var(--tinta); color: var(--lima); border-radius: 99px; padding: 0 6px; }
+.top h1 { font-size: 44px; line-height: .9; margin-top: 12px; color: var(--papel); }
+
+.tape { position: relative; z-index: 2; margin: 16px -12px 4px; background: var(--naranja); color: var(--tinta); padding: 8px 0; overflow: hidden; transform: rotate(1deg); border-block: 2px solid var(--tinta); }
+.tape .tape-run b { color: var(--papel); }
+.tape .tape-run { transform: translateX(-12px); }
+
+.list { position: relative; z-index: 1; padding: 22px 22px 120px; display: flex; flex-direction: column; gap: 26px; }
+
+/* ── the ticket ── */
+.tk { position: relative; display: flex; color: var(--tinta); filter: drop-shadow(5px 5px 0 var(--tinta)); }
+.tk .stub {
+  width: 64px; flex: none; background: var(--naranja); color: var(--tinta); position: relative;
+  border-radius: 5px 0 0 5px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0;
+  -webkit-mask: radial-gradient(circle 8px at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.tk .stub .no { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 22px "Space Mono", monospace; letter-spacing: .02em; }
+.tk .stub .admit { font: 700 9px "Space Mono", monospace; letter-spacing: .14em; text-align: center; line-height: 1.25; }
+.tk .stub .admit b { display: block; font-size: 22px; letter-spacing: -.03em; }
+.tk .body {
+  flex: 1; min-width: 0; background: var(--papel); position: relative; border-radius: 0 5px 5px 0; padding: 0 14px 12px 16px;
+  -webkit-mask: radial-gradient(circle 8px at 0 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+.tk .body::before { /* the tear: punched holes */ content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; background: radial-gradient(circle 2px, var(--pista-d) 95%, transparent) 0 0 / 4px 9px repeat-y; }
+.tk .body::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .25; mix-blend-mode: multiply; pointer-events: none; }
+.band { margin: 0 -14px 0 -16px; padding: 7px 14px 6px 16px; background: var(--tinta); color: var(--papel); display: flex; justify-content: space-between; font: 700 11px "Space Mono", monospace; letter-spacing: .14em; }
+.band .t { color: var(--lima); }
+.headrow { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-top: 10px; }
+.venue { font-family: "Archivo Black", sans-serif; text-transform: uppercase; font-size: 19px; line-height: 1; }
+.night .venue { font-size: 23px; }
+.sub { font: 700 10.5px "Space Mono", monospace; letter-spacing: .06em; margin-top: 5px; }
+.price { font: 700 20px "Space Mono", monospace; letter-spacing: -.04em; white-space: nowrap; }
+.courtrow { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+.court { border-radius: 5px; outline: 2px solid var(--tinta); flex: none; }
+.who { font: 700 10.5px "Space Mono", monospace; line-height: 1.55; letter-spacing: .04em; }
+.who .open { color: var(--naranja-d); display: inline-block; border: 1.5px dashed var(--naranja-d); border-radius: 99px; padding: 1px 8px; margin-top: 5px; }
+.bcrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-height: 30px; }
+.bcrow .bc { flex: 1; height: 14px; color: var(--tinta); opacity: .85; }
+
+/* masking tape */
+.mt { position: absolute; z-index: 3; width: 58px; height: 20px; background: rgb(243 233 210 / .72); border-inline: 1px dashed rgb(25 20 7 / .15); box-shadow: 0 1px 0 rgb(25 20 7 / .15); }
+.mt.l { left: -14px; top: -7px; transform: rotate(-32deg); }
+.mt.r { right: -16px; top: -4px; transform: rotate(28deg); }
+.mt.b { right: 30px; bottom: -10px; transform: rotate(-6deg); }
+
+.sect { position: relative; z-index: 2; font: 700 11px "Space Mono", monospace; letter-spacing: .2em; color: var(--papel); margin: 4px 0 -10px; display: flex; gap: 10px; align-items: center; }
+.sect::after { content: ""; flex: 1; height: 2px; background: rgb(243 233 210 / .45); }
+.tk.past .stub { background: var(--lima); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <svg class="paint" viewBox="0 0 402 874" preserveAspectRatio="none" aria-hidden="true">
+    <g stroke="rgb(243 233 210 / .16)" stroke-width="4" fill="none">
+      <line x1="0" y1="256" x2="402" y2="236"/><line x1="196" y1="0" x2="206" y2="874"/><line x1="0" y1="690" x2="402" y2="712"/>
+    </g>
+  </svg>
+  <div class="status"><span>9:41</span><i></i></div>
+  <div class="top">
+    <div class="kick"><span>SOCIAL · DUBLIN</span><span class="mine">MY TICKETS <b>2</b></span></div>
+    <h1 class="head">Game on<br>tonight?</h1>
+  </div>
+  <div class="tape" aria-hidden="true"></div>
+  <div class="list" id="list"></div>
+  <nav class="tabs"><span class="on"><b></b>Home</span><span><b></b>Discover</span><span><b></b>Chats</span><span><b></b>You</span></nav>
+</div>
+<script src="shared.js"></script>
+<script>
+document.body.insertAdjacentHTML("afterbegin", inkFilter);
+document.querySelector(".tape").innerHTML = tapeHtml();
+const tapes = ["l r", "r b", "l", "r", "l b"];
+const inkOf = (w) => w === "TONIGHT" || w === "CONFIRMED" ? " ink-pista" : w === "RESULT IN" ? " ink-tinta" : "";
+const stampOn = (g, rot) => `<span class="stamp inline${inkOf(g.stamp)}" style="transform:rotate(${rot}deg);font-size:${g.stamp === "FULL" ? 21 : 13}px">${g.stamp}</span>`;
+const list = document.getElementById("list");
+GAMES.forEach((g, i) => {
+  if (i === 4) list.insertAdjacentHTML("beforeend", `<div class="sect">PLAYED THIS WEEK</div>`);
+  const night = !Array.isArray(g.taken);
+    const names = night ? `${g.taken} of ${g.max} in` : g.taken.join(" · ");
+  list.insertAdjacentHTML("beforeend", `
+  <a class="tk${night ? " night" : ""}${g.past ? " past" : ""}" style="transform:rotate(${tilt(g.no, 1.4)}deg)">
+    ${tapes[i].split(" ").map((t) => `<span class="mt ${t}"></span>`).join("")}
+    <div class="stub"><span class="admit">ADMIT<b>${g.max}</b></span><span class="no">Nº ${g.no}</span></div>
+    <div class="body">
+      <div class="band"><span class="t">${g.day} ${g.time}</span><span>${g.date}</span></div>
+      <div class="headrow">
+        <div><div class="venue">${night ? g.night : g.venue}</div><div class="sub">${night ? g.venue.toUpperCase() + " · " : ""}LVL ${g.level.replace("All levels", "ALL")}</div></div>
+        <div class="price">${g.price}</div>
+      </div>
+      <div class="courtrow">
+        ${courtSvg(g, 112)}
+        <div class="who">${names}<br>${g.past ? "3–6 · 6–4" : g.stamp === "FULL" ? "WAITLIST OPEN" : `${spotsText(g).toUpperCase()}<br><span class="open">+ YOU?</span>`}</div>
+      </div>
+      <div class="bcrow">${barcode(g.no + "x", g.stamp ? 30 : 60)}${g.stamp ? stampOn(g, tilt(g.no, 7) - 3) : ""}</div>
+    </div>
+  </a>`);
+});
+</script>
+</body>
+</html>

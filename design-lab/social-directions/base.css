@@ -1,0 +1,58 @@
+/* Shared by the three Social directions (design exploration only, never served).
+   Peña palette only: papel, lima, tinta, naranja, pista. Any other tone is a
+   mix or alpha of those. Archivo Black for headlines, Space Mono for numbers. */
+@font-face { font-family: "Archivo Black"; src: url("../../src/app/landing/fonts/archivo-black-latin.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Space Mono"; font-weight: 400; src: url("../../src/app/landing/fonts/space-mono-400-latin.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url("../../src/app/landing/fonts/space-mono-700-latin.woff2") format("woff2"); font-display: block; }
+
+:root {
+  --papel: #F3E9D2;
+  --lima: #D8E24A;
+  --tinta: #191407;
+  --naranja: #FF5A1F;
+  --naranja-d: #C93E0F;
+  --pista: #1C5BBF;
+  --pista-d: #14459A;
+  --riso: 4px 4px 0 var(--tinta);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .08 0 0 0 0 .03 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: #888; }
+body { font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: var(--tinta); -webkit-font-smoothing: antialiased; }
+.phone { width: 402px; height: 874px; position: relative; overflow: hidden; }
+.mono { font-family: "Space Mono", ui-monospace, monospace; }
+.head { font-family: "Archivo Black", "Arial Black", sans-serif; text-transform: uppercase; letter-spacing: -0.01em; }
+
+/* iPhone status bar */
+.status { height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 14px 32px 0 40px; font-weight: 600; font-size: 17px; position: relative; z-index: 3; }
+.status i { display: inline-block; width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; position: relative; opacity: .9; }
+.status i::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; background: currentColor; border-radius: 1.5px; }
+
+/* the iPhone tab bar, Peña paper */
+.tabs { color: var(--tinta); position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 18px 0; display: flex; justify-content: space-around; z-index: 5;
+  background: var(--papel); border-top: 2.5px solid var(--tinta); }
+.tabs span { font-family: "Space Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
+.tabs span b { width: 24px; height: 24px; border: 2.5px solid currentColor; border-radius: 7px; }
+.tabs span.on { color: var(--naranja-d); }
+.tabs::after { content: ""; position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--tinta); }
+
+/* marquee tape */
+.tape-run { display: flex; gap: 28px; width: max-content; white-space: nowrap; font-family: "Space Mono", monospace; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.tape-run b { color: var(--lima); font-weight: 700; }
+
+/* the court, from above */
+.court { display: block; }
+
+/* rubber stamp: double rule, inky edge via an SVG roughen filter */
+.stamp { position: absolute; z-index: 4; pointer-events: none; font-family: "Archivo Black", sans-serif; text-transform: uppercase; color: var(--naranja-d);
+  border: 3px solid currentColor; outline: 1.5px solid currentColor; outline-offset: 2px; border-radius: 6px; padding: 3px 9px 2px; line-height: 1;
+  filter: url(#ink); opacity: .94; white-space: nowrap; }
+.stamp.inline { position: relative; display: inline-block; align-self: center; justify-self: center; }
+.stamp.ink-tinta { color: var(--tinta); }
+.stamp.ink-pista { color: var(--pista); }
+
+/* Live view (?live): scrolls like the app, tab bar pinned to the bottom. */
+html.live, html.live body { background: #2b2b2b; }
+html.live .phone { height: auto; min-height: 100dvh; margin: 0 auto; overflow: visible; }
+html.live .tabs { position: fixed; width: 402px; left: 50%; margin-left: -201px; }

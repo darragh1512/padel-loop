@@ -50,12 +50,76 @@ face per mode use `.ios-num` (`--font-num`).
 - **Competitive:** a game marked Competitive (`/games/<id>`), a tournament
   (`/tournaments/<id>`), a league (`/leagues/<id>`) and a ladder
   (`/ladders/<id>`).
-- **Everyday:** every other screen, including Home, Discover, Chats, Profile,
-  friendly games, and every create screen.
+- **Everyday:** every other screen, including Chats, Profile, settings and
+  every create screen. (Since the evening of 7 December, Home and Discover
+  follow the player's Social | Competitive switch, and friendly games' pages
+  are Social: see below.)
 
 Source references (reference copies only, never served):
 `design-lab/reference/pena/` and `design-lab/reference/floodlit/`, recovered
 from git history.
+
+### Social: the court wall (redone 7 December 2026, evening)
+
+The owner picked direction B of three (mockups kept in
+`design-lab/social-directions/`). Social is now **two layers**, in
+`src/app/social.css` (it replaces the old Social block in modes.css):
+
+- **The wall:** the page itself is a painted court seen from above: pista
+  `#1C5BBF` with worn papel court lines, grain and a halftone dot. Text on it
+  is papel. At night (dark mode) the wall is `#1A3051`, a floodlit-less court
+  after dark, and the paper is card stock `#2B2418` with papel ink.
+- **The paper:** cards, lists, sheets, the tab bar, chips and the search
+  field are papel `#F3E9D2` with tinta ink, a 2 px tinta edge and a hard riso
+  shadow (4 px, no blur). The paper re-points the same `--ios-*` tokens, so
+  every existing component works on it unchanged.
+- **Type:** Archivo Black for headlines and venue names (capitals), Space Mono
+  for numbers, dates and small labels. No italics anywhere.
+- **Palette, and nothing else:** papel, lima `#D8E24A`, tinta `#191407`,
+  naranja `#FF5A1F` (text uses `#C93E0F` on paper for contrast), pista.
+
+**The ticket** (`components/social/Ticket.tsx`): a game or a night in a list
+is a ticket taped to the wall. Stub on the left (naranja for games, lima for
+nights): ADMIT n and the ticket number (Nº + the game's id) printed sideways,
+punched holes along the tear. Body: a tinta band with the day and time
+(TONIGHT 19:30) and the date; the venue in Archivo Black; the area, level and
+price; the mini court with real taken and open spots; a foot with the spots
+left, at most one stamp, and Join. About 140 points tall, so three fit on a
+phone. Tilts between −0.9° and 1° (never more than 1.2°), masking tape on
+some corners. A friendly game's own page carries the ticket strip under its
+court instead.
+
+**Stamps** (`RubberStamp.tsx`): FULL, LAST SPOT, TONIGHT, LIVE, RESULT IN,
+CONFIRMED. Double rule, inky rough edge. They sit in the foot or beside a
+heading, never over words.
+
+**The tape:** a marquee strip at the top of Social Home, built only from real
+games and nights (`tapeItems` in `lib/world.ts`); no games, no tape.
+
+**My tickets:** the lima pill beside "Friendly Games": your upcoming games;
+joining sends your stub into it.
+
+**Share pictures** (`app/og-ticket.tsx`): a friendly game's and a night's link
+previews are the same ticket on the wall. (They use the bundled font in
+capitals: the picture maker can't read the app's poster font file.)
+
+### Social | Competitive: the switch on Home and Discover
+
+A two-part switch under the large title on Home and Discover
+(`components/world/World.tsx`). **Social** lists friendly games (as tickets)
+and social nights first; **Competitive** lists competitive games,
+tournaments and the player's own leagues and ladders first, floodlit. The
+other world follows in a quieter **"Also on"** section. Each player's last
+choice is kept on the phone; new players start on Social. Profile, settings,
+chat and the create screens stay Everyday.
+
+Which world things belong to (`worldOf` in `lib/world.ts`): a game by its
+Friendly/Competitive setting; a social night is always Social (a competitive
+one carries a small **Floodlit badge**, "Levels count"); a tournament is
+Competitive; a league or ladder by its own Friendly/Competitive setting
+(database change 20261207130000; Competitive until it's applied). So
+**friendly games' own pages are now Social**, not Everyday, and friendly
+leagues and ladders are Social.
 
 ## Motion for the modes (added 7 December 2026)
 
@@ -74,6 +138,12 @@ on every overlay), and off with Reduce Motion (a short fade at most). Curves:
 | Promoted from the waiting list (once) | a note rises in above the bar and the player's spot rings | 400 ms |
 | Switch into Competitive (once a session) | floodlights strike across the screen, then fade | 850 ms |
 | Loading, pull to refresh, empty lists | the rally: two faceless players over a mini court | loops while loading (only after 300 ms); empty lists play two rallies then rest |
+
+| Tickets land on the board (Social) | each ticket slaps on: from slightly big, straight, to its tilt; 45 ms apart, six at most | 260 ms; only when the board first appears in a visit and when switching into Social, never on filter changes |
+| Joining from a ticket | the stub rips down and off, flies to My tickets shrinking, and sinks into it; the count bumps | 640 ms in all; the join itself happens on the tap |
+| A game fills, a result comes in or is confirmed | the rubber stamp thumps down (FULL, RESULT IN, CONFIRMED) | 300 ms, once per thing per phone |
+| The tape | the marquee runs, slowly | constant, linear; still with Reduce Motion |
+| Switching world | the old screen fades out (200 ms) as the new one comes in: into Competitive the lamps strike (520 ms) and the beams sweep down; into Social the tickets slap back up | under a second; Reduce Motion: a 200 ms crossfade |
 
 Nothing animates on arrival unless it's one of those moments seen for the first
 time on this phone; a page you come back to is still.
