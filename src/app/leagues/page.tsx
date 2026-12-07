@@ -61,8 +61,8 @@ export default function LeaguesPage() {
           </div>
           {empty && (
             <MessageCard
-              title="Nothing Yet"
-              body="A league runs over a few weeks and keeps its own table from your confirmed matches. A ladder lets you climb by challenging people above you."
+              title="No Leagues or Ladders Yet"
+              body="A league runs over a few weeks and keeps its own table from your confirmed matches. A ladder lets you climb by challenging people above you. Start one with the buttons above, or open a link a friend sends you to join theirs."
             />
           )}
           {data && data.leagues.length > 0 && (

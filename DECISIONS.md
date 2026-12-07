@@ -3,6 +3,48 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## Phone check, first-time screens, speed, team page, founders: 7 December 2026 (late)
+
+Same branch. You asked for six jobs in order while you were out.
+
+### Phone check
+- **Small things to tap were made bigger by an invisible tap area, not by
+  making them look bigger.** The Court Wall look stays exactly as approved;
+  only the area that answers a finger grew to 44 points. This covers the
+  Social | Competitive switch, the steppers, "See All" links, pins, chat
+  pictures, the search box and the landing page's dots and footer links.
+- **The sign-up "I agree" box:** its words now tick the box too, so the whole
+  line is the tap area.
+- **Dark Social Home:** the bell and + in the top corner were dark on dark.
+  They're now the same cream as the title.
+- **Not changed:** the 7 "cut-off" items the check found are hidden labels
+  for screen readers, which are meant to be invisible.
+
+### Team page (/teams)
+- **Every price says "TBC"** in its own line on each package. To set one,
+  change `price: "TBC"` in `src/app/teams/page.tsx` (there's a note there).
+- **Enquiries are an email to hello@padelloop.ie**, with the questions laid
+  out (company, numbers, dates). That mailbox may not exist yet: it needs to
+  before you send the page to anyone (GO-LIVE-1.md covers email). Change the
+  address at `ENQUIRY_EMAIL` in the same file if you'd rather use another.
+- **The old enquiry form is off the page but not deleted.** It saved to a
+  database table that isn't switched on live yet. The file
+  (`enquiry-form.tsx`) and the database change are kept, in case you want the
+  form back later; nothing on the page sends anything to any service.
+
+### Founders dashboard (/founders)
+- **New "At a Glance" row at the top:** players, games this week, growth
+  (sign-ups last full week against the week before) and the busiest venue.
+  Everything else is unchanged underneath.
+- **DEMO numbers only on this computer.** They show only when all three hold:
+  the app was built by a local script with the demo setting (`npm run demo`
+  does this), it's opened from this computer or your home Wi-Fi, and it isn't
+  a Vercel build (a Vercel build with the setting stops with an error). The
+  page then says DEMO in the title and in a yellow band. The numbers are made
+  up in the browser and never written anywhere; ticking an enquiry as
+  "contacted" in the demo changes the screen only.
+- A screen test checks a normal build never shows DEMO, even on this computer.
+
 ## The court wall, the Social | Competitive switch, the demo: 7 December 2026 (evening)
 
 Same branch. You picked **B, the Court Wall**, and asked me to carry on while

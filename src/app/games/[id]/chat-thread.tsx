@@ -248,7 +248,7 @@ export default function ChatThread({
         <div className="ios-msg" data-mine={mine || undefined} data-pending={sendingNow || undefined} data-joined={continues || undefined}>
           {!mine &&
             (lastInBlock ? (
-              <Link href={`/players/${m.user_id}`} aria-label={m.senderName} className="ios-link ios-press" style={{ flex: "none" }}>
+              <Link href={`/players/${m.user_id}`} aria-label={m.senderName} className="ios-link ios-press ios-msg-avatar" style={{ flex: "none" }}>
                 <Monogram name={m.senderName} photoUrl={m.senderAvatarUrl} size={32} />
               </Link>
             ) : (

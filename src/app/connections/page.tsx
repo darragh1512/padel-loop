@@ -155,7 +155,12 @@ export default function ConnectionsPage() {
         ) : (
           <MessageCard
             title="No Connections Yet"
-            body="Search above for someone you’ve played with, then tap Connect on their profile."
+            body="Search above for someone you know, then tap Connect on their profile. Or join a game: everyone you play with shows up here as a suggestion."
+            action={
+              <Link href="/discover" className="ios-pill ios-press">
+                Find a Game
+              </Link>
+            }
           />
         )}
       </PlayerSearch>

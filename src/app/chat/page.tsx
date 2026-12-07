@@ -466,7 +466,7 @@ export default function ChatPage() {
               <Notice title="No Chats Yet" body="Join a game and its group chat appears here." href="/discover" action="Find a Game" />
             ) : (
               <div className="ios-sh ios-sec" style={{ textAlign: "center", padding: 24 }}>
-                Nothing here yet.
+                No chats in this list. Pick All above to see every chat.
               </div>
             )
           ) : (

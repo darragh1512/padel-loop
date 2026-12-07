@@ -1,5 +1,45 @@
 # Progress
 
+## ⚠️ Committed, but the screen tests have NOT been run (7 December 2026, late)
+
+You asked for six jobs while you were out. Here's where they stand.
+**The work so far is committed on the branch `features/2026-12-06-formats`
+(not live, nothing pushed), but the screen tests haven't been run on it.**
+Don't merge this branch until they pass.
+
+**What happened:** the full screen tests were running when the computer got
+down to about 1 GB of free memory (it has 8 GB), so they were stopped. After
+a restart there was still only 0.7 to 1.7 GB free, because the Claude app,
+Edge WebView and Windows services use most of it. That isn't enough to build
+the app and run Chrome safely, so you asked me to commit what's done and
+leave the heavy checks for later.
+
+**Still to do, with nothing else open on the computer:**
+1. The screen tests, in small batches with one browser:
+   `node tests/e2e/build.mjs`, then `ONLY=<a few test names> node tests/e2e/run.mjs`.
+   Jobs 4 and 5 (team page, founders dashboard) have never been tested in
+   the browser.
+2. The speed check (job 3): `node tests/e2e/speed-check.mjs`. It needs Chrome.
+3. The first-time screen pictures (job 2) and the other screenshots.
+4. Emil's animation review, then the final pass (job 6).
+
+| Job | Where it stands |
+| --- | --- |
+| 1. Phone check | Done and committed. Every screen was checked on iPhone SE, iPhone 15 and a mid-range Android, light and dark. Nothing spills off the screen. Small tap targets now have a 44-point tap area, and the dark Social Home bell and + are visible again. Type check, lint and unit tests pass; the screen tests were stopped partway. |
+| 2. First-time screens | Started. The script for a brand-new player's pictures is written but hasn't run yet. Connections, Leagues and filtered Chats now have friendlier empty messages with a clear next step. |
+| 3. Speed | Script written (`tests/e2e/speed-check.mjs`), not run yet, so no before and after times yet. Landing images and fonts are already set up well. |
+| 4. Team page | Built, not yet tested in the browser. Each package has a "TBC" price line and an "Ask About…" button, and the enquiry email to hello@padelloop.ie is laid out with the questions. The form is off the page, but its file is kept. |
+| 5. Founders dashboard | Built, not yet tested in the browser. There's an "At a Glance" row, and the DEMO numbers can only show on this computer. |
+| 6. Final pass | Not started. |
+
+**Pictures to open now:** `docs/screenshots/2026-12-07c/`. Each fix has a
+`phone-before-…` and a `phone-after-…` picture. Start with
+`home-social-iphone-se-dark` (the bell and +).
+
+**For you to decide:** the team page sends enquiries to
+**hello@padelloop.ie**. That mailbox needs to exist before you send the page
+to a company (see DECISIONS.md).
+
 ## Go-live 1 is prepared, but none of it has been done (7 December, late)
 
 - **Read `GO-LIVE-1.md`.** It's the checklist to follow, in order:

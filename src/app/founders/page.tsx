@@ -6,7 +6,7 @@
 // isn't an approved founder, so a curious player who types the address gets
 // nothing. The checks here only decide what to show.
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
@@ -31,9 +31,14 @@ export default function FoundersPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
   const [errors, setErrors] = useState<ErrorsReport | null | undefined>(undefined);
+  // The made-up DEMO numbers (founders-demo.ts): only in a local demo build,
+  // opened from this computer or the home Wi-Fi. Never on the live app.
+  const demo = useRef<typeof import("./founders-demo") | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
 
   const load = useCallback(async (d: number) => {
     setFailed(false);
+    if (demo.current) return setData(demo.current.demoOverview(d));
     try {
       setData(await getOverview(d));
     } catch {
@@ -42,13 +47,25 @@ export default function FoundersPage() {
   }, []);
 
   useEffect(() => {
-    checkAccess().then((a) => {
+    (async () => {
+      if (process.env.NEXT_PUBLIC_FOUNDERS_DEMO === "1") {
+        const m = await import("./founders-demo");
+        if (m.demoAllowedHere()) {
+          demo.current = m;
+          setIsDemo(true);
+          setAccess("yes");
+          setData(m.demoOverview(28));
+          setErrors(m.DEMO_ERRORS);
+          return;
+        }
+      }
+      const a = await checkAccess();
       setAccess(a);
       if (a === "yes") {
         load(28);
         getErrors().then(setErrors);
       }
-    });
+    })();
   }, [load]);
 
   const frame = (body: ReactNode) => (
@@ -56,10 +73,15 @@ export default function FoundersPage() {
       <header className="ios-founders-head">
         <div>
           <div className="ios-fn ios-sec">Padel Loop</div>
-          <h1 className="ios-lt" style={{ padding: 0 }}>Founders</h1>
+          <h1 className="ios-lt" style={{ padding: 0 }}>Founders{isDemo ? " · DEMO" : ""}</h1>
         </div>
         <Link href="/" className="ios-pill ios-pill-tint ios-press">Open the App</Link>
       </header>
+      {isDemo && (
+        <div className="ios-founders-demo" role="note" data-testid="founders-demo">
+          <b>DEMO</b> Made-up numbers, shown on this computer only. Nothing here is real, and nothing is saved.
+        </div>
+      )}
       {body}
     </main>
   );
@@ -91,6 +113,11 @@ export default function FoundersPage() {
       {failed && <MessageCard alert title="Couldn’t Load the Numbers" body="Check your connection and try again." action={<TryAgain onClick={() => load(days)} />} />}
       {!data && !failed && <div className="ios-card ios-skel" style={{ height: 300, marginTop: 16 }} aria-label="Loading" />}
       {data && <Dashboard data={data} errors={errors} onEnquiry={async (id, s) => {
+        if (demo.current) {
+          // Demo: changes the screen only. Nothing is written anywhere.
+          setData((cur) => (cur ? { ...cur, enquiries: cur.enquiries.map((e) => (e.id === id ? { ...e, status: s } : e)) } : cur));
+          return null;
+        }
         const problem = await setEnquiryStatus(id, s);
         if (!problem) load(days);
         return problem;
@@ -132,14 +159,37 @@ function Dashboard({ data, errors, onEnquiry }: { data: Overview; errors: Errors
   const finishedWeeks = data.weeks.filter((w) => w.next_week_over);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // At a glance: the four numbers to read first.
+  const nowMs = Date.parse(data.generated_at); // when the numbers were made
+  const thisWeek = data.weeks.find((w) => Date.parse(`${w.week}T00:00:00Z`) <= nowMs && nowMs < Date.parse(`${w.week}T00:00:00Z`) + 7 * 86400000) ?? data.weeks[data.weeks.length - 1];
+  const fullWeeks = data.weeks.filter((w) => Date.parse(`${w.week}T00:00:00Z`) + 7 * 86400000 <= nowMs);
+  const [before, last] = fullWeeks.slice(-2);
+  const growth = before && last ? (before.signups > 0 ? Math.round((100 * (last.signups - before.signups)) / before.signups) : null) : undefined;
+  const busiest = data.top_venues[0];
+
   return (
     <>
+      <Section title="At a Glance">
+        <div className="ios-founders-tiles ios-founders-glance">
+          <Tile label="Players" value={String(t.players)} about={`${thisWeek?.signups ?? 0} joined this week`} />
+          <Tile label="Games This Week" value={String(thisWeek?.games_created ?? 0)} about={`${thisWeek?.games_filled ?? 0} filled so far`} />
+          <Tile
+            label="Growth"
+            value={growth === undefined ? "–" : growth === null ? "New" : `${growth > 0 ? "+" : ""}${growth}%`}
+            about={before && last ? `sign-ups last week vs the week before (${before.signups} → ${last.signups})` : "shows after two full weeks"}
+          />
+          <Tile label="Busiest Venue" value={busiest ? busiest.name : "–"} about={busiest ? `${busiest.games} ${busiest.games === 1 ? "game" : "games"}, ${period}` : "no games yet"} />
+        </div>
+      </Section>
+
+      <Section title={`The ${period}`}>
       <div className="ios-founders-tiles">
         <Tile label="Sign-ups" value={String(t.signups)} about={`${t.players} players in all`} />
         <Tile label="Active Players" value={String(t.active)} about="played, created a game or played a night" />
         <Tile label="Fill Rate" value={pct(t.games_filled, t.games_created - t.games_cancelled)} about={`${t.games_filled} of ${t.games_created - t.games_cancelled} games filled`} />
         <Tile label="Reports Waiting" value={String(t.reports_waiting)} about="open the reports queue" href="/admin/reports" />
       </div>
+      </Section>
 
       <Section title="Sign-ups per Day" note={period}>
         <div className="ios-card ios-founders-card">

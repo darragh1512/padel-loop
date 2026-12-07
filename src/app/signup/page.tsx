@@ -194,7 +194,7 @@ export default function SignupPage() {
             moment of signing up — the button stays disabled until it's ticked. */}
         <div className="ios-list" style={{ marginTop: 12 }}>
           <div className="ios-row" style={{ padding: "12px 16px" }}>
-            <span className="ios-check">
+            <label className="ios-check">
               <input
                 id="signup-terms"
                 type="checkbox"
@@ -203,7 +203,7 @@ export default function SignupPage() {
                 onChange={(e) => setAgreed(e.target.checked)}
               />
               <Icon name="check" size={15} />
-            </span>
+            </label>
             <label htmlFor="signup-terms" className="ios-sh ios-grow" style={{ cursor: "pointer" }}>
               I agree to the{" "}
               <Link href="/terms" className="ios-link ios-acc ios-sb" onClick={saveDraft}>

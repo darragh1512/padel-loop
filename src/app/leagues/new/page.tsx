@@ -222,7 +222,7 @@ function NewCompetition() {
           <div className="ios-sect" style={{ marginTop: 16 }}>
             <h3 className="ios-hl">From Your Groups</h3>
           </div>
-          <div className="ios-chips" style={{ padding: "0 16px" }}>
+          <div className="ios-chips" style={{ padding: "5px 16px", margin: "-5px 0" }}>
             {groups.map((g) => (
               <button key={g.id} type="button" className="ios-chip" data-on={groupId === g.id} onClick={() => pickGroup(g)}>
                 <Icon name="people" size={14} /> {g.name} ({g.members.length})
@@ -236,7 +236,7 @@ function NewCompetition() {
           <div className="ios-sect" style={{ marginTop: 16 }}>
             <h3 className="ios-hl">Your Connections</h3>
           </div>
-          <div className="ios-chips" style={{ padding: "0 16px", flexWrap: "wrap" }}>
+          <div className="ios-chips" style={{ padding: "5px 16px", margin: "-5px 0", flexWrap: "wrap" }}>
             {connections.map((c) => (
               <button key={c.id} type="button" className="ios-chip" data-on={has(c.id)} aria-pressed={has(c.id)} onClick={() => toggle(c)}>
                 {has(c.id) && <Icon name="check" size={13} />}

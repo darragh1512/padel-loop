@@ -81,6 +81,8 @@ await start(
     NEXT_PUBLIC_POSTHOG_KEY: "",
     NEXT_PUBLIC_SENTRY_DSN: "",
     DEMO_LAN_HOST: ip,
+    // The founders' dashboard shows made-up DEMO numbers (this computer only).
+    NEXT_PUBLIC_FOUNDERS_DEMO: "1",
   },
   /Ready|Local:/,
   "The app",
@@ -94,6 +96,8 @@ console.log(`
 
   Log in with:       ${DEMO_LOGIN.email}
   Password:          ${DEMO_LOGIN.password}
+
+  Founders' dashboard (made-up DEMO numbers): http://localhost:${APP_PORT}/founders
 
   Walkthrough: DEMO.md. Press Ctrl+C here to stop.
 `);

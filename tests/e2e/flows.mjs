@@ -1765,25 +1765,20 @@ export const TESTS = [
   // ── Teams page and the founders' area ───────────────────────────────────
   {
     name: "teams-enquiry",
-    about: "The public team page shows three packages and saves an enquiry (no email sent)",
+    about: "The public team page shows three packages, each priced TBC, and every enquiry button opens an email to us (nothing is sent to any service)",
     async run({ page, fake, app }) {
       await seed(fake, { venues: VENUES });
       await page.goto(`${app}/teams`);
       await see(page, "Padel for your team");
       for (const p of ["Team Social", "Corporate Cup", "Season League"]) await see(page, p);
-      expect((await page.getByText("Price on request").count()) === 3, "each package should say price on request");
-      await page.getByRole("button", { name: "Send Enquiry" }).click();
-      await see(page, "Add your company and your name");
-      await page.getByLabel("Company").fill("Acme Ltd");
-      await page.getByLabel("Your name").fill("Sam Smith");
-      await page.getByLabel("Email").fill("sam@acme.ie");
-      await page.getByLabel("Team size").fill("24");
-      await page.getByLabel("Dates").fill("A Thursday in January");
-      await page.getByLabel("Package", { exact: true }).selectOption("corporate_cup");
-      await page.getByRole("button", { name: "Send Enquiry" }).click();
-      await see(page, "Thanks, Sam");
-      const rows = await fake("/__dump?table=corporate_enquiries");
-      expect(rows.length === 1 && rows[0].company === "Acme Ltd" && rows[0].team_size === 24 && rows[0].package === "corporate_cup", `enquiry saved wrong: ${JSON.stringify(rows)}`);
+      const prices = await page.getByTestId("package-price").allTextContents();
+      expect(prices.length === 3 && prices.every((t) => t.trim() === "TBC"), `every price should be TBC: ${prices}`);
+      const asks = await page.getByRole("link", { name: /^Ask About / }).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(asks.length === 3 && asks.every((h) => h.startsWith("mailto:hello@padelloop.ie?subject=")), `package buttons should be emails: ${asks}`);
+      expect(decodeURIComponent(asks[1]).includes("Package: Corporate Cup"), "the Corporate Cup email should name its package");
+      const main = await page.getByTestId("enquiry-email").getAttribute("href");
+      expect(main.startsWith("mailto:hello@padelloop.ie?") && decodeURIComponent(main).includes("Roughly how many people"), `the enquiry email should lay out the questions: ${main}`);
+      expect((await page.locator("main form, main input, main textarea").count()) === 0, "there should be no form on the page");
     },
   },
   {
@@ -2111,6 +2106,21 @@ export const TESTS = [
     },
   },
 
+  {
+    name: "founders-demo-off",
+    about: "The founders' made-up DEMO numbers never appear in a normal build, even opened on this computer",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      await seed(fake, { people: [me] });
+      await page.goto(`${app}/founders`);
+      await see(page, "Private Area");
+      await logIn(page, app, me);
+      await page.goto(`${app}/founders`);
+      await see(page, "Private Area");
+      expect((await page.getByTestId("founders-demo").count()) === 0, "the DEMO label showed in a normal build");
+      expect(!(await page.locator("main").innerText()).includes("DEMO"), "DEMO text showed in a normal build");
+    },
+  },
 ];
 
 // The width of a JPEG, read from its header (for the photo-shrink test).

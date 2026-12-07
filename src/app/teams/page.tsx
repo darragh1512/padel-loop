@@ -1,10 +1,12 @@
 // "Padel for your team": the public page for companies (/teams). Three
-// packages, how Padel Loop runs the day, and an enquiry form that saves to the
-// database for the founders' dashboard. No prices (on request), no email sent.
+// packages, how Padel Loop runs the day, and enquiry buttons that open an
+// email to us, already laid out with what we need to know. Nothing is sent
+// to any service from this page: the visitor's own email app sends it.
+// (enquiry-form.tsx, the older form that saved to the database, is kept but
+// no longer shown; see DECISIONS.md, 7 December.)
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import EnquiryForm from "./enquiry-form";
 
 const TITLE = "Padel for your team · Padel Loop";
 const DESCRIPTION = "Team socials, a corporate cup or a season league in Dublin. We run sign-ups, partners, live scores and a results card with your company’s name.";
@@ -16,9 +18,16 @@ export const metadata: Metadata = {
   openGraph: { title: "Padel for your team", description: DESCRIPTION, siteName: "Padel Loop", type: "website", url: "/teams", locale: "en_IE" },
 };
 
+// Where enquiries go. TBC: this mailbox needs to exist before the page is
+// sent to anyone (GO-LIVE-1.md, "What you need": mailboxes).
+const ENQUIRY_EMAIL = "hello@padelloop.ie";
+
+// Prices: every one is "TBC" until you set it. Replace "TBC" with the price as
+// it should read, for example "€… per person" or "€… for the night".
 const PACKAGES = [
   {
     id: "team_social",
+    price: "TBC",
     name: "Team Social",
     format: "Americano night",
     size: "8 to 32 people, 2 to 8 courts",
@@ -28,6 +37,7 @@ const PACKAGES = [
   },
   {
     id: "corporate_cup",
+    price: "TBC",
     name: "Corporate Cup",
     format: "Mini tournament",
     size: "8 to 16 pairs",
@@ -37,6 +47,7 @@ const PACKAGES = [
   },
   {
     id: "season_league",
+    price: "TBC",
     name: "Season League",
     format: "Weekly league",
     size: "8 to 40 people",
@@ -53,6 +64,29 @@ const STEPS = [
   { title: "The results card", body: "A card with your company’s name and the winners, ready for Slack or LinkedIn." },
 ];
 
+/** An email to us, laid out with everything we need to reply with a date
+ *  and a price. Opens in the visitor's own email app. */
+function enquiryMailto(packageName?: string) {
+  const subject = packageName ? `Padel for our team: ${packageName}` : "Padel for our team";
+  const body = [
+    "Hi Padel Loop,",
+    "",
+    "We'd like to ask about padel for our team.",
+    "",
+    `Package: ${packageName ?? "Not sure yet"}`,
+    "Company:",
+    "Your name:",
+    "Phone (optional):",
+    "Roughly how many people:",
+    "Dates that suit:",
+    "Area or venue (optional):",
+    "",
+    "Anything else we should know:",
+    "",
+  ].join("\n");
+  return `mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export default function TeamsPage() {
   return (
     <main className="ios ios-teams">
@@ -68,6 +102,11 @@ export default function TeamsPage() {
             A team social, a corporate cup or a season league at a Dublin club. We run sign-ups, partners and live scores, and finish with a results card with your company’s name on it.
           </p>
           <a href="#enquire" className="ios-teams-cta">Ask About a Date</a>
+          <ul className="ios-teams-points" aria-label="At a glance">
+            <li>Any level, no experience needed</li>
+            <li>We book the courts and run the night</li>
+            <li>Your company’s name on the results</li>
+          </ul>
         </div>
       </header>
 
@@ -89,12 +128,19 @@ export default function TeamsPage() {
                   <dd className="ios-bd">{p.length}</dd>
                 </div>
               </dl>
+              <div className="ios-fn ios-sec" style={{ marginTop: 8 }}>What’s included</div>
               <ul className="ios-teams-list">
                 {p.included.map((i) => (
                   <li key={i} className="ios-sh">{i}</li>
                 ))}
               </ul>
-              <div className="ios-hl" style={{ marginTop: "auto", paddingTop: 12 }}>Price on request</div>
+              <div className="ios-teams-price">
+                <span className="ios-fn ios-sec">Price</span>
+                <span className="ios-hl" data-testid="package-price">{p.price}</span>
+              </div>
+              <a href={enquiryMailto(p.name)} className="ios-pill ios-pill-tint ios-press ios-teams-ask">
+                Ask About {p.name}
+              </a>
             </article>
           ))}
         </div>
@@ -118,14 +164,26 @@ export default function TeamsPage() {
       <section id="enquire" className="ios-teams-section" aria-labelledby="enquire-title">
         <h2 id="enquire-title" className="ios-t1">Ask about a date</h2>
         <p className="ios-sh ios-sec" style={{ marginTop: 4 }}>
-          Tell us a little about your team. We reply by email with dates, venues and a price.
+          Send us a line about your team: roughly how many, and when suits. We reply by email with dates, venues and a price.
         </p>
-        <EnquiryForm packages={PACKAGES.map((p) => ({ id: p.id, name: p.name }))} />
+        <div className="ios-card ios-teams-enquire">
+          <a href={enquiryMailto()} className="ios-teams-cta ios-teams-cta-dark" data-testid="enquiry-email">
+            Email Us About a Date
+          </a>
+          <div className="ios-fn ios-sec">
+            It opens your email app with the questions laid out. Or write to{" "}
+            <a href={`mailto:${ENQUIRY_EMAIL}`} className="ios-link ios-acc">{ENQUIRY_EMAIL}</a>.
+          </div>
+        </div>
       </section>
 
       <footer className="ios-fn ios-sec ios-teams-foot">
-        <Link href="/landing" className="ios-link ios-acc">Padel Loop</Link> helps padel players in Dublin find a game at their level.{" "}
-        <Link href="/privacy" className="ios-link ios-acc">Privacy</Link>
+        <p style={{ margin: 0 }}>
+          <Link href="/landing" className="ios-link ios-acc">Padel Loop</Link> helps padel players in Dublin find a game at their level.
+        </p>
+        <p style={{ margin: "14px 0 0" }}>
+          <Link href="/privacy" className="ios-link ios-acc">Privacy Policy</Link>
+        </p>
       </footer>
     </main>
   );

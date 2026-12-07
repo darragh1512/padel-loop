@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+// The founders' dashboard's made-up DEMO numbers are for this computer only
+// (src/app/founders/founders-demo.ts). A Vercel build must never carry them.
+if (process.env.VERCEL && process.env.NEXT_PUBLIC_FOUNDERS_DEMO) {
+  throw new Error("NEXT_PUBLIC_FOUNDERS_DEMO is for local demos only. Remove it from the Vercel settings.");
+}
+
 const nextConfig: NextConfig = {
   // Pin the project root to this folder so Next.js doesn't get confused
   // by a leftover lockfile in a parent directory.

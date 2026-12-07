@@ -436,6 +436,10 @@
   color: var(--quiet);
 }
 .footer nav { display: flex; gap: 20px; }
+/* 44-point tap areas for the small footer links, without moving them. */
+.footer nav a { padding: 14px 4px; margin: -14px -4px; }
+.pill { position: relative; }
+.pill::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; }
 .root .footer a { color: var(--quiet); }
 .root .footer a:hover { color: #fff; }
 
@@ -508,10 +512,11 @@
   .phoneMain img { border-radius: 31px; }
   .capTitle { font-size: 20px; }
   .capBody { font-size: 15px; }
-  .dots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+  /* Each dot is a 44-point target (Apple's minimum); the drawn dot stays 8. */
+  .dots { display: flex; justify-content: center; gap: 0; margin-top: 0; }
   .dot {
-    width: 24px;
-    height: 24px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     background: none;

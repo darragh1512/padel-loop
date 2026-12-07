@@ -592,7 +592,8 @@ html:has(.ios-sheet:not([data-closing])) .ios-behind::after { opacity: 0.22; }
    drawn smaller to match the mockups, so an invisible layer around each one
    catches taps that land just outside the visible shape. */
 .ios-join, .ios-pill-tint, .ios-chip, .ios-search-btn, .ios-msg-report { position: relative; }
-.ios-join::after, .ios-pill-tint::after, .ios-chip::after { content: ""; position: absolute; inset: -5px 0; }
+.ios-join::after { content: ""; position: absolute; inset: -6px 0; }
+.ios-pill-tint::after, .ios-chip::after { content: ""; position: absolute; inset: -5px 0; }
 .ios-search-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .ios-msg-report::after { content: ""; position: absolute; inset: -8px -4px; }
 .ios-bubble {
@@ -1033,3 +1034,39 @@ html:active-view-transition-type(open-game, close-game)::view-transition-new(roo
   font-family: var(--font-display, inherit); font-size: 15px; line-height: 19px; font-weight: 600;
   letter-spacing: -0.2px; overflow-wrap: anywhere;
 }
+
+/* ── Tap areas: 44 points everywhere (7 December 2026 phone check) ──
+   Apple's minimum target is 44 × 44 points. Where a control is drawn smaller
+   (a segmented control is 28 tall, a text link 20), an invisible layer
+   (::after) extends what a finger can hit, without changing how anything
+   looks or moving anything. tests/e2e/phone-check.mjs measures the real
+   tappable area, extensions included. */
+.ios-seg button, .ios-stepper button, a.ios-text-btn, a.ios-cl,
+a.ios-link.ios-acc, a.ios-link.ios-grow, a.ios-link.ios-md, .ios-pin,
+.ios-gcap-i, .ios-home-level, .ios-pill, a.ios-search, label.ios-check,
+a.ios-sh.ios-acc, .ios-teams-brand, .ios-msg-avatar { position: relative; }
+.ios-seg button::after { content: ""; position: absolute; inset: -8px 0; }          /* 28 → 44 */
+.ios-stepper button::after { content: ""; position: absolute; inset: -5px 0; }      /* 34 → 44 */
+a.ios-text-btn::after, a.ios-cl::after,
+a.ios-link.ios-acc::after, a.ios-link.ios-md::after,
+a.ios-sh.ios-acc::after, .ios-teams-brand::after { content: ""; position: absolute; inset: -15px -6px; } /* text links: about 18–21 tall (a little extra: neighbours can overlap the edges) */
+a.ios-link.ios-grow::after { content: ""; position: absolute; inset: -2px 0; }       /* player rows: 40 → 44 */
+.ios-pin:not([data-in-header])::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; } /* 36 → 44 */
+.ios-gcap-i::after, .ios-home-level::after { content: ""; position: absolute; inset: -1px; }  /* 42 → 44 */
+.ios-pill:not(.ios-pill-tint)::after { content: ""; position: absolute; inset: -1px 0; }        /* 42 → 44 */
+label.ios-check { cursor: pointer; }
+label.ios-check::after { content: ""; position: absolute; inset: -10px; }           /* the tick box: 24 → 44 */
+.ios-search, a.ios-search { height: 44px; border-radius: 22px; }                     /* search: 40 → 44 */
+.ios-msg-avatar::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }  /* 32 → 44 */
+/* The team page: price line, per-package enquiry, and the closing enquiry card. */
+.ios-teams-points { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; opacity: 0.92; }
+.ios-teams-points li::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+.ios-teams-price { margin-top: auto; padding-top: 14px; display: flex; align-items: baseline; justify-content: space-between; border-top: 0.5px solid var(--ios-sep); }
+.ios-teams-ask { margin-top: 12px; flex: none; text-decoration: none; font-weight: 600; }
+.ios-teams-enquire { margin: 14px 0 0; padding: 18px; display: grid; gap: 12px; justify-items: start; }
+.ios-teams-cta-dark { margin-top: 0; background: var(--ios-accent-fill, var(--ios-court)); color: var(--ios-on-accent, #fff); }
+.ios-teams-cta-dark:focus-visible { outline-color: var(--ios-accent); }
+/* Founders: the at-a-glance row, and the DEMO label (local demo builds only). */
+.ios-founders-glance .ios-founders-tile:last-child .ios-founders-num { font-size: 20px; line-height: 26px; letter-spacing: -0.3px; overflow-wrap: anywhere; }
+.ios-founders-demo { margin: 10px 16px 0; padding: 10px 14px; border-radius: 12px; background: #d8e24a; color: #191407; font-size: 14px; line-height: 19px; max-width: 868px; }
+.ios-founders-demo b { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 6px; background: #191407; color: #d8e24a; letter-spacing: 0.08em; }
