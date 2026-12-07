@@ -1,5 +1,146 @@
 # Progress
 
+## 7 December: three modes and animations (read first)
+
+On the same branch, **`features/2026-12-06-formats`**, on this computer only:
+**not pushed, not merged, not live, no database change.** The live database
+wasn't touched. Nothing in the project was deleted. Nothing new needs
+applying to the database: this is all screens.
+
+### What you need to know
+1. **The app now has three modes of one design** (DESIGN.md, "Three
+   modes"). **Everyday** is the design you know. **Social** (the peña: warm
+   paper, naranja buttons, lima tickets, Space Mono numbers, the club stamp)
+   is used only on a social night's own page. **Competitive** (floodlit:
+   near-black, optic yellow, Anton for scores, floodlights) is used on
+   competitive games, tournaments, leagues and ladders. Everything else is
+   Everyday. Start with the side-by-side picture:
+   `docs/screenshots/2026-12-07/modes/same-game-three-modes-light.png` (and
+   `-dark`).
+2. **Competitive is always dark**, even if the phone is in light mode. Say if
+   you'd rather it followed the phone.
+3. **New animations**, each plays only for a real moment and once: joining
+   rings your spot on the court; the last spot filling passes a light across
+   the court; a win shows a trophy chip, the club stamp (Social) or "Won"
+   under the lights (Competitive); your level going up rises in, and in
+   Competitive the card's floodlights switch on; being moved up from the
+   waiting list says "A Spot Opened Up. You're In."; the first time each
+   session you go into a Competitive screen, the floodlights strike. All
+   under a second, none blocks a tap, all off with Reduce Motion.
+4. **The rally characters** (two faceless players over a mini court) now
+   appear while Discover, a social night or a tournament loads (only if it
+   takes over 0.3 s), when you **pull down on Discover to refresh** (new),
+   and in empty lists (two rallies, then they rest). My honest rating is
+   below: they work, but they're stiff.
+5. **The design references were recovered** from git history into
+   `design-lab/reference/pena/` and `design-lab/reference/floodlit/`
+   (reference copies only; the Floodlit one survived, so I followed it).
+6. **One mistake of mine:** early on I saved a build log to
+   `Desktop\build.log`, which overwrote a `build.log` that was already on your
+   Desktop (outside the project). It looked like an old build log, but I
+   didn't read it first, so I can't tell you what was in it. Everything after
+   that went to a temporary folder.
+7. **Decisions I made for you** are at the top of DECISIONS.md. Most worth a
+   look: Competitive always dark; social nights stay Social even when
+   competitive; leagues and ladders always Competitive; no animation library
+   (plain CSS, lighter and faster on old phones); the lights strike once a
+   session, not on every game.
+
+### The rally characters: an honest rating
+**5 out of 10.** At the small sizes used (about 66 to 72 points tall) they
+read clearly as "two people playing padel", the ball's arc is right and
+they're smooth, because every moving part is a simple slide or turn. But they
+**look stiff**: the arms swing as rigid sticks from the shoulder, the legs
+never move, nobody steps towards the ball, and there's no anticipation or
+follow-through in the body. Larger than about 100 points, it would look
+cheap. They're fine to ship as a placeholder; for something people remember,
+commission animation files.
+
+**What to buy or commission** (I recommend **Rive**: one small file holds
+every scene and the colours can be switched in code, so the three modes don't
+need three sets of files; Lottie works too, as one JSON file per scene and
+mode):
+- **Style:** the same two simple, rounded, faceless players (no eyes, no
+  mouths, no hair detail), side view, over a mini court with glass at both
+  ends and a net in the middle. Flat colours, no outlines, no gradients.
+  Transparent background.
+- **Canvas:** 240 x 120 (2:1), vector. Shown 66 to 144 points tall, so it
+  must hold up at twice and three times that size. Under 60 KB per scene.
+- **Scenes:**
+  1. **Rally loop**, 1.4 s, a perfect loop: they hit the ball across the net,
+     each stepping into the shot, with knees bending and a follow-through.
+  2. **Two rallies, then rest**, 3.2 s, ending on both players ready, ball
+     held (for empty lists).
+  3. **Pull to refresh**, a scrubbable 0 to 100% (no time of its own): at 0
+     the players stand side-on, by 100% they're crouched ready; then it hands
+     over to the rally loop while refreshing, and ends with a 0.4 s "ball
+     caught" when the list is back.
+  4. **Still pose**, one frame (for Reduce Motion): both ready, ball in the
+     air over the net.
+- **Colours** (as switchable colours in Rive, or one Lottie file per mode):
+  - Everyday light: near player `#1262A8`, far player `#636366`, heads
+    `#C7C7CC`, paddles `#48484A`, ball `#D4EC2F`, court `#1262A8`.
+    Everyday dark: far player `#8E8E93`, heads `#636366`, paddles `#F2F2F7`.
+  - Social: near `#FF5A1F`, far `#1C5BBF`, heads `#D9C9A4`, paddles `#191407`
+    (dark: heads `#8A7A5A`, paddles `#F3E9D2`), ball `#D4EC2F`, court `#1C5BBF`.
+  - Competitive: near `#DDFF3D`, far `#E9EEF4`, heads `#45536A`, paddles
+    `#E9EEF4`, ball `#DDFF3D` with a soft glow, court `#173A7E`.
+- **To drop them in:** they replace the inside of `src/components/ios/Rally.tsx`
+  only; every screen already uses that one component, so nothing else
+  changes. The Rive player adds roughly 150 to 200 KB to the screens that
+  show it, so it would be loaded only there.
+
+### Animation review (Emil's animation review skill, run over all new motion)
+What it flagged, and what I changed:
+
+| Before | After | Why |
+| --- | --- | --- |
+| Court ring `450ms`, `scale(1.9)` | `350ms`, `scale(1.7)` | Feedback echo on a common action: shorter and smaller |
+| Floodlight flicker dipping to 15 to 20% twice | One shallow dip, never below 40% | Reads as lamps warming up, not flashing; safer for people sensitive to flashes |
+| Promotion note: keyframes | A transition with `@starting-style` | Interruptible, as toasts should be |
+| Lights overlay removed on a 900 ms timer | Removed when its own animation ends | A busy phone could otherwise cut it off early |
+| Pull-to-refresh: transition on a part that never moves | Removed | Dead code |
+| Social win stamp replaced "Score in" | Shown beside it, with a spoken label | Never hide the score's state; the stamp alone said nothing to VoiceOver |
+
+Kept on purpose, with the reason: the ball's fall and the swing speed up
+(like a real ball and arm, not a screen element entering); the stamp and the
+lights run a little over 0.3 s because they're rare celebrations; the court
+ring is drawn in SVG (not on the graphics chip), which is fine for one short
+ring. Verdict after fixes: **approve**.
+
+### Checks, run at the end
+- **Type-check** (`npx tsc --noEmit`): no errors.
+- **Lint** (`npm run lint`): no errors; the same 3 old warnings.
+- **Maths** (`npm run test:unit`): 160 of 160 passed.
+- **Database** (`npm run test:sql`): all passed (nothing new there).
+- **Screens** (`npm run test:screens`): **73 of 73 passed**, 6 of them new:
+  the floodlit game and the once-a-session lights; the social night (ticket
+  stub, Won stamp once, results stamp); joining rings the spot and the last
+  spot passes the light; promotion said once; win and level up under the
+  lights once; the rally moving, and still with Reduce Motion.
+- **Pictures** in `docs/screenshots/2026-12-07/`, checked by eye:
+  - `modes/`: the same game in all three modes side by side (light and
+    dark), and each mode where it really appears (game, result, social night
+    courts and results, Discover), light and dark.
+  - `motion/`: a strip of frames for every animation (join, game full, win in
+    each mode, results stamp, level up, promotion, switch into Competitive,
+    rally loading, empty and pull to refresh). Animations were slowed to a
+    tenth of real speed so each frame is a real moment; the times under the
+    frames are approximate.
+  - **No video recordings**: they need a video encoder that isn't installed
+    on this computer, and I didn't install software overnight. If you want
+    them: `npx playwright install ffmpeg`, and I can add them.
+  - To take them again: `node tests/e2e/build.mjs`, then
+    `node tests/e2e/phone-shots-modes.mjs docs/screenshots/2026-12-07`.
+
+### Worth doing later (not built)
+- Commission the rally files above and swap them in.
+- A setting to let Competitive follow the phone's light mode, if you want it.
+- Video recordings of each animation (needs the video encoder).
+- Check the motion on a real older iPhone; it was tested in Chrome at phone
+  size only.
+
+
 ## 7 December overnight: competitive formats, removals, company nights (read first)
 
 On the same branch, **`features/2026-12-06-formats`**, on this computer only:

@@ -96,6 +96,10 @@ Read these before any screen work:
   reference. One accent colour (court blue), the court drawing as the motif,
   the phone's own font for text, and Space Grotesk (the landing page's face)
   for large titles and level numbers.
+- **Three modes** (DESIGN.md, "Three modes"): Everyday (default), Social
+  (social nights: the peña) and Competitive (competitive games, tournaments,
+  leagues, ladders: floodlit). Layers in `src/app/modes.css`; a page sets
+  `data-mode` on `<main>` and renders `ios/Mode`'s `ModeScope`.
 
 ## Tests
 - `npm run test:unit`: the level and distance maths (`tests/unit/`).

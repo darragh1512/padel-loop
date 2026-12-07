@@ -3,6 +3,63 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## Three modes and animations, 7 December 2026
+
+Same branch, `features/2026-12-06-formats`. No questions asked; these are the
+calls I made.
+
+### The modes
+- **Built as layers, not new screens.** Social and Competitive only re-point
+  the existing colour tokens and add three mode-only touches (ticket stub,
+  stamp, floodlights). Every component and layout is shared, so a fix in one
+  mode is a fix in all three.
+- **Social is the night's own page only** (`/events/<id>`), including
+  competitive nights: Americano and Mexicano are social formats whichever way
+  they're scored. Creating a night and the list of nights stay Everyday.
+- **Competitive covers competitive games, tournaments, leagues and ladders.**
+  Leagues and ladders are ranked by nature, so they're always floodlit.
+- **Competitive is always dark**, even when the phone is in light mode.
+  Floodlights only read against the night, and the reference was dark.
+- **The Floodlit reference survived** in git history (commit `fa359aa`, and
+  the Floodlight mockup in `public/directions/night.html`), so I followed it
+  rather than the fallback: near-black navy, optic yellow `#DDFF3D`, Anton.
+- **Social keeps pista blue for the court** and uses naranja for buttons, at
+  the darker shade `#C93E0F` so white text on it passes the contrast rule. The
+  bright naranja `#FF5A1F` is only used for the players' kit in the rally.
+- **The peña stamp says "Padel Loop · Social Night · Dublin"**, in English:
+  an earlier commit removed the Spanish wording from the app on purpose.
+- **Two new fonts, both free (SIL Open Font License), served from the app**:
+  Anton for Competitive, Space Mono 400 for Social (700 was already here). Not
+  preloaded, so screens that don't use them download nothing extra.
+- **The side-by-side pictures show the same game in all three modes by
+  switching the mode on the page**, because in the app a normal game is never
+  Social. The "real" pictures beside them show each mode where it lives.
+
+### The animations
+- **No animation library.** The brief named a "Motion skill" for the code, but
+  no such skill is installed here, and Emil's rule is "cheapest tool that
+  works". Everything is CSS (plus one `@starting-style`), which runs off the
+  main thread and stays smooth on older phones. Adding the Motion library
+  would add download size for no visible gain.
+- **Celebrations play once per match on each phone** (remembered on the
+  phone), then just show. Coming back to a page is always still.
+- **The lights strike when you move into Competitive once per session**, not
+  on every competitive game: seen every time, it would make browsing slow.
+- **Promotion from the waiting list is spotted by the phone**: if it last saw
+  you in the queue and now sees you in the game, it says "A Spot Opened Up.
+  You're In." once. (A push notification already tells people; this is the
+  in-app moment.)
+- **The empty-state rally plays two rallies, then rests.** A loop that never
+  stops pulls the eye away from the words. Loading rallies only appear if
+  loading takes over 300 ms.
+- **Pull to refresh is on Discover only**, the one list people check again
+  and again. It keeps your filters and place in the list.
+- **The win mark on a social night sits beside "Score in"**, not instead of
+  it, so the score's state is never hidden.
+- **No screen recordings (video files).** Making them needs a video encoder
+  that isn't installed; I didn't install more software overnight. The motion
+  is shown as frame strips (slowed to a tenth so each frame is a real moment).
+
 ## Competitive formats, removals and company nights, 7 December 2026 (overnight)
 
 Same branch, `features/2026-12-06-formats`. Plan:
