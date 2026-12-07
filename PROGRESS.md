@@ -7,6 +7,9 @@ You asked for six jobs while you were out. Here's where they stand.
 (not live, nothing pushed), but the screen tests haven't been run on it.**
 Don't merge this branch until they pass.
 
+**Light checks on that commit all pass:** type check (no errors), lint (no
+errors, 3 old warnings about unused names) and the unit tests (175 of 175).
+
 **What happened:** the full screen tests were running when the computer got
 down to about 1 GB of free memory (it has 8 GB), so they were stopped. After
 a restart there was still only 0.7 to 1.7 GB free, because the Claude app,
