@@ -1,5 +1,36 @@
 # Progress
 
+## Go-live 1 is prepared, but none of it has been done (7 December, late)
+
+- **Read `GO-LIVE-1.md`.** It's the checklist to follow, in order:
+  1. email from padelloop.ie (Resend and Supabase)
+  2. connecting padelloop.ie to Vercel
+  3. a backup
+  4. the levels and venues database changes
+  5. merging only the overnight branch
+  6. checking it on your phone
+
+  Every step says who does it, about how long it takes and how to undo it.
+  Its last section lists what to buy, sign up for and have ready.
+- **The overnight branch passes everything on its own,** without this
+  formats branch. I checked it in a separate copy in a temporary folder:
+  - type check and lint: pass
+  - unit tests: 24 of 24
+  - database tests: all pass, including the levels and venues changes
+  - build: compiles
+  - screen tests: 47 of 47
+- **Nothing was applied, pushed, merged or published.** The live database
+  wasn't touched, and nothing was deleted. Changes 11 and 12 stay held for
+  go-live 2.
+- **Worth knowing:** your 6 December backup (`2026-12-06_golive`) shows the
+  levels and venues changes were **not** applied that day, so they're still
+  to do. GO-LIVE-1.md puts the next backup in the project's `backups/`
+  folder (ignored by git), not on your Desktop.
+- **Still open from earlier today:**
+  - The bell and **+** buttons on Social Home in dark mode are hard to see.
+    I spotted this in review picture 4 and haven't fixed it yet.
+  - The demo hasn't been started.
+
 ## 7 December (evening): the court wall, the switch, the demo (read first)
 
 Same branch, **`features/2026-12-06-formats`**, on this computer only: **not
