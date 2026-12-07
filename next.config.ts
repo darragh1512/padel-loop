@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   // has to travel with that part of the app when it's deployed.
   outputFileTracingIncludes: {
     "/api/email/welcome": ["./emails/welcome.html"],
+    // The share pictures' fonts (src/app/og-fonts.ts) are read from disk.
+    "/games/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
+    "/events/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
+    "/tournaments/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
   },
   experimental: {
     viewTransition: true,

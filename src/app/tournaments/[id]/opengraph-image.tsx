@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { OG_ANTON, OG_BODY, ogFonts } from "../../og-fonts";
 import { getTournament } from "../../tournaments";
 
 // The picture shown when a tournament's link is shared: the winners once the
@@ -43,7 +44,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: COURT, position: "relative", color: "#fff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: COURT, position: "relative", color: "#fff", fontFamily: OG_BODY }}>
         <svg width="1200" height="630" viewBox="0 0 200 100" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 0 }}>
           <path d="M30.5 0V100M169.5 0V100M30.5 50H169.5" fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".6" />
           <path d="M100 0V100" stroke="#fff" strokeOpacity=".45" strokeWidth="1" />
@@ -53,7 +54,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <span>Padel Loop</span>
             <span>{t.venueName.slice(0, 40)}</span>
           </div>
-          <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.05, marginTop: 18, maxHeight: 165, overflow: "hidden" }}>
+          <div style={{ display: "flex", fontFamily: OG_ANTON, fontSize: 92, fontWeight: 400, lineHeight: 1.04, textTransform: "uppercase", marginTop: 18, maxHeight: 195, overflow: "hidden" }}>
             {t.name}
           </div>
           {winner ? (
@@ -77,6 +78,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
       </div>
     ),
-    { ...size, headers },
+    { ...size, headers, fonts: await ogFonts() },
   );
 }

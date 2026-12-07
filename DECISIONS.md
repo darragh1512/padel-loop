@@ -25,11 +25,20 @@ you were at work. These are the calls I made along the way.
 - **The tape stops when tapped.** Anything that keeps moving must be possible
   to pause (an accessibility rule), so a tap stops it and another restarts
   it. With Reduce Motion it never moves.
-- **Share pictures use the bundled font, in capitals.** The picture maker
-  can only read `.ttf` font files, and the app ships Archivo Black and Space
-  Mono as `.woff2`. Adding the `.ttf` versions means downloading them, which
-  I didn't do without asking. The pictures still use only the five Social
-  colours and the ticket shape. Say the word and I'll add the fonts.
+- **Share pictures now use the real fonts** (you said yes): Archivo Black,
+  Space Mono and Anton were downloaded as `.ttf` files from Google Fonts'
+  own repository (free SIL Open Font Licence, licences kept beside them) into
+  `assets/og-fonts/`. Social tickets use Archivo Black and Space Mono, the
+  competitive game and tournament pictures use Anton for the big title. They
+  are read from the project's own files, never fetched when a picture is
+  drawn, and if one can't be read the picture still draws. The default
+  font file (Geist) is copied there too, because giving the picture maker
+  any fonts replaces its default.
+- **Whole-page screenshots go to `.screens-full/`** in the project, which git
+  ignores; only phone-sized pictures are committed (your instruction). The
+  ten whole-page ones from earlier were moved there and taken out of the
+  latest commit; they stay in the older commit, since history isn't
+  rewritten.
 - **Archivo Black was added** to `src/app/landing/fonts/` (an open-licence
   font from Google Fonts, served from your own site like the others).
 

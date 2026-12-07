@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { OG_ANTON, OG_BODY, ogFonts } from "../../og-fonts";
 import { getGameOrThrow } from "@/lib/data";
 import { shareStateOf, shareWhen, spotsPhrase } from "./share-copy";
 import { PosterCourt, TicketPoster } from "../../og-ticket";
@@ -107,7 +108,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           court={<PosterCourt taken={game.players.length + game.guestCount} places={places} />}
         />
       ),
-      { ...size, headers: cacheHeaders() },
+      { ...size, headers: cacheHeaders(), fonts: await ogFonts() },
     );
   }
 
@@ -122,6 +123,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           justifyContent: "center",
           background: SURROUND,
           padding: 56,
+          fontFamily: OG_BODY,
         }}
       >
         <div
@@ -143,9 +145,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div
             style={{
               display: "flex",
-              fontSize: 84,
-              lineHeight: 1.06,
-              fontWeight: 700,
+              fontFamily: OG_ANTON,
+              fontSize: 92,
+              lineHeight: 1.04,
+              fontWeight: 400,
+              textTransform: "uppercase",
               color: LABEL,
               marginTop: 16,
               maxHeight: 180,
@@ -175,7 +179,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
       </div>
     ),
-    { ...size, headers: cacheHeaders() },
+    { ...size, headers: cacheHeaders(), fonts: await ogFonts() },
   );
 }
 

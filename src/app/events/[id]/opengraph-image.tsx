@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ogFonts } from "../../og-fonts";
 import { LOGO_MAX_BYTES, corporateLine } from "@/lib/formats/corporate";
 import { FORMAT_NAME, getEvent, leaderboard } from "../../events";
 import { PENA, TicketPoster } from "../../og-ticket";
@@ -79,7 +80,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                   <img src={logo} width={58} height={58} style={{ objectFit: "contain" }} />
                 </div>
               )}
-              <span style={{ display: "flex", fontSize: 30, fontWeight: 700 }}>{corporateLine(event.company.name.slice(0, 40))}</span>
+              <span style={{ display: "flex", fontSize: 24, fontWeight: 700 }}>{corporateLine(event.company.name.slice(0, 40))}</span>
             </div>
           ) : undefined
         }
@@ -109,6 +110,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         ) : undefined}
       </TicketPoster>
     ),
-    { ...size, headers },
+    { ...size, headers, fonts: await ogFonts() },
   );
 }

@@ -111,6 +111,9 @@ Steps are in `PROGRESS.md` under "Go-live together".
     each organiser can only use their own folder. Needs 9. Undo:
     `supabase/undo/20261207120000_corporate_events.undo.sql` (makes the
     bucket private; deleting it is one step by hand, explained in the file).
+**Held for the second go-live (owner's decision, 7 December 2026): 11 and 12
+stay here, not applied, until then.**
+
 11. `20261207130000_league_ladder_play_type.sql`: Friendly or Competitive
     for leagues and ladders. Adds `play_type` to `leagues` and `ladders`;
     every existing one becomes Competitive, which is how the app already

@@ -54,3 +54,6 @@ next-env.d.ts
 # Supabase command-line link to the LIVE project. Never commit it, and never
 # run `supabase db push` here (see CLAUDE.md).
 /supabase/.temp/
+
+# whole-page phone screenshots: big, kept on this computer only
+/.screens-full/

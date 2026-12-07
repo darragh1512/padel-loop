@@ -12,8 +12,9 @@ was deleted. Everything was checked against the stand-in database only.
      (and the `-dark` versions: dark mode is "the night board").
    - Discover: `03-discover-social-light.png` and
      `04-discover-competitive-light.png` (and `-dark`).
-   - The `-full` versions show the whole scrolling page, including the
-     quieter **"Also on"** section at the bottom.
+   - Whole scrolling pages (including the quieter **"Also on"** section at
+     the bottom) are in `.screens-full/2026-12-07b/` in the project. That
+     folder stays on this computer only (git ignores it).
 2. **The stub tearing off into My tickets:** `16-ticket-tear-strip.png`
    (frames left to right: before, the rip, the flight, the count going from
    2 to 3, the FULL stamp).
@@ -23,7 +24,9 @@ was deleted. Everything was checked against the stand-in database only.
    Friendly / Competitive choice for leagues (`14`).
 4. **The 48-hour rule:** `07-game-confirm-by` ("Confirm by …") and
    `08-game-too-late` ("Not confirmed in time").
-5. **Share pictures** (what WhatsApp shows for a link): `17`, `18`, `19`.
+5. **Share pictures** (what WhatsApp shows for a link), now in the real
+   fonts: `17` friendly game, `18` night results, `19` company night (Archivo
+   Black and Space Mono), `20` competitive game and `21` tournament (Anton).
 
 Every picture is there in light and dark. My choices, and the animation
 review table, are at the top of **DECISIONS.md**.
@@ -49,7 +52,7 @@ review table, are at the top of **DECISIONS.md**.
   the company name and logo are on a company night's results card and share
   picture (checked: `19`, and the screen tests).
 
-### Two database changes are waiting for you (not applied)
+### Two database changes are waiting (held for the second go-live)
 They're files only, tested on the in-memory database, listed in
 **MIGRATIONS_PENDING.md** as items **11** and **12**, with their run order
 and undo files. The app works fine before they're applied (every league and
@@ -68,8 +71,9 @@ nothing touches the live app. Note: office or café Wi-Fi often blocks phones
 from reaching a laptop; home Wi-Fi or your phone's hotspot works.
 
 ### Also worth knowing
-- **One font file was added:** Archivo Black (`src/app/landing/fonts/`), an
-  open-licence Google font, for the Social headlines.
+- **Fonts added (all free Google fonts):** Archivo Black for the Social
+  headlines in the app (`src/app/landing/fonts/`), and Archivo Black, Space
+  Mono and Anton as `.ttf` files for the share pictures (`assets/og-fonts/`).
 - **The three design mockups (A, B, C) are kept** in
   `design-lab/social-directions/`, with the comparison pictures in
   `docs/screenshots/2026-12-07b/directions/`. Nothing was deleted.

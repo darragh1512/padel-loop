@@ -7,10 +7,13 @@
 //   node tests/e2e/phone-shots-2026-12-07b.mjs [folder] [only]
 //
 // [only]: a word to shoot just the matching shots, e.g. "home".
+//
+// Whole-page pictures ("-full") are big, so they go to .screens-full/<folder
+// name>/ in the project, which git ignores; only phone-sized ones are kept in git.
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { DEMO_LOGIN, loadDemo } from "./demo-seed.mjs";
@@ -19,6 +22,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const OUT = resolve(root, process.argv[2] ?? "docs/screenshots/2026-12-07b");
 const ONLY = process.argv[3] ?? "";
+const FULL_OUT = join(root, ".screens-full", basename(OUT));
 const FAKE = "http://127.0.0.1:3199";
 const APP = "http://127.0.0.1:3210";
 
@@ -45,6 +49,7 @@ process.on("exit", stopAll);
 await start("node", [join(here, "fake-supabase.mjs"), "3199"], /listening/);
 await start("npx", ["next", "start", "-p", "3210", "-H", "127.0.0.1"], /Ready|Local:/);
 mkdirSync(OUT, { recursive: true });
+mkdirSync(FULL_OUT, { recursive: true });
 await loadDemo(FAKE);
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -65,8 +70,8 @@ async function session(scheme = "light", extra = {}) {
 async function shot(page, name, { full = false, wait = 1100 } = {}) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(wait);
-  await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: full });
-  console.log(`saved ${name}.png`);
+  await page.screenshot({ path: join(full ? FULL_OUT : OUT, `${name}.png`), fullPage: full });
+  console.log(`saved ${full ? ".screens-full/" : ""}${name}.png`);
 }
 const go = (page, path) => page.goto(`${APP}${path}`);
 const want = (name) => !ONLY || name.includes(ONLY);
@@ -189,9 +194,9 @@ if (want("tear")) {
   await context.close();
 }
 
-// The two share pictures (what WhatsApp shows when a link is sent).
+// The share pictures (what WhatsApp shows when a link is sent).
 if (want("share")) {
-  for (const [path, name] of [["/games/2002/opengraph-image", "17-share-friendly-game"], ["/events/503/opengraph-image", "18-share-night-results"], ["/events/502/opengraph-image", "19-share-company-night"]]) {
+  for (const [path, name] of [["/games/2002/opengraph-image", "17-share-friendly-game"], ["/events/503/opengraph-image", "18-share-night-results"], ["/events/502/opengraph-image", "19-share-company-night"], ["/games/2003/opengraph-image", "20-share-competitive-game"], ["/tournaments/700/opengraph-image", "21-share-tournament"]]) {
     const r = await fetch(`${APP}${path}`);
     const { writeFileSync } = await import("node:fs");
     writeFileSync(join(OUT, `${name}.png`), Buffer.from(await r.arrayBuffer()));

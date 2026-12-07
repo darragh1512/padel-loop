@@ -1,14 +1,15 @@
 // The Social look for link previews: a ticket taped to the court wall, the
 // same as a ticket in the app's list. Used by a friendly game's preview and a
 // social night's. Shapes and colours only, in the Peña palette (papel, lima,
-// tinta, naranja, pista); the poster font isn't available to the picture maker
-// (it reads .ttf, the app ships .woff2), so the bundled font is set heavy and
-// in capitals instead.
+// tinta, naranja, pista) and the app's two Social faces: Archivo Black for the
+// title and ADMIT number, Space Mono for everything else (og-fonts.ts; pass
+// ogFonts() to the ImageResponse).
 //
 // Read at thumbnail size (WhatsApp shows it about a third of full size): the
 // title, the time and the spots are big; everything else is decoration.
 
 import type { ReactNode } from "react";
+import { OG_MONO, OG_POSTER } from "./og-fonts";
 
 export const PENA = {
   papel: "#f3e9d2",
@@ -43,7 +44,7 @@ export function TicketPoster({
   children?: ReactNode; // in place of the chip row (results)
 }) {
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: PENA.pista, position: "relative" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: PENA.pista, position: "relative", fontFamily: OG_MONO }}>
       {/* The wall: a court painted from above, lines worn into the paint. */}
       <svg width="1200" height="630" viewBox="0 0 200 105" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 0 }}>
         <rect width="200" height="105" fill={PENA.pista} />
@@ -76,13 +77,13 @@ export function TicketPoster({
         >
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 26, fontWeight: 700, letterSpacing: 4 }}>
             <span>ADMIT</span>
-            <span style={{ fontSize: 88, lineHeight: 1, letterSpacing: 0 }}>{String(admit)}</span>
+            <span style={{ fontFamily: OG_POSTER, fontWeight: 400, fontSize: 88, lineHeight: 1, letterSpacing: 0 }}>{String(admit)}</span>
           </div>
           <div style={{ display: "flex", fontSize: 30, fontWeight: 700, transform: "rotate(-90deg)", width: 200, justifyContent: "center", marginBottom: 70 }}>{no}</div>
         </div>
         {/* The body */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", background: PENA.papel, color: PENA.tinta, borderRadius: "0 10px 10px 0" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: PENA.tinta, color: PENA.papel, padding: "16px 36px", fontSize: 34, fontWeight: 700, letterSpacing: 3, borderRadius: "0 10px 0 0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: PENA.tinta, color: PENA.papel, padding: "16px 36px", fontSize: 32, fontWeight: 700, letterSpacing: 1, borderRadius: "0 10px 0 0" }}>
             <span style={{ color: PENA.lima }}>{band[0]}</span>
             <span>{band[1]}</span>
           </div>
@@ -90,14 +91,14 @@ export function TicketPoster({
             {top}
             <div style={{ display: "flex", justifyContent: "space-between", gap: 24 }}>
               <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-                <div style={{ display: "flex", fontSize: 72, lineHeight: 1.02, fontWeight: 700, textTransform: "uppercase", maxHeight: 150, overflow: "hidden", letterSpacing: -1 }}>{title}</div>
-                <div style={{ display: "flex", fontSize: 32, marginTop: 10, color: "#564f40", letterSpacing: 1 }}>{sub}</div>
+                <div style={{ display: "flex", fontFamily: OG_POSTER, fontSize: 66, lineHeight: 1.04, fontWeight: 400, textTransform: "uppercase", maxHeight: 140, overflow: "hidden", letterSpacing: -0.5 }}>{title}</div>
+                <div style={{ display: "flex", fontSize: 28, marginTop: 12, color: "#564f40", letterSpacing: 0 }}>{sub}</div>
               </div>
               {court}
             </div>
             {children ?? (
               <div style={{ display: "flex", marginTop: "auto" }}>
-                <div style={{ display: "flex", background: PENA.lima, color: PENA.tinta, border: `4px solid ${PENA.tinta}`, boxShadow: `6px 6px 0 ${PENA.tinta}`, borderRadius: 999, padding: "12px 34px", fontSize: 44, fontWeight: 700, letterSpacing: 2 }}>
+                <div style={{ display: "flex", background: PENA.lima, color: PENA.tinta, border: `4px solid ${PENA.tinta}`, boxShadow: `6px 6px 0 ${PENA.tinta}`, borderRadius: 999, padding: "12px 34px", fontSize: 40, fontWeight: 700, letterSpacing: 0 }}>
                   {chip}
                 </div>
               </div>
