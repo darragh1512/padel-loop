@@ -84,7 +84,7 @@ function addGame(days, hour, venueId, [min, max], organiser, players, extra = {}
   for (const p of players) roster.push({ game_id: id, user_id: P(p) });
   return id;
 }
-const myNext = addGame(1, 19, 2, [3, 4], 2, [2, 0, 3], { court: "3" });
+void addGame(1, 19, 2, [3, 4], 2, [2, 0, 3], { court: "3" });
 addGame(0, 20, 3, [3, 4.5], 5, [5, 7], { price: 11, minute: 30 });
 addGame(1, 18, 1, [4, 5.5], 1, [1, 5], { price: 14 });
 addGame(2, 9, 4, [1, 2.5], 6, [6], { price: 10, friendly: true });
