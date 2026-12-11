@@ -1070,3 +1070,9 @@ label.ios-check::after { content: ""; position: absolute; inset: -10px; }       
 .ios-founders-glance .ios-founders-tile:last-child .ios-founders-num { font-size: 20px; line-height: 26px; letter-spacing: -0.3px; overflow-wrap: anywhere; }
 .ios-founders-demo { margin: 10px 16px 0; padding: 10px 14px; border-radius: 12px; background: #d8e24a; color: #191407; font-size: 14px; line-height: 19px; max-width: 868px; }
 .ios-founders-demo b { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 6px; background: #191407; color: #d8e24a; letter-spacing: 0.08em; }
+
+/* ── The + menu (NewMenu.tsx): game, social night, league, ladder, tournament ── */
+.ios-new-menu { transform-origin: top right; }
+.ios-new-menu-item { text-decoration: none; padding-top: 6px; padding-bottom: 6px; }
+.ios-new-menu-item .ios-rico { color: var(--ios-accent); }
+.ios-new-menu-sub { display: block; font-size: 13px; line-height: 18px; letter-spacing: -0.08px; color: var(--ios-secondary); }

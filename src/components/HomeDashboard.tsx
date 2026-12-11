@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon from "@/components/ios/Icon";
+import NewMenu from "@/components/NewMenu";
 import JoinPill from "@/components/ios/JoinPill";
 import NotificationBell from "@/components/NotificationBell";
 import { openDirections } from "@/lib/directions";
@@ -339,9 +340,7 @@ export default function HomeDashboard() {
         </div>
         <div className="ios-gcap ios-glass">
           <NotificationBell />
-          <Link href="/create" aria-label="New game" className="ios-gcap-i ios-press">
-            <Icon name="plus" size={21} />
-          </Link>
+          <NewMenu className="ios-gcap-i ios-press" style={{ background: "transparent", color: "inherit" }} />
         </div>
       </header>
       <WorldScope world={world} lights={moments.lights} />

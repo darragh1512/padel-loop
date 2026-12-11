@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import Link from "next/link";
 import Court, { spotsFor } from "@/components/ios/Court";
 import Icon from "@/components/ios/Icon";
+import NewMenu from "@/components/NewMenu";
 import JoinPill from "@/components/ios/JoinPill";
 import { getSignedInUser } from "@/lib/session";
 import { initialsFrom, loadGames } from "@/lib/data";
@@ -717,9 +718,7 @@ export default function DiscoverScreen() {
     <PullToRefresh onRefresh={pullRefresh}>
       <header className="ios-nav">
         <h1 className="ios-lt">Discover</h1>
-        <Link href="/create" aria-label="New game" className="ios-gcap-i ios-glass ios-press" style={{ color: "var(--ios-label)" }}>
-          <Icon name="plus" size={21} />
-        </Link>
+        <NewMenu className="ios-gcap-i ios-glass ios-press" style={{ color: "var(--ios-label)" }} />
       </header>
       <WorldScope world={world} lights={moments.lights} />
       <WorldSwitch world={world} onChange={changeWorld} />

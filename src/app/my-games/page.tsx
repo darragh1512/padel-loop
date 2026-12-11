@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
 import GameRow from "@/components/ios/GameRow";
-import Icon from "@/components/ios/Icon";
+import NewMenu from "@/components/NewMenu";
 import PageTitle from "@/components/ios/PageTitle";
 import { getGamesByIds } from "@/lib/data";
 import { getSignedInUser } from "@/lib/session";
@@ -101,9 +101,7 @@ export default function MyGamesPage() {
   }, [games, filter, hosting, today]);
 
   const newGame = (
-    <Link href="/create" aria-label="New game" className="ios-gcap-i ios-glass ios-press">
-      <Icon name="plus" size={21} />
-    </Link>
+    <NewMenu className="ios-gcap-i ios-glass ios-press" style={{ color: "var(--ios-label)" }} />
   );
 
   return (
