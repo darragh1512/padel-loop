@@ -25,6 +25,25 @@ from the top.
 
 ## Pending
 
+None. Every written change has been applied (11 December 2026).
+
+## Applied
+
+### 11 December 2026 (go-live 2: all twelve, run by Claude from the command line with the owner's permission for that day only)
+
+Backup taken first: `Desktop/padel-loop-backups/2026-12-11_golive2` (roles,
+schema and data; same row counts as the 6 December backup). The owner lifted
+the "never apply a change yourself" rule for 11 December only. Each file was
+run on its own, in order 1 to 12, with `npx supabase db query --remote --yes
+-f <file>` (never `db push`), and checked with a read-only query before the
+next. All twelve succeeded; no existing rows were lost. The formats version
+(`0685aeb`) was published to `main` straight after.
+
+Note: the levels check in PROGRESS.md used `select value from app_meta`; the
+column is `done_at`. The marker reads 2026-12-11 13:28 UTC.
+
+The entries as they stood in Pending:
+
 Written 6 December 2026 on branch `overnight/2026-12-06`. Step-by-step
 instructions, including the backup and how to check each one worked, are in
 `PROGRESS.md` under "Applying the two database changes". Run them in this
@@ -111,9 +130,6 @@ Steps are in `PROGRESS.md` under "Go-live together".
     each organiser can only use their own folder. Needs 9. Undo:
     `supabase/undo/20261207120000_corporate_events.undo.sql` (makes the
     bucket private; deleting it is one step by hand, explained in the file).
-**Held for the second go-live (owner's decision, 7 December 2026): 11 and 12
-stay here, not applied, until then.**
-
 11. `20261207130000_league_ladder_play_type.sql`: Friendly or Competitive
     for leagues and ladders. Adds `play_type` to `leagues` and `ladders`;
     every existing one becomes Competitive, which is how the app already
@@ -126,8 +142,6 @@ stay here, not applied, until then.**
     (triggers) and small helper functions; replaces nothing. Players only:
     the owner can still fix a result in the SQL editor. Needs 11. Undo:
     `supabase/undo/20261207140000_confirm_window.undo.sql`.
-
-## Applied
 
 ### 29 November 2026 (run by the owner in the SQL editor, each confirmed on live by Claude)
 

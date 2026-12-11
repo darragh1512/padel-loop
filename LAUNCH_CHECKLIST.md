@@ -16,11 +16,14 @@ Finished items are listed at the bottom.
 - [x] **Run the security fix, photo limits and all five database changes on live.** *Done 29 November, each confirmed on live; see MIGRATIONS_PENDING.md.*
 - [x] **Re-run the security check.** *Done: all three problems closed; photo storage rules correct (own folder only), uploads now images up to 5 MB.*
 - [x] **Publish to the live site.** *Done 29 November: `main` is the combined version; checked live (pages load, log-in works).*
+- [x] **Back up the live database again before go-live 2.** *Done 11 December: `Desktop/padel-loop-backups/2026-12-11_golive2` (same row counts as 6 December).*
+- [x] **Apply database changes 1 to 12 on live** (levels, venues, social nights, leagues and ladders, enquiries, founders' area, tournaments, competitive formats, removals, company nights, Friendly/Competitive for leagues and ladders, 48-hour window). *Done 11 December, each checked on live; see MIGRATIONS_PENDING.md.*
+- [x] **Publish the formats version (go-live 2) to the live site.** *Done 11 December: `main` is `0685aeb`; Vercel shows Ready on padel-loop-one.vercel.app and the main pages load. The screen tests were skipped by the owner's decision; owner's phone check still to do.*
 
 ## 1b. Product changes before launch (decided 30 November)
 
-- [ ] **Match the rating system to Playtomic's.** Levels 0 to 7; a short questionnaire sets the starting level, and players who already have a Playtomic level can enter it; a reliability score (low, medium, high) so new players' levels move a lot at first and settle as they play; each match changes your level based on the result, your partner's and opponents' levels, and your reliability; each game is marked Friendly (no rating change) or Competitive. Guest and 2-player games still don't count.
-- [ ] **Founder dashboard as its own website**, separate from the app, for Darragh and Lenny first, other team members later. Only approved people can log in, and the database master key must never reach the browser.
+- [x] **Match the rating system to Playtomic's.** *Live 11 December (database change 1 and the formats version).* Levels 0 to 7; a short questionnaire sets the starting level, and players who already have a Playtomic level can enter it; a reliability score (low, medium, high) so new players' levels move a lot at first and settle as they play; each match changes your level based on the result, your partner's and opponents' levels, and your reliability; each game is marked Friendly (no rating change) or Competitive. Guest and 2-player games still don't count.
+- [ ] **Founder dashboard as its own website** *(11 December: the in-app dashboard at `/founders` is live, but nobody is on the approved list yet, and it isn't a separate website.)*, separate from the app, for Darragh and Lenny first, other team members later. Only approved people can log in, and the database master key must never reach the browser.
 - [ ] **Remake the landing page**: interactive, and no mention of Playtomic. Point padelloop.ie at it once it's ready.
 
 ## 2. The company and its details (🏢)
@@ -29,7 +32,7 @@ Finished items are listed at the bottom.
 - [ ] **🏢 Note the company number** when it arrives, and send it to Claude with the registered address.
 - [ ] **🏢 Get a D-U-N-S number** (free, from Dun & Bradstreet via Apple's lookup page; allow up to 2 weeks). Apple and Google both use it.
 - [x] **Buy the domain.** *padelloop.ie is bought.*
-- [ ] **Point padelloop.ie at the Vercel project** (Vercel → Project → Settings → Domains → Add `padelloop.ie` and `www.padelloop.ie`, then copy the records Vercel shows into the domain's DNS settings). Its front page then shows the landing page. Doesn't need the company number.
+- [ ] **LATER (owner's decision, 11 December): Point padelloop.ie at the Vercel project** (Vercel → Project → Settings → Domains → Add `padelloop.ie` and `www.padelloop.ie`, then copy the records Vercel shows into the domain's DNS settings). Its front page then shows the landing page. Doesn't need the company number.
 - [ ] **Set up the email service** (recommended: Resend). Can start now that the domain exists; doesn't need the company number:
   1. Create the mailboxes people write to, such as hello@ and support@.
   2. Create a Resend account, add its records to the domain, turn off its link and click tracking.
@@ -72,8 +75,8 @@ Finished items are listed at the bottom.
 
 ## Ideas for after launch (keep)
 
-- [ ] **Americano / Mexicano generator**: enter 8 or 12 players, the app sorts out the rotations and scores, and everyone gets the results.
-- [ ] **Friend leagues and ladders**: a running league or ladder for a group, with the table in the group chat.
+- [x] **Americano / Mexicano generator** *(live 11 December as social nights)*: enter 8 or 12 players, the app sorts out the rotations and scores, and everyone gets the results.
+- [x] **Friend leagues and ladders** *(live 11 December)*: a running league or ladder for a group, with the table in the group chat.
 
 ## After launch
 

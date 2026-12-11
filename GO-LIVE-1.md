@@ -1,7 +1,15 @@
 # Go-live 1: checklist
 
-Prepared 7 December 2026. Nothing on this list has been done yet. Follow it
-when you're ready, in order, ticking each box as you go.
+Prepared 7 December 2026. Follow it when you're ready, in order, ticking each
+box as you go.
+
+> **11 December 2026: the owner changed the plan.** Go-live 1 and go-live 2
+> were done together: the backup, then **all twelve** database changes (not
+> just 1 and 2), then the **whole formats version** published to `main`
+> (`0685aeb`), not only the overnight branch. Claude ran the database changes
+> from the command line with the owner's permission for that day only. The
+> domain (Part 2) is LATER. Email (Part 1) and the phone check (Part 7) are
+> still to do.
 
 **What go-live 1 is:**
 - the 0 to 7 levels
@@ -134,7 +142,11 @@ keeps working the whole time.
 
 ---
 
-## Part 2. Connect padelloop.ie to Vercel
+## Part 2. Connect padelloop.ie to Vercel: LATER (not done)
+
+**Later:** on 11 December 2026 the owner decided not to point padelloop.ie at
+the app yet. Go-live 1 goes ahead on padel-loop-one.vercel.app. Steps 2.1 to
+2.4 stay unticked until then.
 
 You can do this any day too. The current address
 (padel-loop-one.vercel.app) keeps working throughout. Detailed screens are in
@@ -188,7 +200,9 @@ working between steps: the old app copes with the new database.
 
 ## Part 3. Take a backup
 
-- [ ] **3.1 Back up the live database.**
+*Done 11 December: `Desktop/padel-loop-backups/2026-12-11_golive2`, three files, row counts the same as 6 December.*
+
+- [x] **3.1 Back up the live database.**
   1. Ask Claude to "take a backup of the live database like the 29 November
      one". It **only reads**.
   2. If the terminal asks for the **database password**, type it there
@@ -201,7 +215,7 @@ working between steps: the old app copes with the new database.
   - **Who:** Claude, with you typing the password if asked. **Time:** 10
     minutes.
   - **Undo:** not needed, since a backup changes nothing.
-- [ ] **3.2 Check the backup.** Claude confirms three files (`roles.sql`,
+- [x] **3.2 Check the backup.** Claude confirms three files (`roles.sql`,
   `schema.sql`, `data.sql`) and that `data.sql` isn't tiny. The last one, on
   6 December, was about 53 KB. **Don't continue without this.** If your
   Supabase plan has daily backups (**Database** → **Backups**), also check
@@ -211,7 +225,9 @@ working between steps: the old app copes with the new database.
 
 ## Part 4. The levels change (database change 1 of 2)
 
-- [ ] **4.1 Run it.**
+*Done 11 December by Claude; check: 1 of 1 players has a level, 6 of 6 games have a range, marker dated 11 December. (The marker's column is `done_at`, not `value`.)*
+
+- [x] **4.1 Run it.**
   1. Go to Supabase → **SQL Editor** → **New query**.
   2. Paste the whole of `supabase/migrations/20261206100000_levels_0_to_7.sql`.
      Claude can open it for you to copy.
@@ -222,7 +238,7 @@ working between steps: the old app copes with the new database.
   - **Undo:** run `supabase/undo/20261206100000_levels_0_to_7.undo.sql` the
     same way (after the venues undo, if you've run venues too). It puts the
     old ratings back and keeps the new columns, so nothing is lost.
-- [ ] **4.2 Check it.** Claude gives you the three check queries from the
+- [x] **4.2 Check it.** Claude gives you the three check queries from the
   overnight branch's PROGRESS.md ("Apply the levels change"). Expect:
   - almost every player has a level
   - every game has a range
@@ -233,19 +249,23 @@ working between steps: the old app copes with the new database.
 
 ## Part 5. The venues change (database change 2 of 2)
 
-- [ ] **5.1 Run it.** The same steps as 4.1, with
+*Done 11 December; check: 24 venues, 1 game linked.*
+
+- [x] **5.1 Run it.** The same steps as 4.1, with
   `supabase/migrations/20261206110000_venues.sql`. It checks that the levels
   change is in and stops if it isn't.
   - **Who:** you. **Time:** 5 minutes.
   - **Undo:** run `supabase/undo/20261206110000_venues.undo.sql`.
-- [ ] **5.2 Check it.** `select count(*) from venues;` should give **24**,
+- [x] **5.2 Check it.** `select count(*) from venues;` should give **24**,
   and some games should be linked to a venue.
   - **Who:** you, with Claude. **Time:** 2 minutes.
   - **Undo:** as 5.1.
 
 ## Part 6. Merge the overnight branch, and only that branch
 
-- [ ] **6.1 Say "publish go-live 1 now" to Claude.**
+*Done differently on 11 December, by the owner's decision: the whole formats version went to `main` (`0685aeb`), after database changes 3 to 12 were also applied. Vercel showed Ready on padel-loop-one.vercel.app.*
+
+- [x] **6.1 Say "publish go-live 1 now" to Claude.**
   1. Claude moves `main` forward to the overnight branch. It's a
      fast-forward, because `main` has nothing the overnight branch lacks, so
      nothing needs combining.
@@ -259,7 +279,7 @@ working between steps: the old app copes with the new database.
     → **Promote** (or **Instant Rollback**). The old version is back in
     seconds, and the database changes can stay, because the old app works
     with them. Claude then tidies `main` with you.
-- [ ] **6.2 Watch the publish finish.** In Vercel → **Deployments**, the top
+- [x] **6.2 Watch the publish finish.** In Vercel → **Deployments**, the top
   one turns **Ready**. If it says **Error**, the old version stays live.
   Tell Claude.
   - **Who:** you. **Time:** 2 minutes.

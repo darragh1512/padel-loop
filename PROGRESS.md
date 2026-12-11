@@ -834,7 +834,7 @@ select count(*) filter (where level is not null) as players_with_level,
        count(*) as players
 from profiles;
 select count(*) as games_with_range from games where level_min is not null;
-select value from app_meta where key = 'levels-0-to-7-conversion';
+select done_at from app_meta where key = 'levels-0-to-7-conversion';
 ```
 Expect:
 - almost every player has a level (only people who never picked a level word
