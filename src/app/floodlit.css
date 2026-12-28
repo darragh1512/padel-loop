@@ -1,115 +1,32 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   Three modes of one design system (see DESIGN.md, "Three modes").
-
-   Everyday is ios.css as it stands. Social and Competitive are LAYERS on top:
-   they only re-point the same --ios-* tokens and add a few mode-only accents
-   (ticket stub, stamp, floodlights). Every component, layout, the court and
-   the iPhone conventions stay exactly as they are.
-
-   A mode is switched on by data-mode on <main> (so the server's first paint is
-   right) and on <html> (set by ModeScope, so sheets, alerts and the tab bar,
-   which are portalled to <body>, match).
-
-   Motion tokens shared by all three modes. Curves from Emil Kowalski's set;
-   nothing here is hand-rolled.
+   Floodlit: the lights, the glow and the moments (DESIGN.md, "The look").
+   Tokens and components live in ios.css; this file is only what makes the
+   night feel lit, and the motion that marks real moments.
    ══════════════════════════════════════════════════════════════════════════ */
-:root {
-  --ios-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --font-num: var(--font-display, inherit);
-  /* The rally characters (Rally.tsx). */
-  --rally-a: var(--ios-accent-fill);
-  --rally-b: #636366;
-  --rally-head: #c7c7cc;
-  --rally-paddle: #48484a;
-  --rally-ball: #d4ec2f;
-  --rally-ball-edge: #8a9a14;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --rally-b: #8e8e93; --rally-head: #636366; --rally-paddle: #f2f2f7; }
-}
 
-/* Numbers (scores, points, levels) take the mode's number face. */
-.ios-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+/* Numbers (scores, points, levels) are set like a scoreboard. */
+.ios-num { font-family: var(--font-num); font-weight: 400; font-synthesis: none; font-variant-numeric: tabular-nums; }
 
-/* ── SOCIAL ─────────────────────────────────────────────────────────────────
-   Moved to social.css (7 December, second pass): the court wall. */
-
-/* ── COMPETITIVE: floodlit ──────────────────────────────────────────────────
-   Padel under lights. Near-black navy, one optic-yellow accent (the colour of
-   the ball), condensed Anton for scores and titles, a faint glow and glass.
-   Always dark: the lights only mean something against the night. */
-[data-mode="competitive"] {
-  color-scheme: dark;
-  --fl-ball: #ddff3d;
-  --ios-accent: #ddff3d;
-  --ios-accent-tint: #1f2a14;
-  --ios-accent-fill: #ddff3d;
-  --ios-on-accent: #070b12;
-  --ios-court: #173a7e;
-  --ios-court-surround: #070b12;
-  --ios-label: #e9eef4;
-  --ios-secondary: #8b98ad;
-  --ios-secondary-on-fill: #8b98ad;
-  --ios-sep: #223044;
-  --ios-bg: #070b12;
-  --ios-card: #0d141f;
-  --ios-chip: #182231;
-  --ios-fill: rgb(124 138 160 / 0.18);
-  --ios-tab-on: rgb(221 255 61 / 0.12);
-  --ios-tab-label: #e9eef4;
-  --ios-chevron: rgb(233 238 244 / 0.3);
-  --ios-monogram: #2a3950;
-  --ios-guest: #45536a;
-  --ios-on-guest: #e9eef4;
-  --ios-badge: #ff453a;
-  --ios-destructive: #ff6961;
-  --ios-bar-sub: #c3ccd9;
-  --ios-glass: rgb(13 20 31 / 0.6);
-  --ios-menu: rgb(13 20 31 / 0.9);
-  --ios-sheet: rgb(10 15 24 / 0.9);
-  --ios-seg-on: #223044;
-  --ios-switch-off: rgb(124 138 160 / 0.3);
-  --ios-glass-edge:
-    inset 0 0.5px 0 rgb(233 238 244 / 0.22), inset 0 0 0 0.5px rgb(233 238 244 / 0.1),
-    0 8px 28px rgb(0 0 0 / 0.5);
-  --ios-edge-from: rgb(7 11 18 / 0.6);
-  --ios-edge-to: rgb(7 11 18 / 0);
-  --font-num: var(--font-condensed, Impact, sans-serif);
-  --rally-a: #ddff3d;
-  --rally-b: #e9eef4;
-  --rally-head: #45536a;
-  --rally-paddle: #e9eef4;
-  --rally-ball: #ddff3d;
-  --rally-ball-edge: #ddff3d;
-}
-/* Glass edges on content cards: a hairline of light along the top, like the
-   court glass catching the floodlights. */
-[data-mode="competitive"] .ios-card,
-[data-mode="competitive"] .ios-list { box-shadow: inset 0 0.5px 0 rgb(233 238 244 / 0.09), 0 0 0 0.5px #182231; }
-/* Titles and scores in the condensed face, a touch larger because it's narrow. */
-[data-mode="competitive"] .ios-lt { font-family: var(--font-condensed, inherit); font-weight: 400; letter-spacing: 0.2px; font-size: 38px; }
-[data-mode="competitive"] .ios-t1 { font-family: var(--font-condensed, inherit); font-weight: 400; letter-spacing: 0.3px; font-size: 30px; line-height: 36px; }
-[data-mode="competitive"] .ios-board-set,
-[data-mode="competitive"] .ios-level-big,
-[data-mode="competitive"] .ios-results-pts { font-family: var(--font-num); font-weight: 400; }
+.ios-board-set,
+.ios-level-big,
+.ios-results-pts { font-family: var(--font-num); font-weight: 400; }
 /* The glow: only on the accent, and only as a soft halo. */
-[data-mode="competitive"] .ios-level-big,
-[data-mode="competitive"] .ios-win-word { text-shadow: 0 0 18px rgb(221 255 61 / 0.35); }
-[data-mode="competitive"] .ios-wide-btn:not([data-tone]),
-[data-mode="competitive"] .ios-bar-btn:not([data-tone]) { box-shadow: 0 0 22px rgb(221 255 61 / 0.22); }
-[data-mode="competitive"] .ios-results-card { background: #0d141f; box-shadow: inset 0 0 0 0.5px #223044; }
-[data-mode="competitive"] .ios-results-podium li[data-rank="1"] { background: var(--fl-ball); color: #070b12; }
-[data-mode="competitive"] .ios-results-podium li[data-rank="1"] .ios-results-rank { background: #070b12; border-color: #070b12; color: var(--fl-ball); }
-[data-mode="competitive"] .ios-ladder-pos { border-color: var(--fl-ball); color: var(--fl-ball); }
-[data-mode="competitive"] .ios-ladder-pos[data-top="true"] { background: var(--fl-ball); color: #070b12; }
+.ios-level-big,
+.ios-win-word { text-shadow: 0 0 18px rgb(221 255 61 / 0.35); }
+.ios-wide-btn:not([data-tone]),
+.ios-bar-btn:not([data-tone]) { box-shadow: 0 0 22px rgb(221 255 61 / 0.22); }
+.ios-results-card { background: var(--ios-card); box-shadow: var(--ios-pane-edge); }
+.ios-results-podium li[data-rank="1"] { background: var(--fl-ball); color: #070b12; }
+.ios-results-podium li[data-rank="1"] .ios-results-rank { background: #070b12; border-color: #070b12; color: var(--fl-ball); }
+.ios-ladder-pos { border-color: var(--fl-ball); color: var(--fl-ball); }
+.ios-ladder-pos[data-top="true"] { background: var(--fl-ball); color: #070b12; }
 
 /* ── Floodlights ──
-   Two cold beams falling from the top corners. Static in Competitive game
-   headers; switched on (a short flicker, like real lamps striking) for the
-   switch into Competitive and for a level going up. Pointer-events none, so
+   Two cold beams falling from the top corners. Static in game headers and on
+   the player card; switched on (a short flicker, like real lamps striking)
+   for a level going up. Pointer-events none, so
    they never take a tap. Only opacity animates. */
-.ios-flood { position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: 0; }
-[data-mode="competitive"] .ios-flood { opacity: 1; }
+.ios-flood { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .ios-flood::before, .ios-flood::after {
   content: ""; position: absolute; top: -10%; width: 70%; height: 120%;
 }
@@ -121,7 +38,7 @@
   right: -8%;
   background: conic-gradient(from 154deg at 92% 0%, transparent 0deg, rgb(221 255 61 / 0.05) 10deg, rgb(233 238 244 / 0.16) 20deg, rgb(221 255 61 / 0.05) 30deg, transparent 40deg);
 }
-[data-mode="competitive"] .ios-flood[data-switch="on"] { animation: ios-lights-strike 700ms linear both; }
+.ios-flood[data-switch="on"] { animation: ios-lights-strike 700ms linear both; }
 /* Lamps strike: a dim flash, one shallow dip, then full on. 700 ms, linear
    between steps because a lamp has no easing. One dip only, never below 40%,
    so it reads as lamps warming up, not as flashing. */
@@ -131,30 +48,9 @@
   24% { opacity: 0.4; }
   40%, 100% { opacity: 1; }
 }
-.ios-game-head > .ios-flood { z-index: 0; }
+.ios-game-head > .ios-flood { z-index: 0; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
 .ios-game-head > :not(.ios-flood) { position: relative; z-index: 1; }
 .ios-game-head > .ios-game-tools { position: absolute; z-index: 2; }
-
-/* The switch into Competitive: the whole screen's lights strike once, then
-   the screen-wide beams fade, leaving the header's own. Fixed, above
-   everything, never takes a tap. Once a session (ModeScope). */
-.ios-lights-on {
-  position: fixed; inset: 0; z-index: 90; pointer-events: none;
-  animation: ios-lights-overlay 850ms linear both;
-}
-.ios-lights-on::before, .ios-lights-on::after {
-  content: ""; position: absolute; top: -5%; width: 75%; height: 110%;
-}
-.ios-lights-on::before { left: -10%; background: conic-gradient(from 166deg at 8% 0%, transparent 0deg, rgb(221 255 61 / 0.13) 9deg, rgb(233 238 244 / 0.3) 19deg, rgb(221 255 61 / 0.13) 29deg, transparent 40deg); }
-.ios-lights-on::after { right: -10%; background: conic-gradient(from 152deg at 92% 0%, transparent 0deg, rgb(221 255 61 / 0.13) 11deg, rgb(233 238 244 / 0.3) 21deg, rgb(221 255 61 / 0.13) 31deg, transparent 42deg); }
-@keyframes ios-lights-overlay {
-  0% { opacity: 0; }
-  10% { opacity: 0.8; }
-  20% { opacity: 0.45; }
-  32% { opacity: 1; }
-  55% { opacity: 1; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
-  100% { opacity: 0; }
-}
 
 /* ── Moments ──────────────────────────────────────────────────────────────── */
 
@@ -178,43 +74,18 @@
   to { transform: translateX(240px); opacity: 1; }
 }
 
-/* Win confirmed. One component, three looks; the mode decides which shows.
-   Everyday: a trophy chip. Social: the club stamp. Competitive: "Won" in
-   the condensed face with a glow. Plays once per match (useFirstTime). */
+/* Win confirmed: "Won" on the scoreboard, with a glow. Plays once per match
+   (useFirstTime). */
 .ios-win { position: relative; display: inline-flex; align-items: center; flex: none; }
-.ios-win-chip {
-  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 13px;
-  background: var(--ios-accent-tint); color: var(--ios-accent); font-size: 13px; font-weight: 600;
-}
-.ios-win-stamp, .ios-win-word { display: none; }
-[data-mode="social"] .ios-win-chip, [data-mode="competitive"] .ios-win-chip { display: none; }
-[data-mode="social"] .ios-win-stamp { display: block; width: 52px; height: 52px; color: var(--ios-accent); transform: rotate(-8deg); margin: -12px -6px -12px 0; }
-[data-mode="competitive"] .ios-win-word {
+.ios-win-word {
   display: inline-block; font-family: var(--font-condensed, inherit); font-size: 24px; line-height: 26px;
   color: var(--fl-ball); letter-spacing: 0.04em; text-transform: uppercase;
 }
 .ios-win[data-pending] { opacity: 0; }
-.ios-win[data-play] .ios-win-chip { animation: ios-pop 260ms var(--ios-ease-out) both; }
 .ios-win[data-play] .ios-win-word { animation: ios-pop 260ms var(--ios-ease-out) both; }
-.ios-win[data-play] .ios-win-stamp { animation: ios-stamp 320ms var(--ios-ease-out) both; }
 @keyframes ios-pop { from { opacity: 0; transform: scale(0.9); } }
-/* A rubber stamp comes down: big and tilted, then lands with a small give. */
-@keyframes ios-stamp {
-  0% { opacity: 0; transform: scale(1.4) rotate(-16deg); }
-  70% { opacity: 1; transform: scale(0.96) rotate(-8deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
-}
 
-/* The club stamp on a social night's results card. */
-.ios-results-stamp { display: none; }
-[data-mode="social"] .ios-results-stamp {
-  display: block; position: absolute; right: 14px; top: 12px; width: 76px; height: 76px;
-  color: var(--pena-papel); opacity: 0.9; transform: rotate(-8deg); pointer-events: none;
-}
-[data-mode="social"] .ios-results-stamp[data-play] { animation: ios-stamp 320ms var(--ios-ease-out) 150ms both; }
-[data-mode="social"] .ios-results-body > :not(.ios-results-podium) { margin-right: 76px; }
-
-/* Level up: the new figure rolls in (ios-roll, 300 ms) and, in Competitive,
+/* Level up: the new figure rolls in (ios-roll, 300 ms) and, 
    the card's floodlights strike. */
 .ios-level-up { position: relative; }
 .ios-level-up > .ios-flood { border-radius: inherit; }
@@ -263,7 +134,7 @@
 }
 .ios-rally-x { left: 69px; top: 50px; width: 8px; height: 8px; }
 .ios-rally-ball { width: 8px; height: 8px; border-radius: 50%; background: var(--rally-ball); box-shadow: inset 0 0 0 0.75px var(--rally-ball-edge); }
-[data-mode="competitive"] .ios-rally-ball { box-shadow: 0 0 6px rgb(221 255 61 / 0.6); }
+.ios-rally-ball { box-shadow: 0 0 6px rgb(221 255 61 / 0.6); }
 .ios-rally-sx { left: 67px; top: 94.5px; width: 12px; height: 3px; }
 .ios-rally-shadow { width: 12px; height: 3px; border-radius: 50%; background: var(--ios-label); opacity: 0.18; }
 /* Resting pose (Reduce Motion, and before the first frame): both ready, the
@@ -337,12 +208,8 @@
 /* ── Reduce Motion: fades only; nothing scales, slides, flickers or loops ── */
 @media (prefers-reduced-motion: reduce) {
   .ios-court-ripple, .ios-court-sweep { animation: none; opacity: 0; }
-  .ios-win[data-play] .ios-win-chip,
   .ios-win[data-play] .ios-win-word,
-  .ios-win[data-play] .ios-win-stamp,
-  [data-mode="social"] .ios-results-stamp[data-play] { animation: ios-fade 200ms linear both; }
-  [data-mode="competitive"] .ios-flood[data-switch="on"] { animation: ios-fade 200ms linear both; }
-  .ios-lights-on { display: none; }
+  .ios-flood[data-switch="on"] { animation: ios-fade 200ms linear both; }
   .ios-delta[data-play] { animation: ios-fade 200ms linear both; }
   .ios-toast[data-moment] { transition: opacity 200ms linear; }
   @starting-style {
@@ -357,3 +224,11 @@
 
 /* A loading card holding the rally (Rally.tsx, LoadingRally). */
 .ios-load-rally { display: flex; align-items: center; justify-content: center; }
+
+/* ── Friendly or Competitive (PlayTag.tsx): which kind of game this is ── */
+.ios-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 8px; border-radius: 11px;
+  background: var(--ios-fill); color: var(--ios-secondary-on-fill); font-size: 12px; line-height: 1; font-weight: 600; letter-spacing: 0; white-space: nowrap;
+}
+.ios-tag[data-kind="competitive"] { background: var(--ios-accent-tint); color: var(--ios-accent); }
+.ios-tag[data-kind="live"] { background: var(--ios-accent-fill); color: var(--ios-on-accent); }

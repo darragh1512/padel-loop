@@ -5,12 +5,12 @@
 // hands over the place); after the match either side reports who won.
 // Shareable: anyone with the link can see it.
 
-import ModeScope, { modeAttr, type Mode } from "@/components/ios/Mode";
 import { use, useCallback, useEffect, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
+import PlayTag from "@/components/PlayTag";
 import RemovePlayerSheet from "@/components/RemovePlayerSheet";
 import ShareLink from "@/components/ShareLink";
 import { CHALLENGE_REACH } from "@/lib/formats/ladder";
@@ -44,13 +44,9 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
     getSignedInUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, [load]);
 
-  // Its own Friendly or Competitive setting decides the look, like a game's.
-  // Plain Everyday while it loads, so neither world flashes up wrongly.
-  const mode: Mode = !detail ? "everyday" : detail.ladder.playType === "competitive" ? "competitive" : "social";
   const shell = (title: string, body: React.ReactNode, right?: React.ReactNode) => (
-    <main className="ios" {...modeAttr(mode)}>
-      <ModeScope mode={mode} />
-      <PageTitle title={title} fallback="/leagues" right={right} />
+    <main className="ios">
+      <PageTitle title={title} fallback="/compete" right={right} />
       {body}
       <div style={{ height: 24 }} />
       <BottomNav />
@@ -130,6 +126,9 @@ export default function LadderPage({ params }: { params: Promise<{ id: string }>
     <>
       <div className="ios-sh ios-sec" style={{ padding: "2px 20px 0" }}>
         Challenge up to {CHALLENGE_REACH} places above. {ladder.acceptHours} hours to accept; {ladder.inactiveDays} days without playing drops you a place.
+      </div>
+      <div style={{ padding: "8px 20px 0" }}>
+        <PlayTag competitive={ladder.playType === "competitive"} />
       </div>
       {problem && (
         <div className="ios-card ios-sh ios-destructive" role="alert" style={{ marginTop: 12, padding: 14 }}>

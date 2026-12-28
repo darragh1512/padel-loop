@@ -3,6 +3,29 @@
 Choices made while you weren't around to ask, newest session first. Each one
 says what was decided and why, so you can overrule it in the morning.
 
+## One look, and an easier way around (28 December 2026)
+
+**You asked for:** the switch gone, the competitive look with clean iPhone
+glass on every page, a one-page profile like Instagram or a mobile game, and
+leagues, ladders and tournaments easier to reach.
+
+**Choices I made along the way:**
+- **A fifth tab, Compete.** This changes the "four tabs" decision from the
+  summer. It's the only spot that's one tap from everywhere.
+- **Always dark,** even when the phone is in light mode.
+- **Games are tagged** Friendly or Competitive and listed together. Discover
+  starts on All Games.
+- **Badges:** only you see your progress towards the next ones. Tap a badge to
+  see what it took.
+- **"Turns up"** shows on a profile only once there are five recorded games.
+- **Removed from Settings:** My Games (now Profile, Upcoming, See All), Social
+  Nights and Leagues (now Compete).
+- **Old /leagues links** go to Compete.
+- **Not changed:** the landing page keeps its own design. Its phone pictures
+  show the old look and need retaking.
+
+No database changes are needed.
+
 ## Phone check, first-time screens, speed, team page, founders: 7 December 2026 (late)
 
 Same branch. You asked for six jobs in order while you were out.

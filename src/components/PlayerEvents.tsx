@@ -18,7 +18,7 @@ export default function PlayerEvents({ playerId }: { playerId: string }) {
     let live = true;
     (async () => {
       try {
-        const events = (await getEventsFor(playerId)).filter((e) => e.status !== "cancelled").slice(0, 5);
+        const events = (await getEventsFor(playerId)).filter((e) => e.status !== "cancelled").slice(0, 3);
         const withPlace = await Promise.all(
           events.map(async (e): Promise<Row> => {
             if (e.status !== "finished") return { ...e, place: null, points: null };
@@ -40,7 +40,7 @@ export default function PlayerEvents({ playerId }: { playerId: string }) {
 
   if (!rows || rows.length === 0) return null;
   return (
-    <section style={{ marginTop: 18 }}>
+    <section style={{ marginTop: 22 }}>
       <div className="ios-sect">
         <h2 className="ios-t3">Social Nights</h2>
       </div>

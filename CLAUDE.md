@@ -91,15 +91,14 @@ When a change is needed:
 ## Design
 Read these before any screen work:
 - **PRODUCT.md**: who it's for, personality, what to avoid, principles.
-- **DESIGN.md**: the visual system, a native iPhone look. Tokens and pieces
-  live in `src/app/ios.css` and `src/components/ios/`; `mockups/` is the
-  reference. One accent colour (court blue), the court drawing as the motif,
-  the phone's own font for text, and Space Grotesk (the landing page's face)
-  for large titles and level numbers.
-- **Three modes** (DESIGN.md, "Three modes"): Everyday (default), Social
-  (social nights: the peña) and Competitive (competitive games, tournaments,
-  leagues, ladders: floodlit). Layers in `src/app/modes.css`; a page sets
-  `data-mode` on `<main>` and renders `ios/Mode`'s `ModeScope`.
+- **DESIGN.md**: the visual system: one floodlit, always-dark iPhone look on
+  every screen. Tokens and pieces live in `src/app/ios.css`,
+  `src/app/floodlit.css` and `src/components/ios/`. One accent colour (optic
+  yellow), the court drawing as the motif, the phone's own font for text, and
+  Anton for large titles, scores and levels. There are no modes or themes:
+  Friendly and Competitive are a tag, not a different look.
+- **Tabs:** Home, Discover, Compete, Chats, Profile. Compete (`/compete`) holds
+  tournaments, leagues, ladders, social nights and the leaderboard.
 
 ## Tests
 - `npm run test:unit`: the level and distance maths (`tests/unit/`).

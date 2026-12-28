@@ -11,12 +11,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CONFIRM_CLOSED_TEXT, canStillConfirm, confirmByText, gameMatchEnd } from "@/lib/formats/confirm-window";
-import RubberStamp from "@/components/social/RubberStamp";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/ios/Icon";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import Monogram from "@/components/ios/Monogram";
-import { Floodlights, LevelDelta, WinMark, useLevelUp } from "@/components/ios/Mode";
+import { Floodlights, LevelDelta, WinMark, useLevelUp } from "@/components/ios/Moments";
 import { capture } from "@/lib/analytics";
 import { supabase } from "@/lib/supabaseClient";
 import { getSignedInUser } from "@/lib/session";
@@ -117,7 +116,7 @@ function Scoreboard({ detail, userId, perTeam }: { detail: ResultDetail; userId:
   const title = mine ? (iWon ? "You Won" : "You Lost") : `Team ${detail.winningTeam} Won`;
   const confirmed = detail.status === "confirmed";
   // My level went up with this result: the first time it's seen, the figure
-  // rises in and, in Competitive, this card's floodlights strike.
+  // rises in and this card's floodlights strike.
   const levelUp = useLevelUp(confirmed ? detail.id : null, mine?.levelChange);
   return (
     <>
@@ -193,7 +192,6 @@ export default function LogResult({
   cancelled,
   startsAt,
   durationMins,
-  social = false,
 }: {
   gameId: string;
   players: Player[];
@@ -203,8 +201,6 @@ export default function LogResult({
   cancelled: boolean;
   startsAt: string;
   durationMins?: number | null;
-  /** A friendly game, in the Social look: a confirmed result gets a stamp. */
-  social?: boolean;
 }) {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
@@ -332,9 +328,8 @@ export default function LogResult({
     );
   } else if (detail?.status === "confirmed") {
     body = (
-      <section style={{ marginTop: 18 }} className="sx-result">
+      <section style={{ marginTop: 18 }}>
         <Heading />
-        {social && <RubberStamp word="CONFIRMED" rotate={-7} momentKey={`confirmed:${gameId}`} className="sx-result-stamp" />}
         <Scoreboard detail={detail} userId={userId} perTeam={perTeam} />
         {!detail.countsForRating && <UnratedNote />}
       </section>

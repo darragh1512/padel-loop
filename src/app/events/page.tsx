@@ -38,7 +38,7 @@ export default function EventsPage() {
     <main className="ios">
       <PageTitle
         title="Social Nights"
-        fallback="/"
+        fallback="/compete"
         right={
           state === "ok" ? (
             <Link href="/events/new" className="ios-gcap-i ios-glass ios-press" aria-label="New social night">

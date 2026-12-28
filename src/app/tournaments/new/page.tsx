@@ -59,7 +59,7 @@ export default function NewTournamentPage() {
   if (signedOut) {
     return (
       <main className="ios">
-        <PageTitle title="New Tournament" fallback="/leagues" />
+        <PageTitle title="New Tournament" fallback="/compete" />
         <MessageCard title="Log In First" body="Log in to run a tournament." />
         <BottomNav />
       </main>
@@ -68,7 +68,7 @@ export default function NewTournamentPage() {
 
   return (
     <main className="ios">
-      <PageTitle title="New Tournament" fallback="/leagues" />
+      <PageTitle title="New Tournament" fallback="/compete" />
       <div style={{ padding: "12px 16px 0" }}>
         <Seg label="Format" options={["knockout", "groups"] as const} value={format} onPick={setFormat} text={(f) => (f === "knockout" ? "Knockout" : "Groups, Then Knockout")} />
         <p className="ios-fn ios-sec" style={{ padding: "8px 4px 0" }}>

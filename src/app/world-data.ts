@@ -1,15 +1,29 @@
-// What Home and Discover show beside games, for the Social | Competitive
-// switch: upcoming social nights (Social) and tournaments open or under way
-// (Competitive). Leagues and ladders are friend groups, so only the player's
-// own appear (getMyCompetitions in leagues.ts).
+// The competitions and nights anyone can join: upcoming social nights and
+// tournaments open or under way, for Home, Discover and Compete. Leagues and
+// ladders are friend groups, so only the player's own appear
+// (getMyCompetitions in leagues.ts).
 //
 // Every read copes with a table that isn't there yet (a database change not
 // applied): it answers an empty list, so Home never breaks because of it.
 
 import { supabase } from "@/lib/supabaseClient";
-import type { NightSummary } from "@/components/social/Ticket";
 import { rowToEvent } from "./events";
 import { rowToTournament, type Tournament } from "./tournaments";
+
+export type NightSummary = {
+  id: string;
+  title: string;
+  format: string; // "Americano"
+  venueName: string;
+  startsAt: string;
+  courts: number;
+  maxPlayers: number;
+  playersIn: number;
+  status: "open" | "live" | "finished" | "cancelled";
+  round: number;
+  competitive: boolean;
+  company: string | null;
+};
 
 const DAY = 86_400_000;
 

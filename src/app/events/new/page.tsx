@@ -144,7 +144,7 @@ export default function NewEventPage() {
   if (signedOut) {
     return (
       <main className="ios">
-        <PageTitle title="New Social Night" fallback="/events" />
+        <PageTitle title="New Social Night" fallback="/compete" />
         <MessageCard title="Log In First" body="Log in to run a social night." />
         <BottomNav />
       </main>
@@ -153,7 +153,7 @@ export default function NewEventPage() {
 
   return (
     <main className="ios">
-      <PageTitle title="New Social Night" fallback="/events" />
+      <PageTitle title="New Social Night" fallback="/compete" />
 
       <div style={{ padding: "12px 16px 0" }}>
         <Seg label="Format" options={["americano", "mexicano"] as const} value={format} onPick={setFormat} text={(f) => (f === "americano" ? "Americano" : "Mexicano")} />

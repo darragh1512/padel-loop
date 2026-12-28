@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
 
     background_color: "#1262A8",
-    theme_color: "#F2F2F7", // the iOS status bar / Android title bar
+    theme_color: "#070B12", // the iOS status bar / Android title bar
 
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

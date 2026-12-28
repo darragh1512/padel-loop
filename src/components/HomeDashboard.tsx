@@ -2,10 +2,9 @@
 
 // Home. Two questions: when is my next game, and what can I join near me?
 //
-// With the Social | Competitive switch at the top. Social puts friendly games
-// (as tickets on the court wall) and social nights first; Competitive puts
-// competitive games, tournaments and the player's leagues and ladders first,
-// under the floodlights. The other world follows, quieter ("Also on").
+// One list of games near you, each tagged Friendly or Competitive, then your
+// leagues and ladders, tournaments and social nights. The full set of
+// competitions is a tab of its own (Compete).
 //
 // Only real data appears here. The mockup also shows drive time, which the app
 // doesn't store yet, so it's left out rather than guessed. Court number and game
@@ -30,17 +29,13 @@ import { gameWhen, longDate, spotsOpenText } from "@/lib/when";
 import { getJoinedOrCreatedGameIds, getUpcomingGamesFor } from "@/app/games";
 import { getProfile, type Profile } from "@/app/profiles";
 import { getMyCompetitions, type MyCompetitions } from "@/app/leagues";
-import { getActiveTournaments, getUpcomingNights, type TournamentSummary } from "@/app/world-data";
-import MyTickets from "@/components/social/MyTickets";
-import Tape from "@/components/social/Tape";
-import { GameTicket, NightTicket, type NightSummary } from "@/components/social/Ticket";
-import { WorldScope, WorldSwitch, switchWorld, useSlapWindow, useSwitchMoments, useWorld } from "@/components/world/World";
-import { AlsoOn, CompetitionRow, NightRow, TournamentRow } from "@/components/world/WorldRows";
-import { tapeItems, type World } from "@/lib/world";
+import { getActiveTournaments, getUpcomingNights, type NightSummary, type TournamentSummary } from "@/app/world-data";
+import { CompetitionRow, NightRow, TournamentRow } from "@/components/CompetitionRows";
+import PlayTag from "@/components/PlayTag";
 
-const NEARBY_ROWS = 3;
-const TICKETS = 5; // about three fill a phone screen; five keeps Home short
-const NIGHTS = 3;
+const NEARBY_ROWS = 5;
+const NIGHTS = 2;
+const COMPS = 4;
 const NO_COMPS: MyCompetitions = { leagues: [], ladders: [] };
 
 
@@ -194,8 +189,11 @@ function NearbyRow({
               {failed}
             </div>
           ) : (
-            <div className="ios-fn ios-sb ios-acc" aria-live="polite">
-              {open > 0 ? spotsOpenText(open) : "Full"}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5 }}>
+              <PlayTag competitive={game.isCompetitive} />
+              <span className="ios-fn ios-sb ios-acc" aria-live="polite" style={{ whiteSpace: "nowrap" }}>
+                {open > 0 ? spotsOpenText(open).replace(" spots", "").replace(" spot", "") : "Full"}
+              </span>
             </div>
           )}
         </div>
@@ -227,12 +225,10 @@ type HomeData = {
   nextGame: Game | null;
   games: Game[];
   own: string[];
-  upcomingCount: number;
   nights: NightSummary[];
   tournaments: TournamentSummary[];
   comps: MyCompetitions;
   today: string;
-  now: string;
   openByVenue: Record<string, number>; // open games at each listed venue
 };
 let lastHome: HomeData | null = null;
@@ -244,9 +240,6 @@ export default function HomeDashboard() {
   const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<HomeData | null>(lastHome);
   const [nextGame, setNextGame] = useState<Game | null>(lastHome?.nextGame ?? null);
-  // undefined until we know who's signed in: until then, the last player's world.
-  const [world, setWorld] = useWorld(data ? data.userId : undefined);
-  const moments = useSwitchMoments();
 
   const loadNextGame = useCallback(async (uid: string) => {
     const upcoming = await getUpcomingGamesFor(uid); // soonest first
@@ -298,14 +291,12 @@ export default function HomeDashboard() {
           nextGame: next,
           games,
           own,
-          upcomingCount: upcoming.length,
           nights,
           tournaments,
           comps,
           // Set after mounting, so the date is always the viewer's current
           // day and never one left over from when the page was built.
           today: longDate(),
-          now: new Date().toISOString(),
           openByVenue: counts,
         };
         lastHome = fresh;
@@ -323,14 +314,6 @@ export default function HomeDashboard() {
     };
   }, [router, attempt]);
 
-  const ready = !loading && !failed && !!data;
-  const slap = useSlapWindow("home", ready, moments.slap);
-
-  const changeWorld = (next: World) => {
-    moments.played(next);
-    switchWorld(next, () => setWorld(next));
-  };
-
   const header = (
     <>
       <header className="ios-nav">
@@ -343,8 +326,6 @@ export default function HomeDashboard() {
           <NewMenu className="ios-gcap-i ios-press" style={{ background: "transparent", color: "inherit" }} />
         </div>
       </header>
-      <WorldScope world={world} lights={moments.lights} />
-      <WorldSwitch world={world} onChange={changeWorld} />
     </>
   );
 
@@ -388,18 +369,14 @@ export default function HomeDashboard() {
   }
 
   const { userId, profile, games, own, nights, tournaments, comps, openByVenue } = data;
-  const now = new Date(data.now);
   const myLevel = profileLevel(profile);
   const ownSet = new Set(own);
   const level = profileLevel(profile);
-  const friendly = games.filter((g) => !g.isCompetitive);
-  const competitive = games.filter((g) => g.isCompetitive);
   const viewerInitials = initialsFrom(profile?.name);
   const refreshNext = () => {
     // The game they just joined may now be their next game.
     if (userId) loadNextGame(userId).then(setNextGame, () => {});
   };
-  const shown: World = world ?? "social";
 
   const levelLink = userId && (
     <Link href={`/players/${userId}`} className="ios-home-level ios-link ios-press">
@@ -444,128 +421,42 @@ export default function HomeDashboard() {
     </div>
   );
 
-  if (shown === "social") {
-    const tickets = pickNearby(friendly, ownSet, level, TICKETS);
-    const tape = tapeItems(
-      friendly.map((g) => ({ venue: g.venue, startsAt: g.startsAt, open: slotsLeft(g), isCompetitive: false, closed: !!g.isManuallyClosed })),
-      nights.map((n) => ({ title: n.title, venue: n.venueName, startsAt: n.startsAt, open: n.maxPlayers - n.playersIn, live: n.status === "live", round: n.round })),
-      now,
-    );
-    const compGames = pickNearby(competitive, ownSet, level, 2);
-    const friendlyComps = [
-      ...comps.leagues.filter((l) => l.playType === "friendly" && l.status === "active").map((l) => ({ kind: "league" as const, id: l.id, name: l.name, sub: `Friendly league · ${l.weeks} weeks` })),
-      ...comps.ladders.filter((l) => l.playType === "friendly").map((l) => ({ kind: "ladder" as const, id: l.id, name: l.name, sub: "Friendly ladder" })),
-    ];
-    return (
-      <>
-        {header}
-        <Tape items={tape} />
-        {levelLink}
-        {nextSection}
-        {nights.length > 0 && (
-          <section style={{ marginTop: 20 }}>
-            <SectionTitle title="Social Nights" />
-            <div className="sx-tickets" data-slap={slap || undefined}>
-              {nights.slice(0, NIGHTS).map((n, i) => (
-                <NightTicket key={n.id} night={n} now={now} index={i} />
-              ))}
-            </div>
-          </section>
-        )}
-        <section style={{ marginTop: 20 }}>
-          <div className="ios-sect">
-            <h2 className="ios-t3">Friendly Games</h2>
-            {userId && <MyTickets count={data.upcomingCount} />}
-          </div>
-          {tickets.length > 0 ? (
-            <div className="sx-tickets" data-slap={slap || undefined}>
-              {tickets.map((game, i) => (
-                <GameTicket key={game.id} game={game} now={now} userId={userId} viewerInitials={viewerInitials} mine={null} index={i + Math.min(nights.length, NIGHTS)} onJoined={refreshNext} />
-              ))}
-            </div>
-          ) : (
-            noGames("No Friendly Games Right Now", "New games appear here as soon as they’re posted.")
-          )}
-          <div style={{ textAlign: "center", marginTop: 10 }}>
-            <Link href="/discover" className="ios-text-btn ios-acc ios-sh">
-              See All Games
-            </Link>
-          </div>
-        </section>
-        {friendlyComps.length > 0 && (
-          <section style={{ marginTop: 20 }}>
-            <SectionTitle title="Your Leagues and Ladders" seeAllHref="/leagues" />
-            <div className="ios-list">
-              {friendlyComps.map((c) => (
-                <CompetitionRow key={`${c.kind}${c.id}`} {...c} />
-              ))}
-            </div>
-          </section>
-        )}
-        {(compGames.length > 0 || tournaments.length > 0) && (
-          <AlsoOn world="social">
-            {compGames.length > 0 && rows(compGames)}
-            {tournaments.length > 0 && (
-              <div className="ios-list" style={{ marginTop: compGames.length ? 10 : 0 }}>
-                {tournaments.slice(0, 2).map((t) => (
-                  <TournamentRow key={t.id} t={t} />
-                ))}
-              </div>
-            )}
-          </AlsoOn>
-        )}
-        <ClubStrip openByVenue={openByVenue} />
-      </>
-    );
-  }
-
-  // Competitive: under the floodlights.
-  const compGames = pickNearby(competitive, ownSet, level);
+  const nearby = pickNearby(games, ownSet, level);
   const myComps = [
-    ...comps.leagues.filter((l) => l.playType === "competitive" && l.status === "active").map((l) => ({ kind: "league" as const, id: l.id, name: l.name, sub: `League · ${l.weeks} weeks` })),
-    ...comps.ladders.filter((l) => l.playType === "competitive").map((l) => ({ kind: "ladder" as const, id: l.id, name: l.name, sub: "Ladder · challenge up to 3 places" })),
-  ];
-  const friendlyRows = pickNearby(friendly, ownSet, level, 2);
+    ...comps.leagues.filter((l) => l.status === "active").map((l) => ({ kind: "league" as const, id: l.id, name: l.name, sub: `${l.playType === "friendly" ? "Friendly league" : "League"} · ${l.weeks} weeks` })),
+    ...comps.ladders.map((l) => ({ kind: "ladder" as const, id: l.id, name: l.name, sub: l.playType === "friendly" ? "Friendly ladder" : "Ladder · challenge up to 3 places" })),
+  ].slice(0, COMPS);
   return (
     <>
       {header}
       {levelLink}
       {nextSection}
-      <section style={{ marginTop: 20 }}>
-        <SectionTitle title="Competitive Games" seeAllHref="/discover" />
-        {compGames.length > 0 ? rows(compGames) : noGames("No Competitive Games Right Now", "Start one: results confirmed by all four players move levels.")}
+      <section style={{ marginTop: 22 }}>
+        <SectionTitle title="Games Near You" seeAllHref="/discover" />
+        {nearby.length > 0 ? rows(nearby) : noGames("No Open Games Right Now", "New games appear here as soon as they’re posted.")}
       </section>
-      {tournaments.length > 0 && (
-        <section style={{ marginTop: 20 }}>
-          <SectionTitle title="Tournaments" />
+      {(myComps.length > 0 || tournaments.length > 0) && (
+        <section style={{ marginTop: 22 }}>
+          <SectionTitle title="Leagues and Tournaments" seeAllHref="/compete" />
           <div className="ios-list">
-            {tournaments.slice(0, 3).map((t) => (
+            {myComps.map((c) => (
+              <CompetitionRow key={`${c.kind}${c.id}`} {...c} />
+            ))}
+            {tournaments.slice(0, 2).map((t) => (
               <TournamentRow key={t.id} t={t} />
             ))}
           </div>
         </section>
       )}
-      {myComps.length > 0 && (
-        <section style={{ marginTop: 20 }}>
-          <SectionTitle title="Your Leagues and Ladders" seeAllHref="/leagues" />
+      {nights.length > 0 && (
+        <section style={{ marginTop: 22 }}>
+          <SectionTitle title="Social Nights" seeAllHref="/compete" />
           <div className="ios-list">
-            {myComps.map((c) => (
-              <CompetitionRow key={`${c.kind}${c.id}`} {...c} />
+            {nights.slice(0, NIGHTS).map((n) => (
+              <NightRow key={n.id} night={n} />
             ))}
           </div>
         </section>
-      )}
-      {(friendlyRows.length > 0 || nights.length > 0) && (
-        <AlsoOn world="competitive">
-          {nights.length > 0 && (
-            <div className="ios-list">
-              {nights.slice(0, 2).map((n) => (
-                <NightRow key={n.id} night={n} />
-              ))}
-            </div>
-          )}
-          {friendlyRows.length > 0 && <div style={{ marginTop: nights.length ? 10 : 0 }}>{rows(friendlyRows)}</div>}
-        </AlsoOn>
       )}
       <ClubStrip openByVenue={openByVenue} />
     </>

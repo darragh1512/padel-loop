@@ -33,22 +33,20 @@ export const PHONES = {
 
 // [name, path, what to wait for, signed in?]
 const SCREENS = [
-  ["home-social", "/", "[data-testid=ticket]", true, "social"],
-  ["home-competitive", "/", "text=Competitive Games", true, "competitive"],
-  ["discover-social", "/discover", "[data-testid=ticket]", true, "social"],
-  ["discover-competitive", "/discover", "text=Tournaments", true, "competitive"],
-  ["game-friendly", "/games/2002", "[data-testid=ticket-strip]", true],
+  ["home", "/", "text=Games Near You", true],
+  ["discover", "/discover", "text=Today", true],
+  ["compete", "/compete", "text=Your Leagues", true],
+  ["game-friendly", "/games/2002", "[data-testid=tag-friendly]", true],
   ["game-competitive", "/games/2003", "text=Players", true],
   ["game-confirm", "/games/2101", "text=Match Result", true],
   ["game-chat", "/games/2002/chat", "textarea, input", true],
   ["game-edit", "/games/2014/edit", "form, input", true],
   ["night-live", "/events/500", "text=Court 1", true],
   ["night-results", "/events/503", ".ios-results-card", true],
-  ["night-competitive", "/events/501", "[data-testid=floodlit-badge]", true],
+  ["night-competitive", "/events/501", "[data-testid=tag-competitive]", true],
   ["nights", "/events", "main", true],
   ["night-new", "/events/new", "main input", true],
   ["league", "/leagues/300", "text=Tuesday Night League", true],
-  ["leagues", "/leagues", "main", true],
   ["league-new", "/leagues/new", "[data-testid=play-type-note]", true],
   ["ladder", "/ladders/400", "text=Kimmage Club Ladder", true],
   ["tournament", "/tournaments/700", "text=Winter Cup", true],
@@ -58,6 +56,7 @@ const SCREENS = [
   ["group-chat", "/groups/800/chat", "main", true],
   ["create", "/create", "main input", true],
   ["profile", "/profile", "main", true],
+  ["me", "@me", "[data-testid=my-code]", true],
   ["player", "/players/d0000000-0000-4000-8000-000000000002", "main", true],
   ["connections", "/connections", "main", true],
   ["notifications", "/notifications", "main", true],
@@ -88,7 +87,7 @@ function start(cmd, args, ready) {
     child.on("exit", (code) => rej(new Error(`${cmd} exited (${code}): ${log.slice(-1500)}`)));
   });
 }
-const stopAll = () => children.forEach((c) => spawnSync("taskkill", ["/pid", String(c.pid), "/T", "/F"], { stdio: "ignore" }));
+const stopAll = () => children.forEach((c) => (process.platform === "win32" ? spawnSync("taskkill", ["/pid", String(c.pid), "/T", "/F"], { stdio: "ignore" }) : c.kill()));
 process.on("exit", stopAll);
 
 /** Runs in the page: what's too wide, cut off, or too small to tap. */
@@ -183,7 +182,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       await context.route("**/*", (r) => (["127.0.0.1", "localhost"].includes(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
       const page = await context.newPage();
       let signedIn = false;
-      for (const [name, path, waitFor, needsLogin, world] of SCREENS) {
+      for (const [name, path, waitFor, needsLogin] of SCREENS) {
         if (ONLY && !name.includes(ONLY)) continue;
         if (needsLogin && !signedIn) {
           await page.goto(`${APP}/login`);
@@ -199,10 +198,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
           await page.evaluate(() => localStorage.clear());
           signedIn = false;
         }
-        await page.goto(`${APP}${path}`);
-        if (world) {
-          await page.getByTestId(`world-${world}`).click().catch(() => {});
-        }
+        if (path === "@me") {
+          await page.goto(APP);
+          await page.locator(".ios-tabbar a", { hasText: "Profile" }).click();
+        } else await page.goto(`${APP}${path}`);
         await page.locator(waitFor).first().waitFor({ timeout: 10000 }).catch(() => {});
         await page.waitForLoadState("networkidle").catch(() => {});
         await page.waitForTimeout(900);

@@ -30,6 +30,7 @@ const nextConfig: NextConfig = {
     "/games/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
     "/events/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
     "/tournaments/[id]/opengraph-image": ["./assets/og-fonts/*.ttf"],
+    "/venues/[slug]/opengraph-image": ["./assets/og-fonts/*.ttf"],
   },
   experimental: {
     viewTransition: true,

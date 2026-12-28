@@ -5,11 +5,11 @@
 // can see it. Results fill in by themselves when a game between exactly those
 // two teams is confirmed.
 
-import ModeScope, { modeAttr, type Mode } from "@/components/ios/Mode";
 import { use, useCallback, useEffect, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import MessageCard, { TryAgain } from "@/components/ios/MessageCard";
 import PageTitle from "@/components/ios/PageTitle";
+import PlayTag from "@/components/PlayTag";
 import RemovePlayerSheet, { type RemovablePerson } from "@/components/RemovePlayerSheet";
 import ShareLink from "@/components/ShareLink";
 import { POINTS_FOR_WIN } from "@/lib/formats/league";
@@ -40,13 +40,9 @@ export default function LeaguePage({ params }: { params: Promise<{ id: string }>
     getSignedInUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, [load]);
 
-  // Its own Friendly or Competitive setting decides the look, like a game's.
-  // Plain Everyday while it loads, so neither world flashes up wrongly.
-  const mode: Mode = !detail ? "everyday" : detail.league.playType === "competitive" ? "competitive" : "social";
   const shell = (title: string, body: React.ReactNode, right?: React.ReactNode) => (
-    <main className="ios" {...modeAttr(mode)}>
-      <ModeScope mode={mode} />
-      <PageTitle title={title} fallback="/leagues" right={right} />
+    <main className="ios">
+      <PageTitle title={title} fallback="/compete" right={right} />
       {body}
       <div style={{ height: 24 }} />
       <BottomNav />
@@ -86,6 +82,9 @@ export default function LeaguePage({ params }: { params: Promise<{ id: string }>
     <>
       <div className="ios-sh ios-sec" style={{ padding: "2px 20px 0" }}>
         {league.mode === "pairs" ? "Fixed pairs" : "Individuals, partners rotate"}, {league.weeks} weeks from {shortDate(league.startsOn)}
+      </div>
+      <div style={{ padding: "8px 20px 0" }}>
+        <PlayTag competitive={league.playType === "competitive"} />
       </div>
       {myEntry?.removedAt && (
         <div className="ios-card" role="status" style={{ marginTop: 14, padding: 16 }}>

@@ -33,7 +33,7 @@ export default function PageTitle({
         </button>
         {right}
       </div>
-      <h1 className="ios-lt" style={{ padding: "calc(var(--ios-top-gap) + 52px) 20px 0" }}>
+      <h1 className="ios-lt" style={{ padding: "calc(var(--ios-top-gap) + 52px) 20px 3px" }}>
         {title}
       </h1>
     </>

@@ -24,14 +24,14 @@ const config: CapacitorConfig = {
     allowNavigation: ["padel-loop-one.vercel.app", "padelloop.ie", "*.padelloop.ie"],
   },
   android: {
-    // Matches the app's light background while the site loads.
-    backgroundColor: "#F2F2F7",
+    // Matches the app's dark background while the site loads.
+    backgroundColor: "#070B12",
   },
   ios: {
     // The app draws its own space for the notch and home bar (see layout.tsx).
     contentInset: "never",
-    // Matches the app's light background while the site loads.
-    backgroundColor: "#F2F2F7",
+    // Matches the app's dark background while the site loads.
+    backgroundColor: "#070B12",
     // Swiping from the left edge goes back, like every iPhone app.
     allowsLinkPreview: false,
   },

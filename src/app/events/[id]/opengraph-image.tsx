@@ -1,21 +1,18 @@
 import { ImageResponse } from "next/og";
+import { FloodlitPoster, PlainPoster, PosterRow, ogCacheHeaders } from "../../og-floodlit";
 import { ogFonts } from "../../og-fonts";
 import { LOGO_MAX_BYTES, corporateLine } from "@/lib/formats/corporate";
 import { FORMAT_NAME, getEvent, leaderboard } from "../../events";
-import { PENA, TicketPoster } from "../../og-ticket";
-import { ticketBand, ticketNo } from "@/lib/world";
+import { shareBand } from "@/lib/share-band";
 
-// The picture shown when a social night's link is shared, in the Social look
-// (og-ticket.tsx): a ticket on the court wall with the night's name, and its
-// top three once it's finished. A company night carries the company's name
-// and logo on top. Readable at WhatsApp thumbnail size.
+// The picture shown when a social night's link is shared (og-floodlit.tsx):
+// the night's name and places left, and its top three once it's finished. A
+// company night carries the company's name and logo on top.
 
 export const alt = "Social night results on Padel Loop";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-dynamic";
-
-const SURROUND = "#0b4a82";
 
 /** A company logo as a data URL for the picture, or null. Only from our own
  *  storage, only PNG or JPEG (the picture maker can't draw WebP), at most
@@ -35,20 +32,15 @@ async function logoData(url: string | null): Promise<string | null> {
   }
 }
 
+/** "FRI 25 DEC" as "Fri 25 Dec". */
+const words = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const detail = await getEvent(id).catch(() => null);
-  const headers = { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" };
 
   if (!detail) {
-    return new ImageResponse(
-      (
-        <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: SURROUND, color: "#fff", fontSize: 88, fontWeight: 700 }}>
-          Padel Loop
-        </div>
-      ),
-      { ...size, headers },
-    );
+    return new ImageResponse(<PlainPoster />, { ...size, headers: ogCacheHeaders, fonts: await ogFonts() });
   }
 
   const { event } = detail;
@@ -56,31 +48,29 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const top = event.status === "finished" ? leaderboard(detail).filter((r) => r.played > 0).slice(0, 3) : [];
   const logo = event.company ? await logoData(event.company.logoUrl) : null;
 
-  const [day, time, date] = ticketBand(event.startsAt, new Date());
-  const stage = event.status === "finished" ? "RESULTS" : event.status === "live" ? `LIVE · ROUND ${event.currentRound}` : `${day} ${time}`;
+  const [day, time, date] = shareBand(event.startsAt, new Date());
   const placesLeft = event.maxPlayers - detail.players.filter((p) => p.status === "in").length;
-  // A social night is always Social: the poster, with the company on top for a
-  // team night and the top three once it's finished.
+  const live = event.status === "live";
+  const when = event.status === "finished" ? "Results" : live ? `Live, round ${event.currentRound}` : `${words(day)} ${time}`;
   return new ImageResponse(
     (
-      <TicketPoster
-        no={ticketNo(event.id)}
-        admit={event.maxPlayers}
-        stub="lima"
-        band={[stage, date]}
+      <FloodlitPoster
+        kicker={`${FORMAT_NAME[event.format]}${event.playType === "competitive" ? " · levels count" : ""}`}
         title={event.title}
-        sub={`${FORMAT_NAME[event.format]} at ${event.venueName}${event.playType === "competitive" ? " · levels count" : ""}`.slice(0, 60)}
-        chip={event.status === "live" ? "LIVE SCORES" : placesLeft > 0 ? `${placesLeft} ${placesLeft === 1 ? "PLACE" : "PLACES"} LEFT` : "FULL"}
+        when={when}
+        sub={`${event.venueName.slice(0, 30)}${live ? "" : `, ${words(date)}`}`}
+        pill={event.status === "cancelled" ? "Cancelled" : live ? "Live scores" : placesLeft > 0 ? `${placesLeft} ${placesLeft === 1 ? "place" : "places"} left` : "Full"}
+        tone={event.status === "cancelled" ? "destructive" : live || placesLeft > 0 ? "ball" : "quiet"}
         top={
           event.company ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 16 }}>
               {logo && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 72, height: 72, borderRadius: 14, background: "#fff", border: `3px solid ${PENA.tinta}`, padding: 6 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 72, height: 72, borderRadius: 14, background: "#fff", padding: 6 }}>
+                  {/* eslint-disable-next-line jsx-a11y/alt-text */}
                   <img src={logo} width={58} height={58} style={{ objectFit: "contain" }} />
                 </div>
               )}
-              <span style={{ display: "flex", fontSize: 24, fontWeight: 700 }}>{corporateLine(event.company.name.slice(0, 40))}</span>
+              <span style={{ display: "flex", fontSize: 32 }}>{corporateLine(event.company.name.slice(0, 40))}</span>
             </div>
           ) : undefined
         }
@@ -88,28 +78,12 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         {top.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
             {top.map((r) => (
-              <div
-                key={r.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  borderRadius: 8,
-                  padding: r.rank === 1 ? "8px 20px" : "4px 20px",
-                  background: r.rank === 1 ? PENA.lima : "rgba(25,20,7,0.07)",
-                  border: r.rank === 1 ? `4px solid ${PENA.tinta}` : "4px solid transparent",
-                  fontSize: r.rank === 1 ? 40 : 32,
-                  fontWeight: 700,
-                }}
-              >
-                <span style={{ width: 56 }}>{r.rank}</span>
-                <span style={{ flex: 1 }}>{(names.get(r.id) ?? "Player").slice(0, 24)}</span>
-                <span>{`${r.pointsFor} PTS`}</span>
-              </div>
+              <PosterRow key={r.id} first={r.rank === 1} lead={String(r.rank)} name={(names.get(r.id) ?? "Player").slice(0, 24)} value={`${r.pointsFor} pts`} />
             ))}
           </div>
         ) : undefined}
-      </TicketPoster>
+      </FloodlitPoster>
     ),
-    { ...size, headers, fonts: await ogFonts() },
+    { ...size, headers: ogCacheHeaders, fonts: await ogFonts() },
   );
 }

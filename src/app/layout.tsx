@@ -1,56 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./ios.css";
-import "./modes.css";
-import "./social.css";
+import "./floodlit.css";
 import localFont from "next/font/local";
 
-// The landing page's display face, Space Grotesk (SIL Open Font License), also
-// sets the app's large page titles and the big level number, so the app and
-// padelloop.ie look like one brand. Everything else stays the phone's own
-// font. Served from this site; nothing is fetched from Google.
-// To go back to the system font everywhere, delete --font-display's use in ios.css.
+// Space Grotesk (SIL Open Font License), the landing page's display face, for
+// company names and the team page. Served from this site; nothing is fetched
+// from Google. Not preloaded: few screens use it.
 const display = localFont({
   src: "./landing/fonts/space-grotesk-latin.woff2",
   weight: "300 700",
   display: "swap",
+  preload: false,
   variable: "--font-display",
   fallback: ["-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
 });
 
-// The two mode faces (see DESIGN.md, "Three modes"). Social nights set their
-// numbers in Space Mono; competitive screens set scores and titles in Anton, a
-// condensed poster face. Neither is preloaded: only those screens use them,
-// so every other page downloads nothing extra. Both SIL Open Font License.
-const mono = localFont({
-  src: [
-    { path: "./landing/fonts/space-mono-400-latin.woff2", weight: "400" },
-    { path: "./landing/fonts/space-mono-700-latin.woff2", weight: "700" },
-  ],
-  display: "swap",
-  preload: false,
-  variable: "--font-mono",
-  fallback: ["ui-monospace", "Menlo", "monospace"],
-});
+// Anton (SIL Open Font License): a condensed scoreboard face for large titles,
+// scores and levels. Every screen has one, so it's fetched straight away.
+// Everything else is the phone's own font.
 const condensed = localFont({
   src: "./landing/fonts/anton-latin.woff2",
   weight: "400",
   display: "swap",
-  preload: false,
   variable: "--font-condensed",
   fallback: ["Impact", "Haettenschweiler", "Arial Narrow", "sans-serif"],
-});
-
-// Social's poster face (DESIGN.md, "Social: the court wall"): Archivo Black for
-// headlines only, never body text. SIL Open Font License. Not preloaded: only
-// Social screens use it.
-const poster = localFont({
-  src: "./landing/fonts/archivo-black-latin.woff2",
-  weight: "400",
-  display: "swap",
-  preload: false,
-  variable: "--font-poster",
-  fallback: ["Arial Black", "Helvetica Neue", "sans-serif"],
 });
 
 export const metadata: Metadata = {
@@ -88,18 +62,14 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true, // launches without Safari chrome once added
     title: "Padel Loop",
-    // "default" gives dark status bar text on light screens and light text on
-    // dark ones. "black-translucent" would force white text, which disappears
-    // on the light screens.
-    statusBarStyle: "default",
+    // White clock and battery over the app, which is always dark.
+    statusBarStyle: "black-translucent",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F2F2F7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  themeColor: "#070b12",
+  colorScheme: "dark",
   // WITHOUT THIS, every env(safe-area-inset-*) in the app resolves to 0.
   // The bottom nav already asks for that inset; until viewport-fit is
   // cover it was asking for nothing, and in standalone the nav would sit
@@ -118,24 +88,17 @@ import OfflineBanner from "@/components/OfflineBanner";
 import LaunchTracking from "@/components/LaunchTracking";
 import PushManager from "@/components/PushManager";
 import NativeLinks from "@/components/NativeLinks";
-import SocialDefs from "@/components/social/SocialDefs";
-import { WORLD_PREPAINT } from "@/lib/world";
 
 export default function RootLayout({
   children,
   sheet,
 }: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: the head script below may set data-mode on
-    // <html> before React starts (Home and Discover's world), on purpose.
-    <html lang="en" className={`${display.variable} ${mono.variable} ${condensed.variable} ${poster.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${condensed.variable}`}>
       <head>
-        {/* Social or Competitive, before the first paint (World.tsx). */}
-        <script dangerouslySetInnerHTML={{ __html: WORLD_PREPAINT }} />
         <AppleSplash />
       </head>
       <body className="min-h-dvh antialiased">
-        <SocialDefs />
         {/* The app shell. Fluid to the viewport on phones (the prototype's
             402px frame is a canvas, not a constraint) and capped on wider
             screens so the design keeps its one-column reading measure.

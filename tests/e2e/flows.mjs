@@ -344,8 +344,6 @@ export const TESTS = [
       );
       await seed(fake, { people: [org], games });
       await page.goto(`${app}/discover`);
-      // These are competitive games: on Competitive they're the main list.
-      await page.getByTestId("world-competitive").click();
       await see(page, "Club 1");
       await page.getByText("Club 260", { exact: true }).first().waitFor({ state: "attached", timeout: 15000 });
     },
@@ -434,7 +432,7 @@ export const TESTS = [
       await seed(fake, { people: [me, ...others], match_results: results, match_result_participants: parts });
       await logIn(page, app, others[0]);
       await page.goto(`${app}/players/${me.id}`);
-      await see(page, "Turned up to 5 of 6");
+      await see(page, "Turns up 83%");
     },
   },
   {
@@ -598,12 +596,14 @@ export const TESTS = [
       await logIn(page, app, me);
       await page.goto(`${app}/players/${me.id}`);
       await page.waitForLoadState("networkidle");
-      await page.getByRole("button", { name: /Badges/ }).click();
-      await see(page, "Games Played");
+      // On the profile itself, with nothing to open.
+      await page.getByTestId("badge-wall").waitFor();
       const body = await page.locator("body").innerText();
-      for (const want of ["First Game", "5 Games", "First Game Organised", "First Connection", "Games Organised"]) {
+      for (const want of ["First Game", "5 Games", "First Game Organised", "First Connection", "4 earned"]) {
         expect(body.includes(want), `missing badge "${want}"`);
       }
+      await page.getByRole("button", { name: "5 Games" }).click();
+      await see(page, "Played 5 games.");
       expect(!/in a row|Win streak/i.test(body), "a performance badge is still showing");
       expect(body.includes("5 of 10"), "games played should be 5 (cancelled and upcoming games don't count)");
     },
@@ -1030,7 +1030,7 @@ export const TESTS = [
       await seed(fake, { people: [me] });
       await logIn(page, app, me);
       await page.goto(`${app}/players/${me.id}`);
-      await see(page, "Level not set");
+      await see(page, "Six quick questions");
       await page.getByRole("button", { name: "Set Your Level" }).click();
       await page.getByRole("button", { name: "I Have a Playtomic Level" }).click();
       const box = page.getByPlaceholder("For example 3.5");
@@ -1040,7 +1040,7 @@ export const TESTS = [
       await box.fill("4,25");
       await see(page, "Your starting level");
       await page.getByRole("button", { name: "Save My Level" }).click();
-      await see(page, "Level Reliability");
+      await see(page, "% reliable");
       const p = (await fake("/__dump?table=profiles")).find((x) => x.id === me.id);
       expect(p.level === 4.25 && p.level_source === "playtomic", `Playtomic level not saved: ${p.level}`);
     },
@@ -1528,8 +1528,8 @@ export const TESTS = [
         connections: [a, b, c].map((p) => ({ requester_id: p.id, addressee_id: me.id, status: "accepted" })),
       });
       await logIn(page, app, me);
-      await page.goto(`${app}/leagues`);
-      await see(page, "Nothing Yet");
+      await page.goto(`${app}/compete`);
+      await see(page, "Your Leagues");
       await page.getByRole("link", { name: "New League" }).click();
       await page.getByPlaceholder("Winter League").fill("Tuesday League");
       for (const n of ["Aine A", "Bren B", "Cass C"]) await page.getByRole("button", { name: n }).click();
@@ -1773,7 +1773,7 @@ export const TESTS = [
       for (const p of ["Team Social", "Corporate Cup", "Season League"]) await see(page, p);
       const prices = await page.getByTestId("package-price").allTextContents();
       expect(prices.length === 3 && prices.every((t) => t.trim() === "TBC"), `every price should be TBC: ${prices}`);
-      const asks = await page.getByRole("link", { name: /^Ask About / }).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      const asks = await page.getByRole("link", { name: /^Ask About (?!a Date)/ }).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
       expect(asks.length === 3 && asks.every((h) => h.startsWith("mailto:hello@padelloop.ie?subject=")), `package buttons should be emails: ${asks}`);
       expect(decodeURIComponent(asks[1]).includes("Package: Corporate Cup"), "the Corporate Cup email should name its package");
       const main = await page.getByTestId("enquiry-email").getAttribute("href");
@@ -1828,38 +1828,37 @@ export const TESTS = [
       expect(e.status === "contacted", "enquiry status not saved");
     },
   },
-  // ── Three modes and their moments (7 December) ──────────────────────────
+  // ── The look and its moments ─────────────────────────────────────────────
   {
-    name: "modes-competitive-game",
-    about: "A competitive game is floodlit; arriving from Discover strikes the lights once a session; Discover keeps the player's world",
+    name: "one-look",
+    about: "Every screen is the one floodlit look, in a phone's light mode too: no switch, no tickets, and games tagged Friendly or Competitive",
     async run({ page, fake, app }) {
       const me = person("Pat Player");
       const org = person("Orla Organiser");
-      await seed(fake, { people: [me, org], games: [game(810, org, { is_competitive: true })], game_players: players(810, org) });
+      await seed(fake, {
+        people: [me, org],
+        games: [game(810, org, { is_competitive: true, venue: "Serious Club" }), game(811, org, { is_competitive: false, venue: "Friendly Club" })],
+        game_players: [...players(810, org), ...players(811, org)],
+      });
       await logIn(page, app, me);
-      await page.goto(`${app}/discover`);
-      await see(page, "Westwood Leopardstown");
-      // A new player starts on Social; the competitive game is further down.
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "Discover didn't start on Social");
-      await page.locator('a[href="/games/810"]').first().click();
-      await page.waitForURL(/\/games\/810$/);
-      await page.getByTestId("lights-on").waitFor({ state: "attached", timeout: 5000 });
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "html isn't Competitive");
-      expect((await page.locator('main[data-mode="competitive"]').count()) === 1, "main isn't Competitive from the server");
-      await page.getByTestId("lights-on").waitFor({ state: "detached", timeout: 5000 });
-      // Back on Discover, then into the game again: no second strike this session.
-      await page.goto(`${app}/discover`);
-      await see(page, "Westwood Leopardstown");
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "the game's Competitive leaked into Discover");
-      await page.locator('a[href="/games/810"]').first().click();
-      await page.waitForURL(/\/games\/810$/);
-      await see(page, "Competitive: the result moves levels");
-      expect((await page.getByTestId("lights-on").count()) === 0, "lights struck twice in one session");
+      const night = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.documentElement).colorScheme].join(" "));
+      for (const path of ["/", "/discover", "/compete", "/chat", `/players/${me.id}`, "/profile", "/games/810", "/games/811"]) {
+        await page.goto(`${app}${path}`);
+        await page.locator(".ios-tabbar").first().waitFor();
+        expect((await night()) === "rgb(7, 11, 18) dark", `${path} isn't dark: ${await night()}`);
+        expect((await page.locator("[data-testid=world-switch], [data-testid=ticket], [data-mode]").count()) === 0, `${path} still has part of the old look`);
+      }
+      // Home lists both kinds together, each with its tag.
+      await page.goto(`${app}/`);
+      await see(page, "Games Near You");
+      await see(page, "Serious Club");
+      await see(page, "Friendly Club");
+      expect((await page.getByTestId("tag-competitive").count()) === 1 && (await page.getByTestId("tag-friendly").count()) === 1, "games aren't tagged");
     },
   },
   {
-    name: "modes-social-night",
-    about: "A social night is Social: ticket-stub courts, the Won stamp on my winning court, the stamp on the results",
+    name: "night-win-and-results",
+    about: "A social night: Won on my winning court, played once per phone, and the results card when it's finished",
     async run({ page, fake, app }) {
       const org = person("Orla Organiser");
       const ppl = ["Ann Byrne", "Bob Casey", "Cat Doyle"].map((n) => person(n));
@@ -1876,15 +1875,13 @@ export const TESTS = [
       await logIn(page, app, me);
       await page.goto(`${app}/events/740`);
       await see(page, "Court 1");
-      expect((await page.locator('main[data-mode="social"]').count()) === 1, "night isn't Social");
-      expect((await page.locator(".ios-stub .ios-stub-tear").count()) === 1, "court isn't a ticket stub");
       await page.getByTestId("win-mark").waitFor();
-      expect((await page.getByTestId("win-mark").getAttribute("data-play")) === "true", "the Won stamp didn't play the first time");
+      expect((await page.getByTestId("win-mark").getAttribute("data-play")) === "true", "the Won mark didn't play the first time");
       await page.reload();
       await page.getByTestId("win-mark").waitFor();
-      expect((await page.getByTestId("win-mark").getAttribute("data-play")) == null, "the Won stamp played twice");
+      expect((await page.getByTestId("win-mark").getAttribute("data-play")) == null, "the Won mark played twice");
       await page.goto(`${app}/events/741`);
-      await page.locator(".ios-results-stamp").waitFor({ state: "visible" });
+      await page.locator(".ios-results-card").waitFor({ state: "visible" });
     },
   },
   {
@@ -1968,49 +1965,62 @@ export const TESTS = [
       await page.emulateMedia({ reducedMotion: "no-preference" });
     },
   },
-  // ── 7 December (b): the Social | Competitive switch and the court wall ──
+  // ── 28 December: one look, Compete, and the one-page profile ──
   {
-    name: "world-switch",
-    about: "Home starts on Social (friendly games as tickets); Competitive puts competitive games first; each player's choice is remembered",
+    name: "discover-kind-filter",
+    about: "Discover's Friendly and Competitive filter shows only that kind, and All Games brings both back",
     async run({ page, fake, app }) {
       const me = person("Pat Player");
-      const other = person("Sam Second");
       const org = person("Orla Organiser");
       await seed(fake, {
-        people: [me, other, org],
+        people: [me, org],
         games: [game(950, org, { is_competitive: false, venue: "Friendly Club" }), game(951, org, { is_competitive: true, venue: "Serious Club" })],
         game_players: [...players(950, org), ...players(951, org)],
       });
       await logIn(page, app, me);
-      await page.goto(`${app}/`);
-      await page.getByTestId("ticket").first().waitFor();
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "social", "Home didn't start on Social");
-      expect((await page.getByTestId("world-social").getAttribute("aria-pressed")) === "true", "Social isn't shown as chosen");
-      expect((await page.getByTestId("ticket").first().textContent()).includes("Friendly Club"), "the friendly game isn't the first ticket");
-      await see(page, "Also on: competitive");
-      await page.getByTestId("world-competitive").click();
-      await see(page, "Competitive Games");
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "html isn't Competitive after switching");
-      expect((await page.getByTestId("ticket").count()) === 0, "tickets still showing in Competitive");
-      await see(page, "Also on: friendly games and social nights");
-      // Remembered: a reload comes back to Competitive, before anything loads.
-      await page.reload();
-      expect((await page.evaluate(() => document.documentElement.dataset.mode)) === "competitive", "the choice wasn't remembered");
-      await see(page, "Competitive Games");
-      // Discover follows the same choice.
       await page.goto(`${app}/discover`);
+      await see(page, "Friendly Club");
       await see(page, "Serious Club");
-      expect((await page.getByTestId("world-competitive").getAttribute("aria-pressed")) === "true", "Discover didn't follow the choice");
-      // Someone else on this phone starts on Social.
-      await logIn(page, app, other);
-      await page.goto(`${app}/`);
-      await page.getByTestId("ticket").first().waitFor();
-      expect((await page.getByTestId("world-social").getAttribute("aria-pressed")) === "true", "the second player didn't start on Social");
+      await page.getByRole("button", { name: "All Games" }).click();
+      await page.getByRole("menuitemradio", { name: "Competitive" }).click();
+      await page.getByText("Friendly Club").waitFor({ state: "detached" });
+      await see(page, "Serious Club");
+      await page.locator(".ios-chip", { hasText: "Competitive" }).click();
+      await page.getByRole("menuitemradio", { name: "Friendly" }).click();
+      await page.getByText("Serious Club").waitFor({ state: "detached" });
+      await see(page, "Friendly Club");
+      await page.locator(".ios-chip", { hasText: "Friendly" }).click();
+      await page.getByRole("menuitemradio", { name: "All Games" }).click();
+      await see(page, "Serious Club");
     },
   },
   {
-    name: "ticket-join-tear",
-    about: "Joining from a ticket: the stub tears off, My tickets goes up by one, and taking the last spot stamps it FULL",
+    name: "compete-tab",
+    about: "Leagues, ladders and tournaments are one tap away in the tab bar; the old /leagues address still lands there",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player");
+      const starts = new Date().toISOString().slice(0, 10);
+      await seed(fake, {
+        people: [me],
+        leagues: [{ id: 990, name: "Tuesday League", organiser_id: me.id, mode: "pairs", starts_on: starts, weeks: 4, status: "active", play_type: "competitive" }],
+        ladders: [{ id: 991, name: "Club Ladder", organiser_id: me.id, mode: "individual", play_type: "friendly" }],
+        tournaments: [{ id: 992, name: "Spring Open", organiser_id: me.id, venue_name: "House of Padel", starts_at: new Date(Date.now() + 5 * DAY).toISOString(), format: "knockout", max_pairs: 8, group_count: null, status: "entry", play_type: "competitive" }],
+      });
+      await logIn(page, app, me);
+      await page.goto(`${app}/`);
+      await page.locator(".ios-tabbar").getByText("Compete").click();
+      await page.waitForURL(/\/compete$/);
+      for (const want of ["Tuesday League", "Club Ladder", "Spring Open", "Leaderboard"]) await see(page, want);
+      await page.getByTestId("tournament-row").click();
+      await page.waitForURL(/\/tournaments\/992$/);
+      expect((await page.locator('.ios-tab[aria-current="page"]').innerText()).includes("Compete"), "Compete isn't the lit tab on a tournament");
+      await page.goto(`${app}/leagues`);
+      await page.waitForURL(/\/compete$/);
+    },
+  },
+  {
+    name: "home-join",
+    about: "Joining from Home's list fills the last spot on the tap, and the join is saved",
     async run({ page, fake, app }) {
       const me = person("Pat Player");
       const org = person("Orla Organiser");
@@ -2023,21 +2033,35 @@ export const TESTS = [
       });
       await logIn(page, app, me);
       await page.goto(`${app}/`);
-      const ticket = page.getByTestId("ticket").first();
-      await ticket.waitFor();
-      await ticket.getByTestId("stamp").filter({ hasText: "LAST SPOT" }).waitFor();
-      const before = Number(await page.locator("[data-my-tickets] b").textContent());
-      await ticket.getByRole("button", { name: /Join/ }).click();
-      await page.waitForFunction(() => document.querySelector('[data-testid="ticket"]')?.hasAttribute("data-torn"));
-      await page.waitForFunction((n) => Number(document.querySelector("[data-my-tickets] b")?.textContent) === n + 1, before, { timeout: 5000 });
-      await ticket.getByTestId("stamp").filter({ hasText: "FULL" }).waitFor();
-      // The screen changes on the tap; the database is asked behind it.
+      await see(page, "Corner Club");
+      await see(page, "1 open");
+      await page.getByRole("button", { name: /Join/ }).first().click();
+      await page.getByText("Full", { exact: true }).waitFor();
       let joined = false;
       for (let i = 0; i < 20 && !joined; i++) {
         joined = (await fake("/__dump?table=game_players")).some((r) => String(r.game_id) === "960" && r.user_id === me.id);
         if (!joined) await page.waitForTimeout(250);
       }
       expect(joined, "the join wasn't saved");
+    },
+  },
+  {
+    name: "profile-one-page",
+    about: "My profile shows badges and my code without opening anything; someone else's has their badges but no code",
+    async run({ page, fake, app }) {
+      const me = person("Pat Player"), other = person("Ann Byrne");
+      await seed(fake, { people: [me, other], connections: [{ requester_id: other.id, addressee_id: me.id, status: "accepted" }] });
+      await logIn(page, app, me);
+      await page.goto(`${app}/players/${me.id}`);
+      await page.getByTestId("badge-wall").getByText("First Connection").waitFor();
+      await page.getByTestId("my-code").locator("canvas:not(.invisible)").waitFor();
+      await see(page, "Scan to add Pat Player");
+      await page.getByRole("button", { name: "Edit Profile" }).click();
+      await page.locator(".ios-sheet").waitFor();
+      await page.goto(`${app}/players/${other.id}`);
+      await page.getByTestId("badge-wall").waitFor();
+      expect((await page.getByTestId("my-code").count()) === 0, "someone else's profile shows a code");
+      expect(!(await page.getByTestId("badge-wall").innerText()).includes(" of "), "someone else's progress is showing");
     },
   },
   {
@@ -2082,8 +2106,8 @@ export const TESTS = [
     },
   },
   {
-    name: "league-friendly-social",
-    about: "A league can be Friendly: its page is in the Social look; a competitive one stays floodlit",
+    name: "league-kind-tag",
+    about: "A league says whether it's Friendly or Competitive",
     async run({ page, fake, app }) {
       const me = person("Pat Player");
       await seed(fake, {
@@ -2096,13 +2120,13 @@ export const TESTS = [
       await logIn(page, app, me);
       await page.goto(`${app}/leagues/980`);
       await see(page, "Fun League");
-      expect((await page.locator('main[data-mode="social"]').count()) === 1, "a friendly league isn't Social");
+      await page.getByTestId("tag-friendly").waitFor();
       await page.goto(`${app}/leagues/981`);
       await see(page, "Serious League");
-      expect((await page.locator('main[data-mode="competitive"]').count()) === 1, "a competitive league isn't floodlit");
+      await page.getByTestId("tag-competitive").waitFor();
       await page.goto(`${app}/leagues/new`);
       await page.getByRole("button", { name: "Competitive" }).click();
-      await see(page, "A competitive league, under the floodlights");
+      await see(page, "A competitive league. Play its matches");
     },
   },
 

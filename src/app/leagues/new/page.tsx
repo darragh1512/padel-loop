@@ -117,7 +117,7 @@ function NewCompetition() {
   if (signedOut) {
     return (
       <main className="ios">
-        <PageTitle title="New League" fallback="/leagues" />
+        <PageTitle title="New League" fallback="/compete" />
         <MessageCard title="Log In First" body="Log in to start a league or ladder." />
         <BottomNav />
       </main>
@@ -126,7 +126,7 @@ function NewCompetition() {
 
   return (
     <main className="ios">
-      <PageTitle title={kind === "league" ? "New League" : "New Ladder"} fallback="/leagues" />
+      <PageTitle title={kind === "league" ? "New League" : "New Ladder"} fallback="/compete" />
       <div style={{ padding: "12px 16px 0" }}>
         <Seg label="Kind" options={["league", "ladder"] as const} value={kind} onPick={setKind} text={(k) => (k === "league" ? "League" : "Ladder")} />
         <p className="ios-fn ios-sec" style={{ padding: "8px 4px 0" }}>
@@ -172,8 +172,8 @@ function NewCompetition() {
       </div>
       <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }} aria-live="polite" data-testid="play-type-note">
         {playType === "friendly"
-          ? `A friendly ${kind}: for fun, in the Social look. Levels only move for matches you play as Competitive games.`
-          : `A competitive ${kind}, under the floodlights. Play its matches as Competitive games and confirmed results move levels.`}
+          ? `A friendly ${kind}: for fun. Levels only move for matches you play as Competitive games.`
+          : `A competitive ${kind}. Play its matches as Competitive games and confirmed results move levels.`}
       </p>
       {kind === "ladder" && (
         <p className="ios-fn ios-sec" style={{ padding: "8px 32px 0" }}>

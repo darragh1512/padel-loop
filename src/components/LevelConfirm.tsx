@@ -6,7 +6,7 @@
 // Used by social night courts and tournament matches.
 
 import Icon from "@/components/ios/Icon";
-import { Floodlights, LevelDelta, useLevelUp } from "@/components/ios/Mode";
+import { Floodlights, LevelDelta, useLevelUp } from "@/components/ios/Moments";
 import { LEVEL_STATE_TEXT, type LevelState, type ScoreEntry } from "@/lib/formats/competitive";
 import { CONFIRM_CLOSED_TEXT, canStillConfirm, confirmByText } from "@/lib/formats/confirm-window";
 

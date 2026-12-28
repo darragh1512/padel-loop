@@ -1,10 +1,9 @@
 // Fonts for the share pictures (the preview a link shows in WhatsApp).
 //
-// The picture maker reads only .ttf files, so the app's poster fonts are kept
+// The picture maker reads only .ttf files, so the app's fonts are kept
 // here as .ttf copies in assets/og-fonts/ (all under the free SIL Open Font
 // Licence; the licences sit beside them):
-//   - Archivo Black and Space Mono: the Social tickets, as in the app;
-//   - Anton: big titles on the Competitive pictures, as in the app;
+//   - Anton: titles and scores, as in the app;
 //   - Geist: the picture maker's own default, for everything else. (Passing
 //     any fonts replaces the default, so it's included by hand.)
 //
@@ -14,13 +13,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-type OgFont = { name: string; data: ArrayBuffer; weight: 400 | 700; style: "normal" };
+type OgFont = { name: string; data: ArrayBuffer; weight: 400; style: "normal" };
 
-const FILES: [name: string, file: string, weight: 400 | 700][] = [
+const FILES: [name: string, file: string, weight: 400][] = [
   ["Geist", "Geist-Regular.ttf", 400],
-  ["Archivo Black", "ArchivoBlack-Regular.ttf", 400],
-  ["Space Mono", "SpaceMono-Regular.ttf", 400],
-  ["Space Mono", "SpaceMono-Bold.ttf", 700],
   ["Anton", "Anton-Regular.ttf", 400],
 ];
 
@@ -41,7 +37,5 @@ export function ogFonts(): Promise<OgFont[]> {
   return loaded;
 }
 
-export const OG_POSTER = "Archivo Black";
-export const OG_MONO = "Space Mono";
 export const OG_ANTON = "Anton";
 export const OG_BODY = "Geist";

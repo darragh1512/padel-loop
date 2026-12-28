@@ -59,10 +59,9 @@ async function loadWorld(kind) {
 }
 
 const SCREENS = [
-  ["home-social", "/", "social"],
-  ["home-competitive", "/", "competitive"],
-  ["discover-social", "/discover", "social"],
-  ["discover-competitive", "/discover", "competitive"],
+  ["home", "/"],
+  ["discover", "/discover"],
+  ["compete", "/compete"],
   ["my-games", "/my-games"],
   ["chats", "/chat"],
   ["connections", "/connections"],
@@ -89,10 +88,9 @@ for (const kind of ["empty", "busy"]) {
     await page.getByPlaceholder("Your password").fill(PASSWORD);
     await page.getByRole("button", { name: "Log In" }).click();
     await page.waitForURL((u) => !u.pathname.startsWith("/login"));
-    for (const [name, path, world] of SCREENS) {
+    for (const [name, path] of SCREENS) {
       if (ONLY && !name.includes(ONLY)) continue;
       await page.goto(`${APP}${path}`);
-      if (world) await page.getByTestId(`world-${world}`).click({ timeout: 5000 }).catch(() => {});
       await page.waitForLoadState("networkidle").catch(() => {});
       await page.waitForTimeout(1200);
       await page.screenshot({ path: join(OUT, `${kind}-${name}-${scheme}.png`) });

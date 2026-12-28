@@ -62,7 +62,6 @@ export default function LeaderboardPage() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
   const [view, setView] = useState<View>("level");
   const [club, setClub] = useState<string | null>(null); // null = all clubs
 
@@ -83,7 +82,6 @@ export default function LeaderboardPage() {
         if (!active) return;
         setFailed(true);
       }
-      setUserId(data.user.id);
       setLoading(false);
     })();
     return () => {
@@ -117,7 +115,7 @@ export default function LeaderboardPage() {
 
   return (
     <main className="ios">
-      <PageTitle title="Leaderboard" fallback={userId ? `/players/${userId}` : "/"} />
+      <PageTitle title="Leaderboard" fallback="/compete" />
 
       {loading ? (
         <div aria-hidden style={{ marginTop: 16 }}>

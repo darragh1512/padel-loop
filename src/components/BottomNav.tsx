@@ -1,6 +1,7 @@
 "use client";
 
-// The tab bar: a floating glass capsule with Home · Discover · Chats · Profile.
+// The tab bar: a floating glass capsule with Home · Discover ·
+// Compete · Chats · Profile.
 // Tabs only navigate. Creating a game lives in the toolbar at the top of the
 // screen, because a tab shouldn't perform an action.
 
@@ -29,7 +30,7 @@ function Tab({
   return (
     <Link href={href} prefetch={prefetchAll ? true : undefined} className="ios-tab" aria-current={active ? "page" : undefined}>
       <span className="ios-tab-i">
-        <Icon name={icon} size={icon === "house" ? 29 : 26} />
+        <Icon name={icon} size={icon === "house" ? 28 : icon === "trophy" ? 24 : 25} />
       </span>
       <span className="ios-tab-l">{label}</span>
     </Link>
@@ -54,8 +55,8 @@ export default function BottomNav() {
   const inProfile =
     pathname === "/profile" ||
     pathname.startsWith("/connections") ||
-    pathname.startsWith("/leaderboard") ||
     (userId != null && pathname === `/players/${userId}`);
+  const inCompete = ["/compete", "/leagues", "/ladders", "/tournaments", "/events", "/leaderboard"].some((p) => pathname.startsWith(p));
   const inChats = pathname.startsWith("/chat") || pathname.startsWith("/groups");
   const inDiscover =
     !inProfile &&
@@ -67,6 +68,7 @@ export default function BottomNav() {
       <nav className="ios-tabbar ios-glass" aria-label="Main">
         <Tab href="/" label="Home" icon="house" active={pathname === "/"} />
         <Tab href="/discover" label="Discover" icon="search" active={inDiscover} />
+        <Tab href="/compete" label="Compete" icon="trophy" active={inCompete} />
         <Tab href="/chat" label="Chats" icon="chat" active={inChats} />
         <Tab
           href={userId ? `/players/${userId}` : "/profile"}

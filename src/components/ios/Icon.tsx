@@ -200,7 +200,7 @@ export default function Icon({ name, size = 18 }: { name: IconName; size?: numbe
       return (
         <svg {...common}>
           <rect x="2.2" y="3" width="19.6" height="18.4" rx="3.6" fill="currentColor" />
-          <rect x="4.3" y="8.2" width="15.4" height="11.1" rx="1.5" fill="var(--ios-card)" />
+          <rect x="4.3" y="8.2" width="15.4" height="11.1" rx="1.5" fill="var(--ios-card-solid)" />
           <g fill="currentColor">
             <rect x="9.9" y="10" width="1.9" height="1.9" rx=".4" />
             <rect x="13" y="10" width="1.9" height="1.9" rx=".4" />
@@ -272,7 +272,7 @@ export default function Icon({ name, size = 18 }: { name: IconName; size?: numbe
           <path
             d="M15.4 8.5a3.9 3.9 0 0 0-6.2 3.5 3.9 3.9 0 0 0 6.2 3.5M7.6 10.8h5.2M7.6 13.2h4.6"
             fill="none"
-            stroke="var(--ios-card)"
+            stroke="var(--ios-card-solid)"
             strokeWidth="1.5"
             strokeLinecap="round"
           />

@@ -7,7 +7,6 @@
 // match. Winners move on by themselves.
 
 import { LoadingRally } from "@/components/ios/Rally";
-import ModeScope from "@/components/ios/Mode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
@@ -92,9 +91,8 @@ export default function TournamentScreen({ id }: { id: string }) {
 
   if (state !== "ok" || !detail) {
     return (
-      <main className="ios" data-mode="competitive">
-      <ModeScope mode="competitive" />
-        <PageTitle title="Tournament" fallback="/leagues" />
+      <main className="ios">
+        <PageTitle title="Tournament" fallback="/compete" />
         {state === "loading" && <LoadingRally height={160} label="Loading the tournament" style={{ marginTop: 16 }} />}
         {state === "missing" && <MessageCard title="Tournament Not Found" body="It may have been removed." />}
         {state === "off" && <MessageCard title="Not Switched On Yet" body="Tournaments start working once the database update is applied." />}
@@ -123,9 +121,8 @@ export default function TournamentScreen({ id }: { id: string }) {
   };
 
   return (
-    <main className="ios" data-mode="competitive">
-      <ModeScope mode="competitive" />
-      <PageTitle title={t.name} fallback="/leagues" />
+    <main className="ios">
+      <PageTitle title={t.name} fallback="/compete" />
       <div className="ios-card" style={{ padding: 16 }}>
         <div className="ios-hl">{t.format === "knockout" ? "Knockout for pairs" : "Groups, then knockout, for pairs"}</div>
         <div className="ios-sh ios-sec">

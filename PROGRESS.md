@@ -1,5 +1,15 @@
 # Progress
 
+## One look on every screen, Compete tab, new profile (28 December 2026)
+
+On the branch `feature/one-look`, not live. What changed is in DECISIONS.md
+("One look, and an easier way around"). No database changes.
+
+**Before it goes live:** look at it on your phone. The home-screen app and the
+iPhone build now use white clock and battery text, which can't be checked on a
+computer.
+
+
 ## ⚠️ Committed, but the screen tests have NOT been run (7 December 2026, late)
 
 You asked for six jobs while you were out. Here's where they stand.

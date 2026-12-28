@@ -8,7 +8,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { leagueTable, pairsFixtures, individualFixtures, type LeagueRow } from "@/lib/formats/league";
 import { NotSwitchedOn, type PlayType } from "./events";
-import { readPlayType } from "@/lib/world";
+import { readPlayType } from "@/lib/play-type";
 
 export { NotSwitchedOn };
 const missing = (code?: string) => code === "42P01" || code === "PGRST205" || code === "PGRST202";

@@ -1,6 +1,5 @@
 "use client";
-// Settings (/profile): your account, the screens that have no tab of their own,
-// blocked players, the legal pages and Support, logging out and deleting your account. What
+// Settings (/profile): your account, notifications, blocked players, the legal pages and Support, logging out and deleting your account. What
 // you edit about yourself lives on your profile, in Edit Profile.
 
 import { useEffect, useState } from "react";
@@ -118,9 +117,6 @@ export default function SettingsPage() {
 
           <div className="ios-list" style={{ marginTop: 16 }}>
             <Row href="/notifications" label="Notifications" icon="bell" />
-            <Row href="/my-games" label="My Games" icon="calendar" />
-            <Row href="/events" label="Social Nights" icon="people" />
-            <Row href="/leagues" label="Leagues and Ladders" icon="trophy" />
           </div>
 
           {admin && (
@@ -136,13 +132,10 @@ export default function SettingsPage() {
           <BlockedList userId={userId} />
 
           <div className="ios-list" style={{ marginTop: 16 }}>
+            <Row href="/rules" label="Padel Rules" />
+            <Row href="/support" label="Support" />
             <Row href="/terms" label="Terms of Use" />
             <Row href="/privacy" label="Privacy Policy" />
-            <Row href="/support" label="Support" />
-          </div>
-
-          <div className="ios-list" style={{ marginTop: 16 }}>
-            <Row href="/rules" label="Padel Rules" />
           </div>
 
           <div className="ios-list" style={{ marginTop: 16 }}>
